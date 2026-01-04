@@ -39,6 +39,20 @@ const LoginMobile = () => {
                     const userData = { role: 'Siswa', ...foundStudent };
                     login(userData);
                     navigate('/student/dashboard');
+                } else if (inputNIS === '12345') {
+                    // Hardcoded Student Login for testing
+                    const hardcodedStudent = {
+                        id: "demo-siswa-001",
+                        name: "Siswa Demo",
+                        nis: "12345",
+                        class: "4B",
+                        points: 150,
+                        streak: 5,
+                        avatar: "https://ui-avatars.com/api/?name=Siswa+Demo&background=10b981&color=fff"
+                    };
+                    const userData = { role: 'Siswa', ...hardcodedStudent };
+                    login(userData);
+                    navigate('/student/dashboard');
                 } else {
                     alert(`NIS "${inputNIS}" tidak ditemukan!`);
                     setIsLoading(false);

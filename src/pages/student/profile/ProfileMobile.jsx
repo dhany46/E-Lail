@@ -768,7 +768,7 @@ const ProfileMobile = () => {
 
                                 <div className="relative z-10 flex flex-col items-center mt-2">
                                     <div className="w-20 h-20 bg-white rounded-2xl flex items-center justify-center mb-3 shadow-xl ring-4 ring-white/30 overflow-hidden">
-                                        <img src="/logo.png" alt="Jingga Lail Logo" className="w-full h-full object-cover" />
+                                        <img src="/Logo.png" alt="Jingga Lail Logo" className="w-full h-full object-cover" />
                                     </div>
                                     <h3 className="text-white text-2xl font-black tracking-tight mb-1 drop-shadow-sm">
                                         Jingga Lail

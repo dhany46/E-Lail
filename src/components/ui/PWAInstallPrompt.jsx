@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaDownload, FaTimes } from 'react-icons/fa';
-import logo from '../../assets/logo.jpg';
+// Logo is accessed directly from public folder as /Logo.png
 
 const PWAInstallPrompt = () => {
     const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -72,7 +72,7 @@ const PWAInstallPrompt = () => {
                             <div className="p-3 pr-10 flex items-center gap-3">
                                 <div className="size-10 shrink-0 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 p-0.5 shadow-md">
                                     <img
-                                        src={logo}
+                                        src="/Logo.png"
                                         alt="App Icon"
                                         className="w-full h-full object-cover rounded-[10px]"
                                     />

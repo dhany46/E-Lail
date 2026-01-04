@@ -170,7 +170,7 @@ const SettingsMobile = () => {
 
                             <div className="relative z-10 flex flex-col items-center">
                                 <div className="size-12 bg-white rounded-xl mb-2 shadow-lg ring-2 ring-white/30 overflow-hidden flex items-center justify-center">
-                                    <img src="/logo.png" alt="Logo" className="size-full object-cover" />
+                                    <img src="/Logo.png" alt="Logo" className="size-full object-cover" />
                                 </div>
                                 <h3 className="text-white text-lg font-black tracking-tight mb-1.5">
                                     Jingga Lail

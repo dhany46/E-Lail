@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import logo from '../assets/logo.jpg';
+// Logo is accessed directly from public folder as /Logo.png
 import Background from '../components/ui/Background';
 import MenuButtonNav from '../components/student/MenuButtonNav';
 import PWAInstallPrompt from '../components/ui/PWAInstallPrompt';
@@ -87,7 +87,7 @@ const StudentLayoutContent = () => {
                 <div className="p-5 flex items-center gap-3 border-b-2 border-gray-200 mb-2">
                     <div className="p-0.5 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-200/60 shrink-0">
                         <img
-                            src="/logo.png"
+                            src="/Logo.png"
                             alt="Logo"
                             className="size-11 min-w-11 rounded-full ring-2 ring-white object-cover"
                         />

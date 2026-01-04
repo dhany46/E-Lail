@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import logo from '../assets/logo.jpg';
+// Logo is accessed directly from public folder as /Logo.png
 import Background from '../components/ui/Background';
 import { useAuth } from '../context/AuthContext';
 import AdminMenuButtonNav from '../components/admin/AdminMenuButtonNav';
@@ -55,7 +55,7 @@ const DashboardLayout = () => {
                     <div className="p-8 pb-4 flex items-center gap-3">
                         <div
                             className="bg-center bg-no-repeat bg-cover bg-white rounded-2xl size-12 shrink-0 shadow-sm border border-slate-100"
-                            style={{ backgroundImage: `url(${logo})` }}
+                            style={{ backgroundImage: 'url(/Logo.png)' }}
                         ></div>
                         <div className="flex flex-col overflow-hidden">
                             <h1 className="text-slate-800 text-lg font-black leading-tight truncate tracking-tight">Lail Online</h1>
