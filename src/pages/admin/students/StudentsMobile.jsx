@@ -353,9 +353,15 @@ const StudentsMobile = () => {
         setIsCompressing(false);
     };
 
+    // Ref for the crop area div to attach non-passive listeners
+    const cropAreaRef = useRef(null);
+    const handlersRef = useRef({});
+
     // Pan Handlers
     const handlePointerDown = (e) => {
-        e.preventDefault();
+        // Always prevent default to stop scrolling/pull-to-refresh
+        if (e.cancelable !== false) e.preventDefault();
+
         setIsDragging(true);
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
@@ -364,7 +370,9 @@ const StudentsMobile = () => {
 
     const handlePointerMove = (e) => {
         if (!isDragging) return;
-        e.preventDefault(); // Prevent page scroll
+
+        if (e.cancelable !== false) e.preventDefault();
+
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
         setCropPosition({
@@ -376,6 +384,36 @@ const StudentsMobile = () => {
     const handlePointerUp = () => {
         setIsDragging(false);
     };
+
+    // Update handlersRef on every render to ensure listeners have access to latest state/props
+    useEffect(() => {
+        handlersRef.current = { handlePointerDown, handlePointerMove, handlePointerUp };
+    });
+
+    // Attach non-passive event listeners for touch to prevent scrolling
+    useEffect(() => {
+        if (!isCropModalOpen) return;
+
+        const node = cropAreaRef.current;
+        if (!node) return;
+
+        const onTouchStart = (e) => handlersRef.current.handlePointerDown(e);
+        const onTouchMove = (e) => handlersRef.current.handlePointerMove(e);
+        const onTouchEnd = (e) => handlersRef.current.handlePointerUp(e);
+
+        // { passive: false } is crucial to allow e.preventDefault()
+        node.addEventListener('touchstart', onTouchStart, { passive: false });
+        node.addEventListener('touchmove', onTouchMove, { passive: false });
+        node.addEventListener('touchend', onTouchEnd, { passive: false });
+        node.addEventListener('touchcancel', onTouchEnd, { passive: false });
+
+        return () => {
+            node.removeEventListener('touchstart', onTouchStart);
+            node.removeEventListener('touchmove', onTouchMove);
+            node.removeEventListener('touchend', onTouchEnd);
+            node.removeEventListener('touchcancel', onTouchEnd);
+        };
+    }, [isCropModalOpen]);
 
     // Initial Data - Empty by default
     const [students, setStudents] = useState([]);
@@ -540,7 +578,7 @@ const StudentsMobile = () => {
                 return a.name.localeCompare(b.name);
             })
             .map(c => c.name)
-        : ['1A', '1B', '2A', '2B', '3A', '3B', '4A', '4B', '5A', '5B', '6A', '6B']; // Fallback
+        : []; // Remove fallback, must be created in Data Kelas first
 
     const filteredStudents = students.filter(s => {
         const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.nis.includes(searchQuery);
@@ -1029,14 +1067,12 @@ const StudentsMobile = () => {
                     <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden">
                         {/* Circular Mask Viewport */}
                         <div
+                            ref={cropAreaRef}
                             className="relative size-[280px] rounded-full border-[4px] border-white/30 shadow-[0_0_0_9999px_rgba(0,0,0,0.7)] z-10 overflow-hidden cursor-move touch-none"
                             onMouseDown={handlePointerDown}
                             onMouseMove={handlePointerMove}
                             onMouseUp={handlePointerUp}
                             onMouseLeave={handlePointerUp}
-                            onTouchStart={handlePointerDown}
-                            onTouchMove={handlePointerMove}
-                            onTouchEnd={handlePointerUp}
                         >
                             <img
                                 src={cropImageSrc}

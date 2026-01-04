@@ -45,7 +45,7 @@ const getGreetingMessage = (variant, user) => {
 
 const Avatar = ({ user }) => {
     return (
-        <div className="size-12 rounded-full ring-2 ring-teal-400/70 ring-offset-2 ring-offset-blue-50 shrink-0 overflow-hidden">
+        <div className="size-12 rounded-full ring-blue-400/70 ring-offset-2 ring-offset-blue-50 shrink-0 overflow-hidden">
             {user?.photo ? (
                 <img src={user.photo} alt="Avatar" className="size-full rounded-full object-cover" />
             ) : (
@@ -59,13 +59,13 @@ const Avatar = ({ user }) => {
 
 const NotificationItem = ({ type, data, showBadge, isFading }) => {
     const isTeacherNote = type === 'teacherNote';
-    const bgHover = isTeacherNote ? 'hover:bg-blue-50/30' : 'hover:bg-emerald-50/30';
-    const iconBg = isTeacherNote ? 'bg-blue-100 text-blue-600' : 'bg-emerald-100 text-emerald-600';
+    const bgHover = isTeacherNote ? 'hover:bg-blue-50/30' : 'hover:bg-blue-50/30';
+    const iconBg = isTeacherNote ? 'bg-blue-100 text-blue-600' : 'bg-blue-100 text-blue-600';
     const icon = isTeacherNote ? 'campaign' : 'verified';
     const title = isTeacherNote ? 'Catatan Guru Baru' : 'Laporan Diterima';
     const message = isTeacherNote ? data.message : data.title;
     const footer = isTeacherNote ? `Dari ${data.teacherName}` : `${data.date} • ${data.points} Poin`;
-    const footerColor = isTeacherNote ? 'text-blue-500' : 'text-emerald-500';
+    const footerColor = isTeacherNote ? 'text-blue-500' : 'text-blue-500';
 
     return (
         <div className={`p-4 border-b border-gray-50 ${bgHover} transition-colors`}>
@@ -168,7 +168,7 @@ const StudentHeader = ({
                             {greeting && (
                                 <p className="text-[10px] text-blue-500 font-semibold tracking-wide mb-0.5">{greeting}</p>
                             )}
-                            <h2 className="text-base font-extrabold text-slate-800 leading-tight truncate max-w-[180px]">
+                            <h2 className="text-base font-extrabold text-slate-800 leading-tight">
                                 {displayTitle}
                             </h2>
                             {(variant === 'dashboard' || propSubtitle) && (

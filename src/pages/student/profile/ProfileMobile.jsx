@@ -280,7 +280,7 @@ const ProfileMobile = () => {
         // Log compression result
         const originalSize = Math.round((cropImageSrc.length * 3) / 4 / 1024);
         const compressedSize = Math.round((finalBase64.length * 3) / 4 / 1024);
-        console.log(`📸 Foto Profil - Kompresi: ${originalSize}KB → ${compressedSize}KB (${Math.round((1 - compressedSize/originalSize) * 100)}% lebih kecil)`);
+        console.log(`📸 Foto Profil - Kompresi: ${originalSize}KB → ${compressedSize}KB (${Math.round((1 - compressedSize / originalSize) * 100)}% lebih kecil)`);
 
         // Update photo via AuthContext
         if (updateUserPhoto) {
@@ -454,7 +454,7 @@ const ProfileMobile = () => {
                     {/* Profile Card - Large & Clean */}
                     <div className="flex flex-col items-center animate-fade-in-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
                         <div className="relative mb-3 group">
-                            <div 
+                            <div
                                 className="w-28 h-28 rounded-full bg-gradient-to-br from-primary to-emerald-400 shadow-xl shadow-primary/20 ring-4 ring-white relative z-10 overflow-hidden cursor-pointer"
                                 onClick={() => fileInputRef.current?.click()}
                             >
@@ -752,52 +752,52 @@ const ProfileMobile = () => {
                         }}
                     >
                         <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-sm max-h-[75vh] flex flex-col relative animate-pop-in overflow-hidden ring-1 ring-black/5">
-                            {/* Header with Premium Gradient */}
-                            <div className="bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 p-6 text-center relative shrink-0 overflow-hidden">
-                                {/* Decorative circles */}
-                                <div className="absolute top-0 left-0 w-40 h-40 bg-white/20 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
-                                <div className="absolute bottom-0 right-0 w-40 h-40 bg-teal-300/30 rounded-full blur-3xl translate-x-1/2 translate-y-1/2"></div>
+                            {/* Header with Professional Jingga Gradient */}
+                            <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 p-6 text-center relative shrink-0 overflow-hidden">
+                                {/* Decorative native-style light bursts */}
+                                <div className="absolute -top-10 -left-10 w-40 h-40 bg-white/20 rounded-full blur-3xl"></div>
+                                <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-blue-400/30 rounded-full blur-3xl"></div>
 
-                                {/* Close Button - Glass style */}
+                                {/* Close Button - Native glass style */}
                                 <button
                                     onClick={() => setShowAboutModal(false)}
                                     className="absolute top-4 right-4 bg-white/10 hover:bg-white/20 text-white p-2 rounded-full backdrop-blur-md transition-all active:scale-90 border border-white/10"
                                 >
-                                    <span className="material-symbols-outlined notranslate text-lg">close</span>
+                                    <X size={18} />
                                 </button>
 
                                 <div className="relative z-10 flex flex-col items-center mt-2">
-                                    <div className="w-16 h-16 bg-white/15 backdrop-blur-xl rounded-2xl flex items-center justify-center mb-3 shadow-xl ring-1 ring-white/30 border border-white/20">
-                                        <BookOpen size={32} className="text-white drop-shadow-md" strokeWidth={2.5} />
+                                    <div className="w-20 h-20 bg-white rounded-2xl flex items-center justify-center mb-3 shadow-xl ring-4 ring-white/30 overflow-hidden">
+                                        <img src="/logo.png" alt="Jingga Lail Logo" className="w-full h-full object-cover" />
                                     </div>
                                     <h3 className="text-white text-2xl font-black tracking-tight mb-1 drop-shadow-sm">
-                                        Buku Lail Online
+                                        Jingga Lail
                                     </h3>
-                                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-900/30 backdrop-blur-md rounded-full border border-white/20 shadow-inner">
+                                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-950/30 backdrop-blur-md rounded-full border border-white/20">
                                         <span className="relative flex h-2 w-2">
-                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
-                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-300 opacity-75"></span>
+                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-400"></span>
                                         </span>
-                                        <span className="text-emerald-50 text-[10px] font-bold tracking-widest uppercase">Versi 1.0</span>
+                                        <span className="text-blue-50 text-[10px] font-bold tracking-widest uppercase">Versi 2.0.0</span>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Content Area */}
+                            {/* Content Area - Native Feel */}
                             <div className="p-5 space-y-5 overflow-y-auto no-scrollbar bg-slate-50/50">
 
-                                {/* Tech Stack - Floating Cards */}
+                                {/* Tech Stack */}
                                 <div>
-                                    <h4 className="text-slate-400 font-extrabold text-[10px] uppercase tracking-widest mb-2.5 flex items-center gap-2">
-                                        <span className="w-6 h-0.5 bg-slate-200 rounded-full"></span>
-                                        Powered By
+                                    <h4 className="text-slate-400 font-extrabold text-[10px] uppercase tracking-widest mb-3 flex items-center gap-2">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-blue-400"></div>
+                                        Teknologi Utama
                                     </h4>
                                     <div className="grid grid-cols-2 gap-2.5">
                                         {[
-                                            { name: 'React', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" alt="React" className="w-4 h-4" /> },
+                                            { name: 'React JS', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" alt="React" className="w-4 h-4" /> },
                                             { name: 'Vite', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vitejs/vitejs-original.svg" alt="Vite" className="w-4 h-4" /> },
-                                            { name: 'Tailwind', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tailwindcss/tailwindcss-original.svg" alt="Tailwind" className="w-4 h-4" /> },
-                                            { name: 'Lucide', icon: <Sparkles size={16} className="text-amber-500" /> }
+                                            { name: 'Tailwind CSS', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tailwindcss/tailwindcss-original.svg" alt="Tailwind" className="w-4 h-4" /> },
+                                            { name: 'Lucide Icons', icon: <Sparkles size={16} className="text-amber-500" /> }
                                         ].map((item, idx) => (
                                             <div key={idx} className="bg-white p-2.5 rounded-xl border border-slate-100 shadow-sm flex items-center gap-2.5 hover:shadow-md transition-shadow">
                                                 <div className="w-7 h-7 rounded-lg bg-slate-50 flex items-center justify-center shrink-0">
@@ -809,17 +809,15 @@ const ProfileMobile = () => {
                                     </div>
                                 </div>
 
-                                {/* Developer Profile - Premium Card */}
+                                {/* Developer Profile */}
                                 <div>
-                                    <h4 className="text-slate-400 font-extrabold text-[10px] uppercase tracking-widest mb-2.5 flex items-center gap-2">
-                                        <span className="w-6 h-0.5 bg-slate-200 rounded-full"></span>
-                                        Creator
+                                    <h4 className="text-slate-400 font-extrabold text-[10px] uppercase tracking-widest mb-3 flex items-center gap-2">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-blue-400"></div>
+                                        Kontak Developer
                                     </h4>
-                                    <div className="bg-white rounded-3xl p-4 shadow-lg shadow-slate-200/50 border border-slate-100 relative overflow-hidden group">
-                                        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-blue-50 to-transparent rounded-full -mr-10 -mt-10"></div>
-
+                                    <div className="bg-white rounded-3xl p-4 shadow-lg shadow-slate-200/50 border border-slate-100 relative overflow-hidden">
                                         <div className="flex items-center gap-3.5 mb-4 relative z-10">
-                                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-200">
+                                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-lg shadow-blue-200">
                                                 <User size={24} />
                                             </div>
                                             <div>
@@ -829,14 +827,14 @@ const ProfileMobile = () => {
                                         </div>
 
                                         <div className="space-y-2 relative z-10">
-                                            <a href="mailto:dhany46@gmail.com" className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-colors group/link border border-transparent hover:border-blue-100">
-                                                <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-sm text-slate-400 group-hover/link:text-blue-500 transition-colors">
+                                            <a href="mailto:dhany46@gmail.com" className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-colors border border-transparent hover:border-blue-100 shadow-sm">
+                                                <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-sm text-slate-400">
                                                     <Mail size={14} />
                                                 </div>
                                                 <span className="text-[11px] font-bold">dhany46@gmail.com</span>
                                             </a>
-                                            <a href="https://wa.me/6283820374734" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 transition-colors group/link border border-transparent hover:border-emerald-100">
-                                                <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-sm text-slate-400 group-hover/link:text-emerald-500 transition-colors">
+                                            <a href="https://wa.me/6283820374734" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 transition-colors border border-transparent hover:border-emerald-100 shadow-sm">
+                                                <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-sm text-slate-400">
                                                     <Phone size={14} />
                                                 </div>
                                                 <span className="text-[11px] font-bold">0838-2037-4734</span>
@@ -845,9 +843,9 @@ const ProfileMobile = () => {
                                     </div>
                                 </div>
 
-                                {/* Quote */}
-                                <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-3.5 rounded-2xl text-center shadow-lg shadow-emerald-200/50">
-                                    <p className="text-white/90 text-[10px] font-medium italic leading-relaxed">
+                                {/* Quote - Native Blue Card */}
+                                <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-4 rounded-2xl text-center shadow-lg shadow-blue-200">
+                                    <p className="text-white/90 text-[11px] font-medium italic leading-relaxed">
                                         "Didedikasikan sebagai wujud khidmat untuk kemajuan dan digitalisasi pendidikan Islam."
                                     </p>
                                 </div>
@@ -857,7 +855,7 @@ const ProfileMobile = () => {
                             <div className="p-4 bg-white border-t border-slate-100 shrink-0">
                                 <button
                                     onClick={() => setShowAboutModal(false)}
-                                    className="w-full py-3 bg-slate-900 text-white font-bold rounded-xl text-xs transition-all shadow-lg shadow-slate-300 hover:shadow-slate-400 active:scale-[0.98]"
+                                    className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-xs transition-all shadow-lg shadow-slate-300 active:scale-[0.98]"
                                 >
                                     Tutup Panel
                                 </button>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, User, Hash, GraduationCap, Phone, CheckCircle2, Save } from 'lucide-react';
+import { getClasses } from '../../../services/studentDataService';
 
 const StudentForm = ({ isOpen, onClose, studentData, onSave }) => {
     const [formData, setFormData] = useState({
@@ -9,6 +10,21 @@ const StudentForm = ({ isOpen, onClose, studentData, onSave }) => {
         gender: 'Laki-laki',
         parentPhone: '',
     });
+    const [availableClasses, setAvailableClasses] = useState([]);
+
+    useEffect(() => {
+        // Load classes from storage
+        const classes = getClasses();
+        const classNames = classes
+            .sort((a, b) => {
+                const levelA = parseInt(a.name) || 0;
+                const levelB = parseInt(b.name) || 0;
+                if (levelA !== levelB) return levelA - levelB;
+                return a.name.localeCompare(b.name);
+            })
+            .map(c => c.name);
+        setAvailableClasses(classNames);
+    }, [isOpen]);
 
     useEffect(() => {
         if (studentData) {
@@ -25,10 +41,6 @@ const StudentForm = ({ isOpen, onClose, studentData, onSave }) => {
     }, [studentData, isOpen]);
 
     if (!isOpen) return null;
-
-    const availableClasses = [
-        '1A', '1B', '2A', '2B', '3A', '3B', '4A', '4B', '5A', '5B', '6A', '6B'
-    ];
 
     const handleSubmit = (e) => {
         e.preventDefault();

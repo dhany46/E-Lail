@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, Plus, UserCheck, ShieldCheck, X, Users, BadgeCheck, ChevronDown, ChevronUp, MapPin, Phone, Calendar, School, Camera, Pencil, Trash2, ZoomIn, ZoomOut, Move, RotateCcw, Check } from 'lucide-react';
 import AdminHeader from '../components/AdminHeader';
 
@@ -134,9 +134,13 @@ const TeachersMobile = () => {
         setIsCompressing(false);
     };
 
+    // Ref for the crop area div to attach non-passive listeners
+    const cropAreaRef = useRef(null);
+    const handlersRef = useRef({});
+
     // Pan Handlers
     const handlePointerDown = (e) => {
-        e.preventDefault();
+        if (e.cancelable !== false) e.preventDefault();
         setIsDragging(true);
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
@@ -145,7 +149,7 @@ const TeachersMobile = () => {
 
     const handlePointerMove = (e) => {
         if (!isDragging) return;
-        e.preventDefault(); // Prevent page scroll
+        if (e.cancelable !== false) e.preventDefault();
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
         setCropPosition({
@@ -157,6 +161,35 @@ const TeachersMobile = () => {
     const handlePointerUp = () => {
         setIsDragging(false);
     };
+
+    // Update handlersRef on every render
+    useEffect(() => {
+        handlersRef.current = { handlePointerDown, handlePointerMove, handlePointerUp };
+    });
+
+    // Attach non-passive event listeners for touch
+    useEffect(() => {
+        if (!isCropModalOpen) return;
+
+        const node = cropAreaRef.current;
+        if (!node) return;
+
+        const onTouchStart = (e) => handlersRef.current.handlePointerDown(e);
+        const onTouchMove = (e) => handlersRef.current.handlePointerMove(e);
+        const onTouchEnd = (e) => handlersRef.current.handlePointerUp(e);
+
+        node.addEventListener('touchstart', onTouchStart, { passive: false });
+        node.addEventListener('touchmove', onTouchMove, { passive: false });
+        node.addEventListener('touchend', onTouchEnd, { passive: false });
+        node.addEventListener('touchcancel', onTouchEnd, { passive: false });
+
+        return () => {
+            node.removeEventListener('touchstart', onTouchStart);
+            node.removeEventListener('touchmove', onTouchMove);
+            node.removeEventListener('touchend', onTouchEnd);
+            node.removeEventListener('touchcancel', onTouchEnd);
+        };
+    }, [isCropModalOpen]);
 
 
 
@@ -834,14 +867,12 @@ const TeachersMobile = () => {
                     <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden">
                         {/* Circular Mask Viewport */}
                         <div
+                            ref={cropAreaRef}
                             className="relative size-[280px] rounded-full border-[4px] border-white/30 shadow-[0_0_0_9999px_rgba(0,0,0,0.7)] z-10 overflow-hidden cursor-move touch-none"
                             onMouseDown={handlePointerDown}
                             onMouseMove={handlePointerMove}
                             onMouseUp={handlePointerUp}
                             onMouseLeave={handlePointerUp}
-                            onTouchStart={handlePointerDown}
-                            onTouchMove={handlePointerMove}
-                            onTouchEnd={handlePointerUp}
                         >
                             <img
                                 src={cropImageSrc}

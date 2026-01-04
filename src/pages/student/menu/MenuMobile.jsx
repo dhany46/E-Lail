@@ -63,7 +63,7 @@ const MenuMobile = () => {
                 <div className="pt-4 px-4">
                     {/* Header */}
                     <div className="mb-8 flex items-center gap-4">
-                        <div className="size-16 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 p-0.5 shadow-lg">
+                        <div className="size-16 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 p-0.5 shadow-lg">
                             <img
                                 src={`https://ui-avatars.com/api/?name=${student?.name || 'Student'}&background=dcfce7&color=16a34a`}
                                 alt="Profile"
@@ -110,7 +110,7 @@ const MenuMobile = () => {
 
                     {/* App Info */}
                     <div className="mt-8 text-center pb-8">
-                        <p className="text-xs text-gray-300 font-bold tracking-widest uppercase">Buku Lail v2.0</p>
+                        <p className="text-xs text-gray-300 font-bold tracking-widest uppercase">Jingga Lail v2.0</p>
                         <p className="text-xs text-gray-300 mt-1">Dibuat dengan ❤️ untuk Santri</p>
                     </div>
                 </div>

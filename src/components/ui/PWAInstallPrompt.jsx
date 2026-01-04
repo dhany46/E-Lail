@@ -80,7 +80,7 @@ const PWAInstallPrompt = () => {
 
                                 <div className="flex-1 min-w-0">
                                     <h3 className="text-sm font-bold text-slate-800 leading-tight">
-                                        Pasang Buku Lail
+                                        Pasang Jingga Lail
                                     </h3>
                                     <p className="text-[10px] text-slate-500 font-medium leading-tight mt-0.5 line-clamp-1">
                                         Akses lebih cepat & hemat kuota! 🚀

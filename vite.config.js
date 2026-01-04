@@ -10,9 +10,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
       manifest: {
-        name: 'Buku Lail Online',
-        short_name: 'Lail Online',
-        description: 'Aplikasi pemantau aktivitas ibadah siswa',
+        name: 'Jinga Lail',
+        short_name: 'Jinga Lail',
+        description: 'Aplikasi Laporan Akhlak Ibadah Literasi',
         theme_color: '#EEF7FF',
         background_color: '#EEF7FF',
         display: 'standalone',
@@ -21,12 +21,12 @@ export default defineConfig({
         orientation: 'portrait',
         icons: [
           {
-            src: 'pwa-192x192.png',
+            src: 'Logo.png',
             sizes: '192x192',
             type: 'image/png'
           },
           {
-            src: 'pwa-512x512.png',
+            src: 'Logo.png',
             sizes: '512x512',
             type: 'image/png'
           }

@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom';
 
 // Dynamic Points Card
 const PointsCard = ({ totalPoints, todayPoints }) => (
-    <div className="bg-gradient-to-br from-white to-emerald-50/50 p-6 rounded-3xl shadow-sm border border-emerald-100 relative overflow-hidden h-full">
-        <div className="absolute top-0 right-0 -mr-8 -mt-8 size-32 bg-emerald-100/50 rounded-full blur-3xl"></div>
+    <div className="bg-gradient-to-br from-white to-blue-50/50 p-6 rounded-3xl shadow-sm border border-blue-100 relative overflow-hidden h-full">
+        <div className="absolute top-0 right-0 -mr-8 -mt-8 size-32 bg-blue-100/50 rounded-full blur-3xl"></div>
         <div className="flex justify-between items-start mb-6 relative">
-            <div className="size-12 rounded-2xl flex items-center justify-center bg-emerald-500 text-white shadow-lg shadow-emerald-200">
+            <div className="size-12 rounded-2xl flex items-center justify-center bg-blue-500 text-white shadow-lg shadow-blue-200">
                 <span className="material-symbols-outlined text-2xl">stars</span>
             </div>
-            <div className="bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">
-                <p className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+            <div className="bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+                <p className="text-xs font-bold text-blue-700 flex items-center gap-1">
                     <span className="material-symbols-outlined text-sm">trending_up</span> +{todayPoints}
                 </p>
             </div>
@@ -148,7 +148,7 @@ const DashboardDesktop = ({ activities, stats, studentInfo, teacherNote }) => {
         <div className="space-y-6">
             {/* Greeting Section */}
             <div className="flex flex-row items-center justify-between gap-4 bg-white/40 backdrop-blur-md p-6 rounded-3xl border border-white/50 shadow-sm relative overflow-hidden group">
-                <div className="absolute top-0 right-0 -mr-16 -mt-16 size-64 bg-emerald-100/30 rounded-full blur-3xl -z-10 group-hover:bg-emerald-100/40 transition-colors duration-500"></div>
+                <div className="absolute top-0 right-0 -mr-16 -mt-16 size-64 bg-blue-100/30 rounded-full blur-3xl -z-10 group-hover:bg-blue-100/40 transition-colors duration-500"></div>
                 <div className="flex-1 relative z-10">
                     <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
                         <span className="text-3xl animate-bounce-slow">👋</span>
@@ -158,7 +158,7 @@ const DashboardDesktop = ({ activities, stats, studentInfo, teacherNote }) => {
                 </div>
                 <button
                     onClick={() => navigate('/student/input')}
-                    className="relative bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white px-6 py-3 rounded-2xl font-bold text-sm shadow-lg shadow-emerald-200/50 transition-all hover:shadow-emerald-200 hover:-translate-y-0.5 flex items-center gap-2 shrink-0 group/btn overflow-hidden">
+                    className="relative bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-400 hover:to-indigo-500 text-white px-6 py-3 rounded-2xl font-bold text-sm shadow-lg shadow-blue-200/50 transition-all hover:shadow-blue-200 hover:-translate-y-0.5 flex items-center gap-2 shrink-0 group/btn overflow-hidden">
                     <div className="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
                     <span className="text-lg relative z-10">🚀</span>
                     <span className="relative z-10">Lapor Ibadah</span>
@@ -190,7 +190,7 @@ const DashboardDesktop = ({ activities, stats, studentInfo, teacherNote }) => {
                             </div>
                             <button
                                 onClick={() => navigate('/student/history')}
-                                className="text-emerald-600 text-sm font-bold hover:text-emerald-700 flex items-center gap-1 transition-colors px-3 py-1.5 hover:bg-emerald-50 rounded-xl">
+                                className="text-blue-600 text-sm font-bold hover:text-blue-700 flex items-center gap-1 transition-colors px-3 py-1.5 hover:bg-blue-50 rounded-xl">
                                 📜 Lihat Semua
                             </button>
                         </div>
@@ -219,7 +219,7 @@ const DashboardDesktop = ({ activities, stats, studentInfo, teacherNote }) => {
                                                         }
                                                     </div>
                                                     <div className="flex flex-col">
-                                                        <span className="text-sm font-bold text-gray-700 group-hover:text-emerald-700 transition-colors">{item.title}</span>
+                                                        <span className="text-sm font-bold text-gray-700 group-hover:text-blue-700 transition-colors">{item.title}</span>
                                                     </div>
                                                 </div>
                                             </td>
@@ -230,11 +230,11 @@ const DashboardDesktop = ({ activities, stats, studentInfo, teacherNote }) => {
                                                 </div>
                                             </td>
                                             <td className="py-4 px-4">
-                                                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-50/80 px-2.5 py-1 rounded-lg backdrop-blur-sm">+{item.points}</span>
+                                                <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50/80 px-2.5 py-1 rounded-lg backdrop-blur-sm">+{item.points}</span>
                                             </td>
                                             <td className="py-4 px-4 text-right">
                                                 {item.status === 'Terverifikasi' ? (
-                                                    <div className="inline-flex items-center justify-center size-8 rounded-full bg-emerald-100 text-emerald-600">
+                                                    <div className="inline-flex items-center justify-center size-8 rounded-full bg-blue-100 text-blue-600">
                                                         <span className="material-symbols-outlined text-lg">check</span>
                                                     </div>
                                                 ) : (
@@ -255,13 +255,13 @@ const DashboardDesktop = ({ activities, stats, studentInfo, teacherNote }) => {
                 <div className="space-y-6">
                     <div className="bg-white/40 backdrop-blur-md p-6 rounded-3xl shadow-sm border border-white/50 relative overflow-hidden">
                         <div className="flex items-center justify-start gap-3 mb-4">
-                            <div className="size-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                            <div className="size-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
                                 <span className="material-symbols-outlined text-sm">sticky_note_2</span>
                             </div>
                             <h3 className="font-bold text-gray-800 text-sm uppercase tracking-wider">Catatan Guru</h3>
                         </div>
                         <div className="flex-1 flex flex-col justify-center px-2 py-2 mb-2 bg-white/50 rounded-2xl border border-white/40">
-                            <span className="text-3xl text-emerald-500/20 mb-1 text-left font-serif leading-none">"</span>
+                            <span className="text-3xl text-blue-500/20 mb-1 text-left font-serif leading-none">"</span>
                             <p className="text-sm font-medium leading-relaxed text-gray-700 text-left font-serif italic px-2 -mt-2 pb-2">
                                 {teacherNote?.message || "Belum ada catatan guru saat ini."}
                             </p>

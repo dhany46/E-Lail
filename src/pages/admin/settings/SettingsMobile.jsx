@@ -109,20 +109,32 @@ const SettingsMobile = () => {
                     sublabel="Hapus semua data lokal"
                     color="bg-red-500"
                     onClick={() => {
-                        if (confirm('PERINGATAN: Semua data tersimpan (Siswa, Guru, Laporan, Pengaturan) akan dihapus permanen. Akun Admin TIDAK akan terhapus. Lanjutkan?')) {
-                            // Backup admin session
-                            const adminSession = localStorage.getItem('user');
+                        if (window.confirm('PERINGATAN: Semua data tersimpan (Siswa, Guru, Kelas, Laporan, Pengaturan) akan dihapus permanen.\n\nAkun Admin yang sedang login TIDAK akan terhapus.\n\nLanjutkan?')) {
+                            try {
+                                // Backup admin session
+                                const adminSession = localStorage.getItem('user');
 
-                            // Wipe everything
-                            localStorage.clear();
+                                // Get all keys to delete (except user)
+                                const keysToDelete = [];
+                                for (let i = 0; i < localStorage.length; i++) {
+                                    const key = localStorage.key(i);
+                                    if (key !== 'user') {
+                                        keysToDelete.push(key);
+                                    }
+                                }
 
-                            // Restore admin session if exists
-                            if (adminSession) {
-                                localStorage.setItem('user', adminSession);
+                                // Delete all keys except user
+                                keysToDelete.forEach(key => localStorage.removeItem(key));
+
+                                // Show success message
+                                alert('✅ Data aplikasi berhasil direset!\n\nAplikasi akan dimuat ulang.');
+
+                                // Force reload to reset all states
+                                window.location.reload();
+                            } catch (error) {
+                                console.error('Error resetting data:', error);
+                                alert('❌ Gagal mereset data. Silakan coba lagi.');
                             }
-
-                            // Force reload to reset all states
-                            window.location.reload();
                         }
                     }}
                 />
@@ -144,28 +156,28 @@ const SettingsMobile = () => {
                 >
                     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden relative border border-white/50 ring-1 ring-slate-100" style={{ animation: 'popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
                         {/* Header */}
-                        <div className="bg-emerald-600 p-4 text-center relative overflow-hidden">
-                            <div className="absolute top-0 left-0 w-32 h-32 bg-emerald-500 rounded-full mix-blend-screen filter blur-3xl opacity-30 -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
-                            <div className="absolute bottom-0 right-0 w-32 h-32 bg-teal-400 rounded-full mix-blend-screen filter blur-3xl opacity-30 translate-x-1/2 translate-y-1/2 pointer-events-none"></div>
+                        <div className="bg-blue-600 p-4 text-center relative overflow-hidden">
+                            <div className="absolute top-0 left-0 w-32 h-32 bg-blue-500 rounded-full mix-blend-screen filter blur-3xl opacity-30 -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
+                            <div className="absolute bottom-0 right-0 w-32 h-32 bg-indigo-400 rounded-full mix-blend-screen filter blur-3xl opacity-30 translate-x-1/2 translate-y-1/2 pointer-events-none"></div>
 
                             <button
                                 onClick={() => setShowAboutModal(false)}
-                                className="absolute top-4 right-4 text-emerald-100 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-full transition-all z-50 cursor-pointer"
+                                className="absolute top-4 right-4 text-blue-100 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-full transition-all z-50 cursor-pointer"
                                 type="button"
                             >
                                 <X size={20} />
                             </button>
 
                             <div className="relative z-10 flex flex-col items-center">
-                                <div className="p-2 bg-white/20 backdrop-blur-md rounded-xl mb-2 shadow-lg ring-1 ring-white/30">
-                                    <Book size={22} className="text-white" />
+                                <div className="size-12 bg-white rounded-xl mb-2 shadow-lg ring-2 ring-white/30 overflow-hidden flex items-center justify-center">
+                                    <img src="/logo.png" alt="Logo" className="size-full object-cover" />
                                 </div>
                                 <h3 className="text-white text-lg font-black tracking-tight mb-1.5">
-                                    Buku Lail Online
+                                    Jingga Lail
                                 </h3>
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-700/50 rounded-full border border-emerald-500/30">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
-                                    <span className="text-emerald-50 text-[10px] font-bold uppercase tracking-wider">Versi 2.0.0</span>
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-blue-700/50 rounded-full border border-blue-500/30">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-blue-300 animate-pulse"></span>
+                                    <span className="text-blue-50 text-[10px] font-bold uppercase tracking-wider">Versi 2.0.0</span>
                                 </div>
                             </div>
                         </div>
@@ -183,7 +195,7 @@ const SettingsMobile = () => {
                                         { name: 'React JS', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" alt="React" className="w-4 h-4" /> },
                                         { name: 'Vite', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vitejs/vitejs-original.svg" alt="Vite" className="w-4 h-4" /> },
                                         { name: 'Tailwind', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tailwindcss/tailwindcss-original.svg" alt="Tailwind" className="w-4 h-4" /> },
-                                        { name: 'Lucide', icon: <Sparkles size={16} className="text-orange-500" /> }
+                                        { name: 'Lucide', icon: <Sparkles size={16} className="text-blue-500" /> }
                                     ].map((item) => (
                                         <div key={item.name} className="flex items-center gap-2 p-2 bg-slate-50 border border-slate-100 rounded-lg">
                                             <div className="shrink-0 flex items-center justify-center">
@@ -203,12 +215,12 @@ const SettingsMobile = () => {
                                 </h4>
                                 <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-200">
                                     <div className="flex items-center gap-2.5 mb-2">
-                                        <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                                        <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                                             <User size={16} />
                                         </div>
                                         <div>
                                             <p className="text-slate-800 font-bold text-[12px]">Dani Ramdani, S.Kom</p>
-                                            <p className="text-emerald-600 text-[10px] font-bold uppercase">Full Stack Developer</p>
+                                            <p className="text-blue-600 text-[10px] font-bold uppercase">Full Stack Developer</p>
                                         </div>
                                     </div>
 
@@ -231,8 +243,8 @@ const SettingsMobile = () => {
 
                             {/* Dedication */}
                             <div>
-                                <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg p-3 border border-emerald-100/50 text-center relative overflow-hidden">
-                                    <p className="text-emerald-800 text-[10px] font-medium italic leading-relaxed relative z-10">
+                                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-3 border border-blue-100/50 text-center relative overflow-hidden">
+                                    <p className="text-blue-800 text-[10px] font-medium italic leading-relaxed relative z-10">
                                         "Didedikasikan untuk kemajuan pendidikan Islam."
                                     </p>
                                 </div>

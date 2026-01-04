@@ -38,7 +38,8 @@ const TeacherLayout = () => {
                     </div>
                     <div className="flex flex-col overflow-hidden min-w-0">
                         <h1 className="text-gray-800 text-sm font-bold leading-tight flex items-center gap-1">
-                            <span>📚</span> Buku Lail
+                            <img src="/logo.png" alt="Logo" className="w-8 h-8 object-contain" />
+                            <span>Jingga Lail</span>
                         </h1>
                         <p className="text-gray-400 text-[10px] font-medium truncate">SD Plus 3 Al-Muhajirin</p>
                     </div>

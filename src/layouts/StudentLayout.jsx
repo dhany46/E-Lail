@@ -85,16 +85,16 @@ const StudentLayoutContent = () => {
             {/* Sidebar (Hidden on Mobile) */}
             <aside className={`w-60 h-full bg-white/70 backdrop-blur-md border-r border-white/20 flex flex-col flex-shrink-0 transition-transform duration-300 z-50 fixed inset-y-0 left-0 md:relative md:translate-x-0 -translate-x-full hidden md:flex`}>
                 <div className="p-5 flex items-center gap-3 border-b-2 border-gray-200 mb-2">
-                    <div className="p-0.5 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 shadow-lg shadow-emerald-200/60 shrink-0">
+                    <div className="p-0.5 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-200/60 shrink-0">
                         <img
-                            src={logo}
+                            src="/logo.png"
                             alt="Logo"
                             className="size-11 min-w-11 rounded-full ring-2 ring-white object-cover"
                         />
                     </div>
                     <div className="flex flex-col overflow-hidden min-w-0">
                         <h1 className="text-gray-800 text-sm font-bold leading-tight flex items-center gap-1">
-                            <span>📚</span> Buku Lail
+                            Jingga Lail
                         </h1>
                         <p className="text-gray-400 text-[10px] font-medium truncate">SD Plus 3 Al-Muhajirin</p>
                     </div>
@@ -111,7 +111,7 @@ const StudentLayoutContent = () => {
                     <Link
                         to="/student/dashboard"
                         className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${location.pathname === '/student/dashboard'
-                            ? 'bg-gradient-to-r from-primary/10 to-emerald-50 text-primary shadow-sm'
+                            ? 'bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-600 shadow-sm'
                             : 'text-gray-600 hover:bg-gray-50'
                             }`}
                     >
@@ -152,7 +152,7 @@ const StudentLayoutContent = () => {
 
                 <div className="px-4 py-4 border-t border-gray-100">
                     <div className="flex items-center gap-3 p-2 bg-gradient-to-r from-gray-50 to-white rounded-xl">
-                        <div className="size-10 rounded-full bg-gradient-to-br from-primary to-emerald-500 flex items-center justify-center text-white font-bold text-sm shadow-md overflow-hidden">
+                        <div className="size-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-md overflow-hidden">
                             {user?.photo ? (
                                 <img src={user.photo} alt="Avatar" className="size-full rounded-full object-cover" />
                             ) : (

@@ -149,7 +149,7 @@ const ProfileDesktop = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="bg-gradient-to-r from-primary/5 to-emerald-50 p-6 rounded-2xl shadow-sm border border-gray-100">
+            <div className="bg-gradient-to-r from-blue-50/50 to-indigo-50/50 p-6 rounded-2xl shadow-sm border border-blue-100/50">
                 <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
                     <span className="text-3xl">👋</span>
                     Hai {studentInfo.name}!
@@ -167,10 +167,10 @@ const ProfileDesktop = () => {
                         <div className="flex flex-col md:flex-row items-center md:items-start gap-6 mb-6">
                             {/* Avatar */}
                             <div className="relative shrink-0">
-                                <div className="size-20 rounded-full bg-gradient-to-br from-primary to-emerald-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-emerald-200">
+                                <div className="size-20 rounded-full bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-blue-200">
                                     {studentInfo.fullName.split(' ').map(n => n[0]).join('')}
                                 </div>
-                                <div className="absolute -bottom-1 -right-1 bg-primary text-white rounded-full size-6 flex items-center justify-center border-2 border-white shadow-md">
+                                <div className="absolute -bottom-1 -right-1 bg-blue-600 text-white rounded-full size-6 flex items-center justify-center border-2 border-white shadow-md">
                                     <span className="text-xs">✓</span>
                                 </div>
                             </div>
@@ -187,7 +187,7 @@ const ProfileDesktop = () => {
                                     </span>
                                 </div>
                                 <div className="flex justify-center md:justify-start">
-                                    <span className="px-3 py-1.5 bg-orange-50 text-orange-600 text-xs font-bold rounded-lg border border-orange-100 flex items-center gap-1.5">
+                                    <span className="px-3 py-1.5 bg-blue-50 text-blue-600 text-xs font-bold rounded-lg border border-blue-100 flex items-center gap-1.5">
                                         <span className="material-symbols-outlined text-sm">person</span>
                                         Wali: {studentInfo.teacher}
                                     </span>
@@ -200,13 +200,13 @@ const ProfileDesktop = () => {
                             <div className="flex justify-between items-center mb-3">
                                 <div>
                                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">🏆 Peringkat Saat Ini</p>
-                                    <h3 className="text-base font-bold text-emerald-600">{levelInfo.name}</h3>
+                                    <h3 className="text-base font-bold text-blue-600">{levelInfo.name}</h3>
                                 </div>
                                 <span className="text-xl font-black text-gray-800">Level {levelInfo.level}</span>
                             </div>
                             <div className="w-full bg-gray-200 rounded-full h-2.5 mb-2 overflow-hidden">
                                 <div
-                                    className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-1000"
+                                    className="bg-gradient-to-r from-blue-500 to-indigo-600 h-full rounded-full transition-all duration-1000"
                                     style={{ width: `${Math.min((stats.totalPoints / levelInfo.nextLevel) * 100, 100)}%` }}
                                 ></div>
                             </div>
@@ -269,7 +269,7 @@ const ProfileDesktop = () => {
                 <div className="space-y-6">
 
                     {/* Total Points Card */}
-                    <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-6 rounded-2xl shadow-xl shadow-emerald-200 text-white relative overflow-hidden">
+                    <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-6 rounded-2xl shadow-xl shadow-blue-200 text-white relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-4">
                             <span className="text-6xl opacity-20">⭐</span>
                         </div>

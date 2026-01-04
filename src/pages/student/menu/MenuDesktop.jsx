@@ -64,7 +64,7 @@ const MenuDesktop = () => {
     return (
         <div className="max-w-4xl mx-auto py-8">
             {/* Header */}
-            <div className="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-2xl p-8 mb-8 text-white shadow-lg relative overflow-hidden">
+            <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-8 mb-8 text-white shadow-lg relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-8 opacity-10">
                     <span className="material-symbols-outlined text-9xl">grid_view</span>
                 </div>
@@ -78,7 +78,7 @@ const MenuDesktop = () => {
                     </div>
                     <div>
                         <h1 className="text-3xl font-bold">Menu Utama</h1>
-                        <p className="text-emerald-50 mt-1 text-lg">Akses cepat ke semua fitur Buku Lail</p>
+                        <p className="text-blue-50 mt-1 text-lg">Akses cepat ke semua fitur Jingga Lail</p>
                     </div>
                 </div>
             </div>
@@ -117,7 +117,7 @@ const MenuDesktop = () => {
             </div>
 
             <div className="mt-12 text-center text-gray-400">
-                <p className="text-sm font-bold tracking-widest uppercase">Buku Lail v2.0</p>
+                <p className="text-sm font-bold tracking-widest uppercase">Jingga Lail v2.0</p>
                 <p className="text-xs mt-1">Platform Monitoring Ibadah Santri</p>
             </div>
         </div>
