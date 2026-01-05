@@ -175,7 +175,7 @@ const LoginMobile = () => {
             </div>
 
             {/* Main Card - Native Feel & Responsive */}
-            <div className="w-full max-w-[380px] sm:max-w-[400px] bg-gradient-to-b from-white to-emerald-50/50 rounded-[2rem] shadow-[0_20px_60px_rgba(16,185,129,0.12)] overflow-hidden flex flex-col relative z-10 border border-white/80 backdrop-blur-sm mx-auto">
+            <div className="w-full max-w-[420px] bg-gradient-to-b from-white to-emerald-50/50 rounded-[2rem] shadow-[0_20px_60px_rgba(16,185,129,0.12)] overflow-hidden flex flex-col relative z-10 border border-white/80 backdrop-blur-sm mx-auto">
 
                 {/* Premium Green Header Section */}
                 <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 px-6 pt-8 pb-6 relative overflow-hidden flex flex-col items-center text-center">
@@ -237,7 +237,7 @@ const LoginMobile = () => {
                     </div>
 
                     {/* App Title */}
-                    <h1 className="relative z-10 mb-3">
+                    <h1 className="relative z-10 mb-2">
                         <style>{`
                             @keyframes shimmer {
                                 0% { background-position: -200% center; }
@@ -245,7 +245,7 @@ const LoginMobile = () => {
                             }
                         `}</style>
                         <span
-                            className="relative font-extrabold text-[24px] uppercase"
+                            className="relative font-extrabold text-[clamp(1.2rem,6.5vw,1.75rem)] uppercase"
                             style={{
                                 fontFamily: '"Poppins", sans-serif',
                                 textShadow: '0 2px 15px rgba(255,255,255,0.3)',
@@ -274,16 +274,15 @@ const LoginMobile = () => {
                 </div>
 
                 {/* Form Section */}
-                <div className="p-8 flex flex-col">
+                <div className="p-6 sm:p-8 flex flex-col">
 
                     {/* Welcome Text */}
-                    {/* Welcome Text */}
-                    <div className="text-center mb-8">
-                        <h2 className="text-[#1E293B] font-black text-[24px] tracking-tight mb-2 flex items-center justify-center gap-2" style={{ fontFamily: '"Poppins", sans-serif' }}>
-                            Assalamu'alaikum! <span className="text-2xl animate-bounce" style={{ animationDuration: '2s' }}>👋</span>
+                    <div className="text-center mb-6 sm:mb-8">
+                        <h2 className="text-[#1E293B] font-black text-[clamp(1.1rem,6vw,1.5rem)] tracking-tight mb-2 flex items-center justify-center gap-2 flex-wrap" style={{ fontFamily: '"Poppins", sans-serif' }}>
+                            Assalamu'alaikum! <span className="text-[1.2em] animate-bounce shrink-0" style={{ animationDuration: '2s' }}>👋</span>
                         </h2>
-                        <p className="text-[#64748B] text-[15px] font-medium leading-relaxed" style={{ fontFamily: '"Fredoka", sans-serif' }}>
-                            Siap mengejar prestasi dan pahala hari ini? <span className="inline-block hover:scale-125 transition-transform cursor-default">🚀</span>
+                        <p className="text-[#64748B] text-[clamp(0.8rem,4vw,0.95rem)] font-medium leading-relaxed" style={{ fontFamily: '"Fredoka", sans-serif' }}>
+                            Siap mengejar prestasi dan pahala hari ini? <span className="inline-block hover:scale-125 transition-transform cursor-default shrink-0">🚀</span>
                         </p>
                     </div>
 
