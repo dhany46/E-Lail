@@ -473,18 +473,21 @@ body {
 }
 
 /* Enable user selection for inputs and text areas */
+/* Enable user selection for inputs and text areas */
 input,
 textarea,
 select,
-:focus {
+[contenteditable] {
   -webkit-user-select: text;
   user-select: text;
 }
 
-/* Native mobile feel - Remove bounce scroll */
-.no-scroll,
-body.no-scroll {
-  overscroll-behavior: none;
+/* Native mobile feel - Remove bounce scroll & Pull-to-refresh */
+html,
+body,
+.no-scroll {
+  overscroll-behavior-y: none;
+  overscroll-behavior-x: none;
 }
 
 /* Touch feedback */
@@ -497,4 +500,20 @@ body.no-scroll {
     -webkit-user-select: none;
     user-select: none;
   }
+}
+
+/* ============================================
+   CHROME AUTOFILL STYLING
+   ============================================ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: #334155 !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Global focus improvement for mobile */
+*:focus {
+  outline: none !important;
 }

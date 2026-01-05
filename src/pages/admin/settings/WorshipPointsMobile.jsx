@@ -572,7 +572,7 @@ const WorshipPointsMobile = ({ onBack }) => {
                                     placeholder="Cari kegiatan..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full h-10 pl-10 pr-4 bg-white rounded-xl text-sm text-slate-700 placeholder:text-slate-400 focus:ring-2 focus:ring-white/30 transition-all outline-none"
+                                    className="w-full h-10 pl-10 pr-4 bg-white rounded-xl text-base text-slate-700 placeholder:text-slate-400 focus:ring-2 focus:ring-white/30 transition-all outline-none"
                                 />
                             </div>
                         </div>
@@ -846,7 +846,7 @@ const WorshipPointsMobile = ({ onBack }) => {
                                             placeholder="Nama kategori baru"
                                             value={newCategoryName}
                                             onChange={(e) => setNewCategoryName(e.target.value)}
-                                            className="w-full h-12 px-4 bg-slate-50 rounded-2xl text-sm font-semibold text-slate-700 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-100 transition-all"
+                                            className="w-full h-12 px-4 bg-slate-50 rounded-2xl text-base font-semibold text-slate-700 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-100 transition-all"
                                         />
                                         <div className="flex gap-3">
                                             {/* Category Icon Picker */}
@@ -910,7 +910,7 @@ const WorshipPointsMobile = ({ onBack }) => {
                                     placeholder="Contoh: Puasa Arafah"
                                     value={newActivity.label}
                                     onChange={(e) => setNewActivity({ ...newActivity, label: e.target.value })}
-                                    className="w-full h-12 px-4 bg-slate-50 rounded-2xl text-sm font-bold text-slate-700 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-100 transition-all"
+                                    className="w-full h-12 px-4 bg-slate-50 rounded-2xl text-base font-bold text-slate-700 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-100 transition-all"
                                 />
                             </div>
 
@@ -991,7 +991,7 @@ const WorshipPointsMobile = ({ onBack }) => {
                                         placeholder="Contoh: Baca buku apa hari ini?"
                                         value={newActivity.placeholder}
                                         onChange={(e) => setNewActivity({ ...newActivity, placeholder: e.target.value })}
-                                        className="w-full h-12 px-4 bg-slate-50 rounded-2xl text-sm font-bold text-slate-700 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-100 transition-all"
+                                        className="w-full h-12 px-4 bg-slate-50 rounded-2xl text-base font-bold text-slate-700 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-100 transition-all"
                                     />
                                     <p className="text-[10px] text-slate-400 mt-1.5 ml-1">
                                         Teks ini akan muncul sebagai pertanyaan di halaman input siswa.
@@ -1007,7 +1007,7 @@ const WorshipPointsMobile = ({ onBack }) => {
                                         placeholder="0"
                                         value={newActivity.points}
                                         onChange={(e) => setNewActivity({ ...newActivity, points: e.target.value })}
-                                        className="w-full h-12 pl-4 pr-12 bg-slate-50 rounded-2xl text-sm font-bold text-slate-700 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-100 transition-all"
+                                        className="w-full h-12 pl-4 pr-12 bg-slate-50 rounded-2xl text-base font-bold text-slate-700 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-100 transition-all"
                                     />
                                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400 bg-slate-200/50 px-1.5 py-0.5 rounded">PTS</span>
                                 </div>
@@ -1047,7 +1047,7 @@ const WorshipPointsMobile = ({ onBack }) => {
                                         type="text"
                                         value={editingCategoryData.title}
                                         onChange={(e) => setEditingCategoryData({ ...editingCategoryData, title: e.target.value })}
-                                        className="w-full h-12 px-4 bg-slate-50 rounded-2xl text-sm font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-slate-400"
+                                        className="w-full h-12 px-4 bg-slate-50 rounded-2xl text-base font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-slate-400"
                                         placeholder="Nama kategori"
                                     />
                                 </div>

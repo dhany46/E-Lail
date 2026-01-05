@@ -299,7 +299,7 @@ const ClassesMobile = () => {
                                     placeholder="Cari kelas atau wali..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full h-9 pl-9 pr-3 bg-white rounded-lg text-[12px] font-medium text-slate-700 placeholder:text-slate-400 placeholder:font-normal focus:ring-2 focus:ring-indigo-400/30 transition-all outline-none"
+                                    className="w-full h-9 pl-9 pr-3 bg-white rounded-lg text-base font-medium text-slate-700 placeholder:text-slate-400 placeholder:font-normal focus:ring-2 focus:ring-indigo-400/30 transition-all outline-none"
                                 />
                             </div>
                         </div>
@@ -484,7 +484,7 @@ const ClassesMobile = () => {
                                         placeholder="Contoh: Abu Bakar"
                                         value={newClass.name}
                                         onChange={(e) => setNewClass({ ...newClass, name: e.target.value })}
-                                        className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-50/80 focus:bg-white border-0 rounded-xl text-slate-800 font-bold text-sm placeholder:font-medium placeholder:text-slate-300 focus:ring-2 focus:ring-indigo-500/10 transition-all shadow-inner"
+                                        className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-50/80 focus:bg-white border-0 rounded-xl text-slate-800 font-bold text-base placeholder:font-medium placeholder:text-slate-300 focus:ring-2 focus:ring-indigo-500/10 transition-all shadow-inner"
                                         required
                                     />
                                 </div>

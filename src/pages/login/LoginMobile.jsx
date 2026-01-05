@@ -360,7 +360,7 @@ const LoginMobile = () => {
                                     onChange={handleChange}
                                     placeholder={role === 'Siswa' ? 'Masukkan Nomor Induk' : 'nama@sekolah.sch.id'}
                                     className={`w-full h-12 bg-white border-2 border-slate-100 rounded-xl pl-12 pr-4 font-medium text-slate-700 placeholder:text-slate-300 placeholder:font-normal focus:outline-none ${roleConfig[role].focusBorder} focus:ring-4 ${roleConfig[role].focusRing} transition-all duration-300 select-text`}
-                                    style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', fontSize: '14px' }}
+                                    style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', fontSize: '16px' }}
                                     required
                                 />
                             </div>

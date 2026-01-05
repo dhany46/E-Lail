@@ -810,7 +810,7 @@ const InputMobile = () => {
                                                         <input
                                                             type="text"
                                                             placeholder="Contoh: Al-Mulk"
-                                                            className={`w-full border rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none transition-all placeholder:font-medium placeholder:text-slate-300 ${errors.surah ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
+                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all placeholder:font-medium placeholder:text-slate-300 ${errors.surah ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
                                                             value={form.surah}
                                                             onChange={(e) => setForm({ ...form, surah: e.target.value })}
                                                         />
@@ -821,7 +821,7 @@ const InputMobile = () => {
                                                             <input
                                                                 type="number"
                                                                 placeholder="1"
-                                                                className={`w-full border rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none transition-all text-center ${errors.ayatStart ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
+                                                                className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.ayatStart ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
                                                                 value={form.ayatStart}
                                                                 onChange={(e) => setForm({ ...form, ayatStart: e.target.value })}
                                                             />
@@ -834,7 +834,7 @@ const InputMobile = () => {
                                                             <input
                                                                 type="number"
                                                                 placeholder="10"
-                                                                className={`w-full border rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none transition-all text-center ${errors.ayatEnd ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
+                                                                className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.ayatEnd ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
                                                                 value={form.ayatEnd}
                                                                 onChange={(e) => setForm({ ...form, ayatEnd: e.target.value })}
                                                             />
@@ -848,7 +848,7 @@ const InputMobile = () => {
                                                         <input
                                                             type="number"
                                                             placeholder="1"
-                                                            className={`w-full border rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none transition-all text-center ${errors.page ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
+                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.page ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
                                                             value={form.page || ''}
                                                             onChange={(e) => setForm({ ...form, page: e.target.value })}
                                                         />
@@ -858,7 +858,7 @@ const InputMobile = () => {
                                                         <input
                                                             type="text"
                                                             placeholder="Contoh: 1"
-                                                            className={`w-full border rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none transition-all text-center ${errors.jilid ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
+                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.jilid ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
                                                             value={form.jilid || ''}
                                                             onChange={(e) => setForm({ ...form, jilid: e.target.value })}
                                                         />
@@ -904,7 +904,7 @@ const InputMobile = () => {
                                                     <input
                                                         type="text"
                                                         placeholder="Tulis judul bukunya ya..."
-                                                        className="w-full border bg-white border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none focus:border-indigo-400 focus:shadow-[0_0_0_4px_rgba(99,102,241,0.1)] transition-all placeholder:font-medium placeholder:text-slate-300 shadow-sm"
+                                                        className="w-full border bg-white border-slate-200 rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none focus:border-indigo-400 focus:shadow-[0_0_0_4px_rgba(99,102,241,0.1)] transition-all placeholder:font-medium placeholder:text-slate-300 shadow-sm"
                                                         value={form.literacyTitle}
                                                         onChange={(e) => setForm({ ...form, literacyTitle: e.target.value })}
                                                     />
@@ -914,7 +914,7 @@ const InputMobile = () => {
                                                     <input
                                                         type="number"
                                                         placeholder="Contoh: 10"
-                                                        className="w-full border bg-white border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none focus:border-indigo-400 focus:shadow-[0_0_0_4px_rgba(99,102,241,0.1)] transition-all placeholder:font-medium placeholder:text-slate-300 shadow-sm"
+                                                        className="w-full border bg-white border-slate-200 rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none focus:border-indigo-400 focus:shadow-[0_0_0_4px_rgba(99,102,241,0.1)] transition-all placeholder:font-medium placeholder:text-slate-300 shadow-sm"
                                                         value={form.literacyPage}
                                                         onChange={(e) => setForm({ ...form, literacyPage: e.target.value })}
                                                     />
@@ -1008,7 +1008,7 @@ const InputMobile = () => {
                                                         <div>
                                                             <label className="text-xs font-bold text-slate-500 tracking-wide mb-2 block">📝 {item.placeholder || 'Catatan'}</label>
                                                             <textarea
-                                                                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all placeholder:font-medium placeholder:text-slate-300 shadow-sm resize-none"
+                                                                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all placeholder:font-medium placeholder:text-slate-300 shadow-sm resize-none"
                                                                 rows="3"
                                                                 placeholder={item.placeholder || "Tulis catatanmu di sini..."}
                                                                 value={additionalNotes[item.id] || ''}

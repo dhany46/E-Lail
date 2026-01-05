@@ -670,7 +670,7 @@ const StudentsMobile = () => {
                                         placeholder="Cari..."
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="w-full h-9 pl-9 pr-3 bg-white rounded-lg text-[12px] font-medium text-slate-700 placeholder:text-slate-400 placeholder:font-normal focus:ring-2 focus:ring-blue-400/30 transition-all outline-none"
+                                        className="w-full h-9 pl-9 pr-3 bg-white rounded-lg text-base font-medium text-slate-700 placeholder:text-slate-400 placeholder:font-normal focus:ring-2 focus:ring-blue-400/30 transition-all outline-none"
                                     />
                                 </div>
                                 <div className="relative z-50">
@@ -916,7 +916,7 @@ const StudentsMobile = () => {
                                         placeholder="Contoh: 10293"
                                         value={newStudent.nis}
                                         onChange={e => setNewStudent({ ...newStudent, nis: e.target.value })}
-                                        className="w-full h-9 bg-slate-50 border border-slate-200 text-slate-800 text-[12px] font-semibold rounded-xl pl-9 pr-3 placeholder:font-normal placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none"
+                                        className="w-full h-9 bg-slate-50 border border-slate-200 text-slate-800 text-base font-semibold rounded-xl pl-9 pr-3 placeholder:font-normal placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none"
                                     />
                                 </div>
                             </div>
@@ -930,7 +930,7 @@ const StudentsMobile = () => {
                                         placeholder="Nama lengkap siswa"
                                         value={newStudent.name}
                                         onChange={e => setNewStudent({ ...newStudent, name: e.target.value })}
-                                        className="w-full h-9 bg-slate-50 border border-slate-200 text-slate-800 text-[12px] font-semibold rounded-xl pl-9 pr-3 placeholder:font-normal placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none"
+                                        className="w-full h-9 bg-slate-50 border border-slate-200 text-slate-800 text-base font-semibold rounded-xl pl-9 pr-3 placeholder:font-normal placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none"
                                     />
                                 </div>
                             </div>
@@ -964,7 +964,7 @@ const StudentsMobile = () => {
                                             placeholder="Kota"
                                             value={newStudent.birthPlace}
                                             onChange={e => setNewStudent({ ...newStudent, birthPlace: e.target.value })}
-                                            className="w-full h-10 bg-white border border-slate-200 text-slate-800 text-[12px] font-semibold rounded-xl pl-9 pr-3 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none shadow-sm"
+                                            className="w-full h-10 bg-white border border-slate-200 text-slate-800 text-base font-semibold rounded-xl pl-9 pr-3 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none shadow-sm"
                                         />
                                     </div>
                                 </div>
@@ -1001,7 +1001,7 @@ const StudentsMobile = () => {
                                         placeholder="0812xxxx"
                                         value={newStudent.parentPhone}
                                         onChange={e => setNewStudent({ ...newStudent, parentPhone: e.target.value })}
-                                        className="w-full h-9 bg-slate-50 border border-slate-200 text-slate-800 text-[12px] font-semibold rounded-xl pl-9 pr-3 placeholder:font-normal placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none"
+                                        className="w-full h-9 bg-slate-50 border border-slate-200 text-slate-800 text-base font-semibold rounded-xl pl-9 pr-3 placeholder:font-normal placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none"
                                     />
                                 </div>
                             </div>
