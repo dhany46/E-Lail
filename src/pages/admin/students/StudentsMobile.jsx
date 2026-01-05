@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, Plus, MoreVertical, Star, ChevronDown, ChevronUp, X, Mail, ShieldCheck, Pencil, Trash2, Save, User, Users, School, MapPin, Calendar, Phone, ChevronLeft, ChevronRight, Check, Camera, ImagePlus, ZoomIn, ZoomOut, Move, RotateCcw } from 'lucide-react';
 import { FaWhatsapp } from "react-icons/fa";
 import AdminHeader from '../components/AdminHeader';
+import { ensureAdminDemoDataSeeded } from '../../../services/studentDataService';
 
 // --- Custom Date Picker Component ---
 const CustomDatePicker = ({ isOpen, onClose, onSelect, initialDate }) => {
@@ -422,6 +423,7 @@ const StudentsMobile = () => {
 
     // Load from localStorage
     React.useEffect(() => {
+        ensureAdminDemoDataSeeded();
         const saved = localStorage.getItem('students_data');
         if (saved) {
             try {

@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AboutModal from '../../components/ui/AboutModal';
 import { useAuth } from '../../context/AuthContext';
-import { User, School, GraduationCap, ChevronDown, CheckSquare, Info, Mail, Rocket, Home, BookOpen, Pencil, Calculator, Palette, Globe } from 'lucide-react';
+import { User, School, GraduationCap, ChevronDown, CheckSquare, Info, Mail, Rocket, Home, BookOpen, Pencil, Calculator, Palette, Globe, X, AlertCircle } from 'lucide-react';
 
 const LoginMobile = () => {
     const navigate = useNavigate();
@@ -15,9 +15,36 @@ const LoginMobile = () => {
     const [showRoleMenu, setShowRoleMenu] = useState(false);
     const [showAboutModal, setShowAboutModal] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [errorMessage, setErrorMessage] = useState('');
+
+    // Auto-dismiss error after 4 seconds
+    useEffect(() => {
+        if (errorMessage) {
+            const timer = setTimeout(() => setErrorMessage(''), 4000);
+            return () => clearTimeout(timer);
+        }
+    }, [errorMessage]);
 
     const handleSubmit = (e) => {
         e.preventDefault();
+
+        // Custom validation
+        if (role === 'Siswa') {
+            if (!formData.nis.trim()) {
+                setErrorMessage('NIS tidak boleh kosong!');
+                return;
+            }
+        } else {
+            if (!formData.email.trim()) {
+                setErrorMessage('Email tidak boleh kosong!');
+                return;
+            }
+            if (!formData.email.includes('@')) {
+                setErrorMessage('Format email tidak valid! Harus mengandung @');
+                return;
+            }
+        }
+
         setIsLoading(true);
 
         setTimeout(() => {
@@ -54,13 +81,13 @@ const LoginMobile = () => {
                     login(userData);
                     navigate('/student/dashboard');
                 } else {
-                    alert(`NIS "${inputNIS}" tidak ditemukan!`);
+                    setErrorMessage(`NIS "${inputNIS}" tidak ditemukan!`);
                     setIsLoading(false);
                 }
 
             } else {
                 if (role === 'Admin' && String(formData.email).trim() !== 'admin@admin.com') {
-                    alert('Akses Admin Ditolak: Email tidak dikenali.');
+                    setErrorMessage('Akses Admin Ditolak: Email tidak dikenali.');
                     setIsLoading(false);
                     return;
                 }
@@ -84,7 +111,32 @@ const LoginMobile = () => {
     };
 
     return (
-        <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 font-sans relative overflow-hidden">
+        <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 font-sans relative overflow-hidden animate-fade-in">
+            {/* Error Popup */}
+            {errorMessage && (
+                <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 animate-fade-in-up px-4 w-full max-w-sm">
+                    <div
+                        className="bg-white border border-gray-100 px-4 py-3.5 rounded-2xl flex items-center gap-3"
+                        style={{
+                            boxShadow: '0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08)'
+                        }}
+                    >
+                        <div className="w-9 h-9 bg-gradient-to-br from-orange-400 to-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
+                            <AlertCircle size={18} className="text-white" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <p className="font-bold text-sm text-gray-900">Oops!</p>
+                            <p className="text-sm text-gray-600 font-medium">{errorMessage}</p>
+                        </div>
+                        <button
+                            onClick={() => setErrorMessage('')}
+                            className="p-1.5 hover:bg-gray-100 rounded-full transition-colors text-gray-400"
+                        >
+                            <X size={16} />
+                        </button>
+                    </div>
+                </div>
+            )}
             {/* Creative Icon Background */}
             <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 via-white to-orange-50 z-0">
                 {/* School Icons Pattern */}
@@ -126,77 +178,66 @@ const LoginMobile = () => {
             <div className="w-full max-w-[380px] sm:max-w-[400px] bg-gradient-to-b from-white to-emerald-50/50 rounded-[2rem] shadow-[0_20px_60px_rgba(16,185,129,0.12)] overflow-hidden flex flex-col relative z-10 border border-white/80 backdrop-blur-sm mx-auto">
 
                 {/* Premium Green Header Section */}
-                <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 px-5 pt-8 pb-6 relative overflow-hidden flex flex-col items-center text-center">
+                <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 px-6 pt-8 pb-6 relative overflow-hidden flex flex-col items-center text-center">
 
                     {/* Decorative Background Elements */}
                     <div className="absolute inset-0 overflow-hidden">
-                        {/* Premium Geometric Pattern (Diamond Mesh) */}
-                        <div className="absolute inset-0 opacity-[0.08]"
+                        {/* Subtle Geometric Pattern */}
+                        <div className="absolute inset-0 opacity-[0.15]"
                             style={{
                                 backgroundImage: `linear-gradient(45deg, #ffffff 1px, transparent 1px), linear-gradient(-45deg, #ffffff 1px, transparent 1px)`,
-                                backgroundSize: '20px 20px'
+                                backgroundSize: '24px 24px'
                             }}
                         ></div>
 
-                        {/* Floating Circles */}
-                        <div className="absolute -top-6 -left-6 w-20 h-20 bg-white/10 rounded-full blur-xl"></div>
-                        <div className="absolute top-8 -right-6 w-28 h-28 bg-white/5 rounded-full blur-2xl"></div>
-                        <div className="absolute -bottom-6 left-1/4 w-16 h-16 bg-white/10 rounded-full blur-lg"></div>
+                        {/* Corner Glow Effects */}
+                        <div className="absolute -top-8 -left-8 w-24 h-24 bg-emerald-400/15 rounded-full blur-2xl"></div>
+                        <div className="absolute -top-4 -right-8 w-20 h-20 bg-teal-400/10 rounded-full blur-2xl"></div>
+                        <div className="absolute -bottom-8 -right-8 w-28 h-28 bg-emerald-300/10 rounded-full blur-3xl"></div>
 
-                        {/* Sparkle Star Decorations - Reduced */}
-                        <div className="absolute top-2 left-3 text-yellow-300 text-base" style={{ animation: 'sparkle 2s ease-in-out infinite' }}>✦</div>
-                        <div className="absolute top-3 right-3 text-yellow-300 text-lg" style={{ animation: 'sparkle 2.5s ease-in-out infinite', animationDelay: '0.5s' }}>✦</div>
-                        <div className="absolute bottom-12 left-2 text-yellow-300/60 text-sm" style={{ animation: 'twinkle 2.5s ease-in-out infinite', animationDelay: '0.7s' }}>✦</div>
-                        <div className="absolute bottom-10 right-4 text-yellow-300 text-sm" style={{ animation: 'sparkle 2s ease-in-out infinite', animationDelay: '0.8s' }}>✦</div>
+                        {/* Corner Sparkle Stars - Symmetrical Layout */}
+                        <div className="absolute top-3 left-4 text-yellow-300/80 text-sm animate-sparkle">✦</div>
+                        <div className="absolute top-3 right-4 text-yellow-300/80 text-sm animate-sparkle" style={{ animationDelay: '0.3s' }}>✦</div>
+                        <div className="absolute bottom-3 left-4 text-yellow-300/60 text-xs animate-twinkle" style={{ animationDelay: '0.6s' }}>✦</div>
+                        <div className="absolute bottom-3 right-4 text-yellow-300/60 text-xs animate-twinkle" style={{ animationDelay: '0.9s' }}>✦</div>
 
                         {/* Curved Wave at Bottom */}
-                        <svg className="absolute bottom-0 left-0 right-0 w-full" viewBox="0 0 400 20" preserveAspectRatio="none">
-                            <path d="M0,20 C100,5 300,5 400,20 L400,20 L0,20 Z" fill="white" opacity="0.1" />
+                        <svg className="absolute bottom-0 left-0 right-0 w-full" viewBox="0 0 400 15" preserveAspectRatio="none">
+                            <path d="M0,15 C100,3 300,3 400,15 L400,15 L0,15 Z" fill="white" opacity="0.08" />
                         </svg>
                     </div>
 
-                    {/* Logo with Animated Ring */}
-                    <div className="relative z-10 mb-4">
+
+
+                    {/* Logo Container - Rotating Ring Style */}
+                    <div className="relative z-10 mb-5">
                         <style>{`
                             @keyframes rotateRing {
                                 from { transform: rotate(0deg); }
                                 to { transform: rotate(360deg); }
                             }
-                            @keyframes sparkle {
-                                0%, 100% { opacity: 0.3; transform: scale(1); }
-                                50% { opacity: 1; transform: scale(1.2); }
-                            }
-                            @keyframes twinkle {
-                                0%, 100% { opacity: 0.2; }
-                                25% { opacity: 0.8; }
-                                50% { opacity: 0.4; }
-                                75% { opacity: 1; }
-                            }
                         `}</style>
 
-                        {/* Main Logo Container */}
-                        <div className="relative">
-                            {/* Smooth Rotating Gradient Ring */}
-                            <div
-                                className="absolute -inset-2 rounded-full blur-[2px]"
-                                style={{
-                                    background: 'conic-gradient(from 0deg, #34d399, #ffffff, #059669, #ffffff, #34d399)',
-                                    animation: 'rotateRing 10s linear infinite'
-                                }}
-                            ></div>
+                        {/* Rotating Gradient Ring */}
+                        <div
+                            className="absolute -inset-[5px] rounded-full blur-[2px]"
+                            style={{
+                                background: 'conic-gradient(from 0deg, #6ee7b7, #ffffff, #0d9488, #ffffff, #6ee7b7)',
+                                animation: 'rotateRing 10s linear infinite'
+                            }}
+                        ></div>
 
-                            {/* Inner White Ring */}
-                            <div className="absolute -inset-[2px] bg-white rounded-full"></div>
+                        {/* Inner White Ring */}
+                        <div className="absolute -inset-[1.5px] bg-white rounded-full"></div>
 
-                            {/* Logo Image */}
-                            <div className="relative w-16 h-16 rounded-full overflow-hidden shadow-lg">
-                                <img src="/Logo.png" alt="Logo" className="w-full h-full object-cover" />
-                            </div>
+                        {/* Logo Image */}
+                        <div className="relative w-18 h-18 rounded-full overflow-hidden shadow-lg border-0 bg-white p-0">
+                            <img src="/Logo.png" alt="Logo" className="w-full h-full object-cover" />
                         </div>
                     </div>
 
                     {/* App Title */}
-                    <h1 className="relative z-10 mb-4">
+                    <h1 className="relative z-10 mb-3">
                         <style>{`
                             @keyframes shimmer {
                                 0% { background-position: -200% center; }
@@ -246,7 +287,7 @@ const LoginMobile = () => {
                         </p>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                    <form onSubmit={handleSubmit} noValidate className="space-y-6">
 
                         {/* Role Selector */}
                         {/* Role Selector */}

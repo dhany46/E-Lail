@@ -7,7 +7,6 @@ import { useAuth } from '../../../context/AuthContext';
 import StudentHeader from '../../../components/student/StudentHeader';
 
 
-import iconWarning from '../../../assets/icon_warning.png';
 
 // Custom Confirmation Modal Component
 const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, confirmText, cancelText, type = 'danger' }) => {

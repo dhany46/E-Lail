@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
-/* Custom Theme Variables for Tailwind v4 */
+/* ============================================
+   CUSTOM THEME VARIABLES
+   ============================================ */
 @layer base {
   :root {
     --color-primary: 29 201 86;
@@ -12,26 +14,29 @@
   }
 }
 
-/* Base Styles */
+/* ============================================
+   BASE STYLES
+   ============================================ */
 html,
 body {
+  margin: 0;
   font-family: 'Lexend', sans-serif;
   background-color: #f8fbf9;
   color: #0e1b12;
   -webkit-font-smoothing: antialiased;
-  -ms-overflow-style: none !important;
-  scrollbar-width: none !important;
   overflow-x: hidden;
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-  background: transparent !important;
+#root {
+  min-height: 100vh;
+  min-height: 100svh;
 }
 
+/* ============================================
+   SCROLLBAR STYLES
+   ============================================ */
+
+/* Hide scrollbar globally */
 * {
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;
@@ -43,44 +48,21 @@ body::-webkit-scrollbar {
   height: 0 !important;
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
+/* Utility classes for scrollbar control */
+.scrollbar-hide::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
+.scrollbar-hide,
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-/* Animations */
+/* ============================================
+   ANIMATIONS - Basic
+   ============================================ */
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -109,6 +91,20 @@ body::-webkit-scrollbar {
 
 .animate-fade-in {
   animation: fadeIn 0.4s ease-out forwards;
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+.animate-fade-out {
+  animation: fadeOut 0.5s ease-out forwards;
 }
 
 @keyframes popIn {
@@ -161,16 +157,74 @@ body::-webkit-scrollbar {
   animation: bounce-slow 3s infinite;
 }
 
+/* ============================================
+   ANIMATIONS - Decorative Effects
+   ============================================ */
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-15px) rotate(2deg);
+  }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes sparkle {
+
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.animate-sparkle {
+  animation: sparkle 2s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+
+  25% {
+    opacity: 0.8;
+  }
+
+  50% {
+    opacity: 0.4;
+  }
+
+  75% {
+    opacity: 1;
+  }
+}
+
+.animate-twinkle {
+  animation: twinkle 3s ease-in-out infinite;
+}
+
 @keyframes shimmer {
   0% {
     transform: translateX(-100%) skewX(-15deg);
     opacity: 0;
   }
 
-  20% {
-    opacity: 0.6;
-  }
-
+  20%,
   80% {
     opacity: 0.6;
   }
@@ -211,10 +265,11 @@ body::-webkit-scrollbar {
 
 .animate-confetti {
   animation: confetti linear forwards;
-  /* Linear is better for physics-like falling */
 }
 
-/* Page Transition Animations */
+/* ============================================
+   ANIMATIONS - Page Transitions
+   ============================================ */
 @keyframes pageSlideInRight {
   from {
     opacity: 0;
@@ -284,22 +339,9 @@ body::-webkit-scrollbar {
   animation-delay: 0.25s;
 }
 
-/* Shimmer effect for buttons */
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-.animate-shimmer {
-  animation: shimmer 2s infinite;
-}
-
-/* Custom utility classes */
+/* ============================================
+   CUSTOM UTILITY CLASSES - Colors
+   ============================================ */
 .bg-primary {
   background-color: #1dc956 !important;
 }
@@ -388,20 +430,24 @@ body::-webkit-scrollbar {
   font-family: 'Lexend', sans-serif !important;
 }
 
+/* ============================================
+   MOBILE SUPPORT
+   ============================================ */
+
 /* Safe Area Support for Mobile Devices */
 @supports (padding: env(safe-area-inset-top)) {
   .h-safe-top {
     height: env(safe-area-inset-top);
   }
-  
+
   .pb-safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
   }
-  
+
   .pt-safe-top {
     padding-top: env(safe-area-inset-top);
   }
-  
+
   .px-safe-left-right {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
@@ -427,29 +473,28 @@ body::-webkit-scrollbar {
 }
 
 /* Enable user selection for inputs and text areas */
-input, 
-textarea, 
-select, 
+input,
+textarea,
+select,
 :focus {
   -webkit-user-select: text;
   user-select: text;
 }
 
 /* Native mobile feel - Remove bounce scroll */
-.no-scroll {
-  overscroll-behavior: none;
-}
-
+.no-scroll,
 body.no-scroll {
   overscroll-behavior: none;
 }
 
 /* Touch feedback */
 @supports (-webkit-touch-callout: none) {
-  button, 
-  a, 
+
+  button,
+  a,
   [role="button"] {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
+    user-select: none;
   }
 }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Plus, Users, X, School, ChevronDown, ChevronUp, Pencil, Trash2, UserCheck, GraduationCap, AlertTriangle, BookOpen } from 'lucide-react';
 import AdminHeader from '../components/AdminHeader';
+import { ensureAdminDemoDataSeeded } from '../../../services/studentDataService';
 
 const ClassesMobile = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -34,6 +35,7 @@ const ClassesMobile = () => {
 
     // Load data from localStorage on mount
     useEffect(() => {
+        ensureAdminDemoDataSeeded();
         // Load classes
         const savedClasses = localStorage.getItem('classes_data');
         if (savedClasses) {
