@@ -13,14 +13,9 @@ const PWAInstallPrompt = () => {
 
         if (isAppInstalled) return;
 
-        // Check if user dismissed recently (last 48 hours)
-        const lastDismissed = localStorage.getItem('pwa_prompt_dismissed_at');
-        if (lastDismissed) {
-            const timeDiff = Date.now() - parseInt(lastDismissed, 10);
-            if (timeDiff < 48 * 60 * 60 * 1000) {
-                return;
-            }
-        }
+        // Check if user dismissed in this session
+        const dismissedInSession = sessionStorage.getItem('pwa_prompt_dismissed');
+        if (dismissedInSession) return;
 
         const handleBeforeInstallPrompt = (e) => {
             e.preventDefault();
@@ -53,7 +48,7 @@ const PWAInstallPrompt = () => {
 
     const handleDismiss = () => {
         setIsVisible(false);
-        localStorage.setItem('pwa_prompt_dismissed_at', Date.now().toString());
+        sessionStorage.setItem('pwa_prompt_dismissed', 'true');
     };
 
     return (
@@ -70,28 +65,31 @@ const PWAInstallPrompt = () => {
                     >
                         <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl w-full max-w-sm pointer-events-auto border border-blue-50 overflow-hidden relative ring-1 ring-black/5">
                             <div className="p-3 pr-10 flex items-center gap-3">
-                                <div className="size-10 shrink-0 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 p-0.5 shadow-md">
+                                <div className="size-14 shrink-0">
                                     <img
-                                        src="/Logo.png"
+                                        src="/iconpwa.png"
                                         alt="App Icon"
-                                        className="w-full h-full object-cover rounded-[10px]"
+                                        className="w-full h-full object-contain"
                                     />
                                 </div>
 
                                 <div className="flex-1 min-w-0">
-                                    <h3 className="text-sm font-bold text-slate-800 leading-tight">
-                                        Pasang Jingga Lail
+                                    <h3
+                                        className="text-sm font-extrabold uppercase leading-none tracking-wide text-slate-900"
+                                        style={{ fontFamily: '"Poppins", sans-serif' }}
+                                    >
+                                        INSTALL JINGA LAIL
                                     </h3>
-                                    <p className="text-[10px] text-slate-500 font-medium leading-tight mt-0.5 line-clamp-1">
-                                        Akses lebih cepat & hemat kuota! 🚀
+                                    <p className="text-[11px] text-slate-500 font-medium leading-tight mt-0.5 line-clamp-1">
+                                        Tambahkan ke Layar Utama untuk akses lebih cepat.
                                     </p>
                                 </div>
 
                                 <button
                                     onClick={handleInstallClick}
-                                    className="shrink-0 py-1.5 px-3 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold text-[10px] shadow-sm shadow-blue-200 active:scale-95 transition-all flex items-center gap-1.5"
+                                    className="shrink-0 py-1.5 px-3 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold text-[11px] shadow-sm shadow-blue-200 active:scale-95 transition-all flex items-center gap-1.5"
                                 >
-                                    <FaDownload />
+                                    <FaDownload size={12} />
                                     Install
                                 </button>
 
