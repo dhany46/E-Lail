@@ -31,14 +31,14 @@ const TeacherLayout = () => {
                 <div className="p-5 flex items-center gap-3 border-b-2 border-gray-200 mb-2">
                     <div className="p-0.5 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 shadow-lg shadow-emerald-200/60 shrink-0">
                         <img
-                            src="/Logo.png"
+                            src="/logo.png"
                             alt="Logo"
                             className="size-11 min-w-11 rounded-full ring-2 ring-white object-cover"
                         />
                     </div>
                     <div className="flex flex-col overflow-hidden min-w-0">
                         <h1 className="text-gray-800 text-sm font-bold leading-tight flex items-center gap-1">
-                            <img src="/Logo.png" alt="Logo" className="w-8 h-8 object-contain" />
+                            <img src="/logo.png" alt="Logo" className="w-8 h-8 object-contain" />
                             <span>Jingga Lail</span>
                         </h1>
                         <p className="text-gray-400 text-[10px] font-medium truncate">SD Plus 3 Al-Muhajirin</p>

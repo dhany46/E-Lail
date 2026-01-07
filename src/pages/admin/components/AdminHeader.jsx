@@ -26,7 +26,7 @@ const AdminHeader = ({ title, subtitle, user, showGreeting = false, showBell = f
                 {/* Logo Avatar */}
                 <div className="size-13 rounded-full shrink-0 overflow-hidden shadow-md ring-2 ring-white">
                     <img
-                        src="/Logo.png"
+                        src="/logo.png"
                         alt="Logo"
                         className="size-full object-cover"
                     />

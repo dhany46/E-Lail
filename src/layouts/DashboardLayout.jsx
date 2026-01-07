@@ -55,7 +55,7 @@ const DashboardLayout = () => {
                     <div className="p-8 pb-4 flex items-center gap-3">
                         <div
                             className="bg-center bg-no-repeat bg-cover bg-white rounded-2xl size-12 shrink-0 shadow-sm border border-slate-100"
-                            style={{ backgroundImage: 'url(/Logo.png)' }}
+                            style={{ backgroundImage: 'url(/logo.png)' }}
                         ></div>
                         <div className="flex flex-col overflow-hidden">
                             <h1 className="text-slate-800 text-lg font-black leading-tight truncate tracking-tight">Lail Online</h1>

@@ -81,7 +81,7 @@ const AboutModal = ({ show, onClose }) => {
 
                             {/* Logo Image - Smaller */}
                             <div className="relative w-16 h-16 rounded-full overflow-hidden shadow-lg border-0 bg-white p-0">
-                                <img src="/Logo.png" alt="Logo" className="w-full h-full object-cover" />
+                                <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" />
                             </div>
                         </div>
                         <h3 className="text-white text-xl font-bold tracking-wider mb-1" style={{ fontFamily: '"Poppins", sans-serif' }}>JINGA LAIL</h3>
