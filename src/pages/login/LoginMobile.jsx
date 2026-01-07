@@ -232,7 +232,7 @@ const LoginMobile = () => {
 
                         {/* Logo Image */}
                         <div className="relative w-18 h-18 rounded-full overflow-hidden shadow-lg border-0 bg-white p-0">
-                            <img src="/Logo.png" alt="Logo" className="w-full h-full object-cover" />
+                            <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" />
                         </div>
                     </div>
 
