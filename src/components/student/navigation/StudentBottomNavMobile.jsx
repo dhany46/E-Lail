@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { FaHome, FaHistory, FaTrophy, FaUser } from 'react-icons/fa';
 import { MdAdd } from 'react-icons/md';
 
-const MenuButtonNav = () => {
+const StudentBottomNavMobile = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -82,4 +82,4 @@ const NavItem = ({ item, isActive, onClick }) => (
     </button>
 );
 
-export default MenuButtonNav;
+export default StudentBottomNavMobile;

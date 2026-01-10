@@ -3,7 +3,7 @@ import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 // Logo is accessed directly from public folder as /Logo.png
 import Background from '../components/ui/common/Background';
-import MenuButtonNav from '../components/student/navigation/MenuButtonNav';
+import StudentBottomNavMobile from '../components/student/navigation/StudentBottomNavMobile';
 import PWAInstallPrompt from '../components/ui/common/PWAInstallPrompt';
 import PullToRefresh from '../components/ui/common/PullToRefresh';
 import { StudentProvider, useStudentContext } from '../context/student/StudentContext';
@@ -175,7 +175,7 @@ const StudentLayoutContent = () => {
             </aside>
 
             {/* Bottom Navigation for Mobile (Global) */}
-            <MenuButtonNav />
+            <StudentBottomNavMobile />
 
             {/* Main Content Area */}
             <main className="flex-1 flex flex-col min-w-0 overflow-hidden z-10 relative bg-transparent">

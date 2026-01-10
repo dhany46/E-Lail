@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-const AdminMenuButtonNav = () => {
+const AdminBottomNavMobile = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -78,4 +78,4 @@ const NavItem = ({ item, active, onClick }) => (
     </button>
 );
 
-export default AdminMenuButtonNav;
+export default AdminBottomNavMobile;
