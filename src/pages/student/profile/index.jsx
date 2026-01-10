@@ -1,11 +1,17 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import useIsMobile from '@/hooks/useIsMobile';
-import ProfileMobile from './ProfileMobile';
-import ProfileDesktop from './ProfileDesktop';
+import PwaLoading from '@/components/ui/common/PwaLoading';
+
+const ProfileMobile = lazy(() => import('./ProfileMobile'));
+const ProfileDesktop = lazy(() => import('./ProfileDesktop'));
 
 const Profile = () => {
     const isMobile = useIsMobile();
-    return isMobile ? <ProfileMobile /> : <ProfileDesktop />;
+    return (
+        <Suspense fallback={<PwaLoading />}>
+            {isMobile ? <ProfileMobile /> : <ProfileDesktop />}
+        </Suspense>
+    );
 };
 
 export default Profile;

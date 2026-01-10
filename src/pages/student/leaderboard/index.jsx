@@ -1,11 +1,17 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import useIsMobile from '@/hooks/useIsMobile';
-import LeaderboardMobile from './LeaderboardMobile';
-import LeaderboardDesktop from './LeaderboardDesktop';
+import PwaLoading from '@/components/ui/common/PwaLoading';
+
+const LeaderboardMobile = lazy(() => import('./LeaderboardMobile'));
+const LeaderboardDesktop = lazy(() => import('./LeaderboardDesktop'));
 
 const Leaderboard = () => {
     const isMobile = useIsMobile();
-    return isMobile ? <LeaderboardMobile /> : <LeaderboardDesktop />;
+    return (
+        <Suspense fallback={<PwaLoading />}>
+            {isMobile ? <LeaderboardMobile /> : <LeaderboardDesktop />}
+        </Suspense>
+    );
 };
 
 export default Leaderboard;

@@ -1,11 +1,17 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import useIsMobile from '@/hooks/useIsMobile';
-import InputMobile from './InputMobile';
-import InputDesktop from './InputDesktop';
+import PwaLoading from '@/components/ui/common/PwaLoading';
+
+const InputMobile = lazy(() => import('./InputMobile'));
+const InputDesktop = lazy(() => import('./InputDesktop'));
 
 const Input = () => {
     const isMobile = useIsMobile();
-    return isMobile ? <InputMobile /> : <InputDesktop />;
+    return (
+        <Suspense fallback={<PwaLoading />}>
+            {isMobile ? <InputMobile /> : <InputDesktop />}
+        </Suspense>
+    );
 };
 
 export default Input;

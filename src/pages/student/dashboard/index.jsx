@@ -1,13 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import StudentDashboardDesktop from './DashboardDesktop';
-import StudentDashboardMobile from './DashboardMobile';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { getAppConfig } from '@/utils/constants';
 import { useAuth } from '@/context/auth/AuthContext';
 import useIsMobile from '@/hooks/useIsMobile';
+import PwaLoading from '@/components/ui/common/PwaLoading';
 
 // Helper function to load all activities from localStorage
 // Keeping this here for shared access
 import { loadAllActivities } from '@/services/activityService.jsx';
+
+const StudentDashboardDesktop = lazy(() => import('./DashboardDesktop'));
+const StudentDashboardMobile = lazy(() => import('./DashboardMobile'));
 
 const Dashboard = () => {
     const { user } = useAuth();
@@ -131,7 +133,11 @@ const Dashboard = () => {
         teacherNote // Pass to children
     };
 
-    return isMobile ? <StudentDashboardMobile {...props} /> : <StudentDashboardDesktop {...props} />;
+    return (
+        <Suspense fallback={<PwaLoading />}>
+            {isMobile ? <StudentDashboardMobile {...props} /> : <StudentDashboardDesktop {...props} />}
+        </Suspense>
+    );
 };
 
 export default Dashboard;

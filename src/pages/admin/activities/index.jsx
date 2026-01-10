@@ -1,11 +1,17 @@
-import React from 'react';
-import useIsMobile from '../../../hooks/useIsMobile';
-import ActivitiesMobile from './ActivitiesMobile';
-import ActivitiesDesktop from './ActivitiesDesktop';
+import React, { lazy, Suspense } from 'react';
+import useIsMobile from '@/hooks/useIsMobile';
+import PwaLoading from '@/components/ui/common/PwaLoading';
+
+const ActivitiesMobile = lazy(() => import('./ActivitiesMobile'));
+const ActivitiesDesktop = lazy(() => import('./ActivitiesDesktop'));
 
 const Activities = () => {
     const isMobile = useIsMobile();
-    return isMobile ? <ActivitiesMobile /> : <ActivitiesDesktop />;
+    return (
+        <Suspense fallback={<PwaLoading />}>
+            {isMobile ? <ActivitiesMobile /> : <ActivitiesDesktop />}
+        </Suspense>
+    );
 };
 
 export default Activities;
