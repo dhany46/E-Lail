@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
-import Toast from '../../components/ui/Toast';
+import Toast from '../../components/ui/feedback/Toast';
 
 const ReportManagement = () => {
     const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);

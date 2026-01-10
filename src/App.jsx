@@ -1,31 +1,31 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { ToastProvider } from './context/ToastContext';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ui/ToastContext';
+import { AuthProvider, useAuth } from './context/auth/AuthContext';
 import DashboardLayout from './layouts/DashboardLayout';
 import Login from './pages/Login';
-import Dashboard from './pages/admin/Dashboard';
-import ManageStudents from './pages/admin/ManageStudents';
-import ManageTeachers from './pages/admin/ManageTeachers';
-import ManageClasses from './pages/admin/ManageClasses';
-import Activities from './pages/admin/Activities';
-import Settings from './pages/admin/Settings';
-import WorshipPoints from './pages/admin/WorshipPoints';
+import Dashboard from './pages/admin/AdminDashboard';
+import ManageStudents from './pages/admin/AdminManageStudents';
+
+import ManageClasses from './pages/admin/AdminManageClasses';
+import Activities from './pages/admin/AdminActivities';
+import Settings from './pages/admin/AdminSettings';
+import WorshipPoints from './pages/admin/AdminWorshipPoints';
 import './index.css';
 
 import StudentLayout from './layouts/StudentLayout';
-import StudentDashboard from './pages/student/Dashboard';
-import StudentHistory from './pages/student/History';
-import StudentInput from './pages/student/Input';
-import StudentMenu from './pages/student/Menu';
-import StudentProfile from './pages/student/Profile';
-import StudentLeaderboard from './pages/student/Leaderboard';
+import StudentDashboard from './pages/student/StudentDashboard';
+import StudentHistory from './pages/student/StudentHistory';
+import StudentInput from './pages/student/StudentInput';
+import StudentMenu from './pages/student/StudentMenu';
+import StudentProfile from './pages/student/StudentProfile';
+import StudentLeaderboard from './pages/student/StudentLeaderboard';
 import TeacherLayout from './layouts/TeacherLayout';
 import TeacherDashboard from './pages/teacher/Dashboard';
 import TeacherReports from './pages/teacher/ReportManagement';
 import TeacherStudentDetail from './pages/teacher/StudentDetail';
-import PagePlaceholder from './components/ui/PagePlaceholder';
-import PwaLoading from './components/ui/PwaLoading';
+import PagePlaceholder from './components/ui/common/PagePlaceholder';
+import PwaLoading from './components/ui/common/PwaLoading';
 
 // Protected Route Wrapper
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -84,7 +84,7 @@ function App() {
               <Route index element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="students" element={<ManageStudents />} />
-              <Route path="teachers" element={<ManageTeachers />} />
+
               <Route path="classes" element={<ManageClasses />} />
               <Route path="activities" element={<Activities />} />
               <Route path="settings" element={<Settings />} />

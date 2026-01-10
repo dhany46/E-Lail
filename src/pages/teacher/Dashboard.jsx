@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Toast from '../../components/ui/Toast';
+import Toast from '../../components/ui/feedback/Toast';
 
 const TeacherDashboard = () => {
     const navigate = useNavigate();

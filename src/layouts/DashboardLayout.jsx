@@ -1,28 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 // Logo is accessed directly from public folder as /Logo.png
-import Background from '../components/ui/Background';
-import { useAuth } from '../context/AuthContext';
-import AdminMenuButtonNav from '../components/admin/AdminMenuButtonNav';
+import Background from '../components/ui/common/Background';
+import { useAuth } from '../context/auth/AuthContext';
+import AdminMenuButtonNav from '../components/admin/navigation/AdminMenuButtonNav';
+import AdminHeader from '../components/admin/header/AdminHeader';
+import { X, LogOut, ChevronRight } from 'lucide-react';
 
 const NavItems = [
     { icon: 'dashboard', label: 'Dashboard', to: '/admin/dashboard' },
     { icon: 'group', label: 'Siswa', to: '/admin/students' },
-    { icon: 'supervisor_account', label: 'Guru', to: '/admin/teachers' },
     { icon: 'school', label: 'Kelas', to: '/admin/classes' },
+    { icon: 'history', label: 'Log Aktivitas', to: '/admin/activities' },
     { icon: 'settings', label: 'Pengaturan', to: '/admin/settings' },
 ];
 
-const SidebarItem = ({ icon, label, to, active }) => {
+const SidebarItem = ({ icon, label, to, active, onClick }) => {
     return (
         <Link
             to={to}
+            onClick={onClick}
             className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 ${active
                 ? 'bg-slate-900 text-white shadow-lg shadow-slate-200'
                 : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
                 }`}
         >
-            <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: active ? "'FILL' 1, 'wght' 400" : "'FILL' 0, 'wght' 400" }}>{icon}</span>
+            <span className="material-symbols-outlined text-2xl notranslate" translate="no" style={{ fontVariationSettings: active ? "'FILL' 1, 'wght' 400" : "'FILL' 0, 'wght' 400" }}>{icon}</span>
             <span className="text-sm font-bold">{label}</span>
         </Link>
     );
@@ -34,6 +37,7 @@ const DashboardLayout = () => {
     const { logout } = useAuth();
     const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
 
+    // Desktop-only resizing logic
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 1024);
         window.addEventListener('resize', handleResize);
@@ -45,9 +49,16 @@ const DashboardLayout = () => {
         navigate('/');
     };
 
+    const currentNavItem = NavItems.find(item => item.to === location.pathname) ||
+        NavItems.find(item => location.pathname.startsWith(item.to));
+
+    // Determine if we should show a back button (e.g., on Worship Points page which is a sub-page of settings)
+    const isWorshipPoints = location.pathname === '/admin/worship-points';
+
     return (
         <div className="bg-slate-50 h-[100dvh] flex overflow-hidden font-sans">
             <Background />
+
 
             {/* Desktop Sidebar */}
             {!isMobile && (
@@ -107,7 +118,7 @@ const DashboardLayout = () => {
                             <span>Admin</span>
                             <span className="material-symbols-outlined text-sm">chevron_right</span>
                             <span className="text-slate-800">
-                                {NavItems.find(item => item.to === location.pathname)?.label || 'Dashboard'}
+                                {currentNavItem?.label || 'Dashboard'}
                             </span>
                         </div>
 
@@ -131,8 +142,29 @@ const DashboardLayout = () => {
                     </header>
                 )}
 
+                {/* Mobile Header Box */}
+                {isMobile && !isWorshipPoints && (
+                    <div className="bg-gradient-to-b from-blue-100/95 via-blue-50/95 to-white/95 backdrop-blur-xl z-30 border-b border-slate-200 px-5 pt-4 pb-1 shrink-0">
+                        <AdminHeader
+                            title={currentNavItem?.label || 'Dashboard'}
+                            showBell={true}
+                        />
+                    </div>
+                )}
+
+                {/* Special Case Header for sub-pages that need Back button */}
+                {isMobile && isWorshipPoints && (
+                    <div className="bg-gradient-to-b from-blue-100/95 via-blue-50/95 to-white/95 backdrop-blur-xl z-30 border-b border-slate-200 px-5 pt-4 pb-1 shrink-0">
+                        <AdminHeader
+                            title="Poin Ibadah"
+                            subtitle="Atur bobot poin kegiatan"
+                            onBack={() => navigate('/admin/settings')}
+                        />
+                    </div>
+                )}
+
                 {/* Content Outlet */}
-                <div className={`flex-1 overflow-y-auto ${isMobile ? 'pb-24' : 'p-10'}`}>
+                <div className={`flex-1 overflow-y-auto ${isMobile ? 'pb-24 pt-2' : 'p-10'}`}>
                     <div className="w-full max-w-7xl mx-auto">
                         <Outlet />
                     </div>

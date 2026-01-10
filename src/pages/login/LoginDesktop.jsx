@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Mail, ChevronDown, Info, School, GraduationCap, Star, Rocket, Cloud, Sparkles, Zap, Heart } from 'lucide-react';
-import AboutModal from '../../components/ui/AboutModal';
-import { useAuth } from '../../context/AuthContext';
+import AboutModal from '../../components/ui/modals/AboutModal';
+import { useAuth } from '../../context/auth/AuthContext';
 // Logo is accessed directly from public folder as /Logo.png
 
 const LoginDesktop = () => {

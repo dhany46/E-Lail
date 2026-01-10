@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import Background from '../components/ui/Background';
+import Background from '../components/ui/common/Background';
 // Logo is accessed directly from public folder as /Logo.png
 
 const TeacherLayout = () => {

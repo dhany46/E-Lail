@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import Toast from '../../components/ui/Toast';
+import Toast from '../../components/ui/feedback/Toast';
 
 const StudentDetail = () => {
     const [toast, setToast] = useState(null);

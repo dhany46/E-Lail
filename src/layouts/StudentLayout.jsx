@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 // Logo is accessed directly from public folder as /Logo.png
-import Background from '../components/ui/Background';
-import MenuButtonNav from '../components/student/MenuButtonNav';
-import PWAInstallPrompt from '../components/ui/PWAInstallPrompt';
-import PullToRefresh from '../components/ui/PullToRefresh';
-import { StudentProvider, useStudentContext } from '../context/StudentContext';
-import { useAuth } from '../context/AuthContext';
-import StudentHeader from '../components/student/StudentHeader';
+import Background from '../components/ui/common/Background';
+import MenuButtonNav from '../components/student/navigation/MenuButtonNav';
+import PWAInstallPrompt from '../components/ui/common/PWAInstallPrompt';
+import PullToRefresh from '../components/ui/common/PullToRefresh';
+import { StudentProvider, useStudentContext } from '../context/student/StudentContext';
+import { useAuth } from '../context/auth/AuthContext';
+import StudentHeader from '../components/student/header/StudentHeader';
 
 const SidebarItem = ({ icon, label, to, active }) => {
     const { navigationBlocker } = useStudentContext();

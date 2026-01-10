@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import AboutModal from '../../components/ui/AboutModal';
-import { useAuth } from '../../context/AuthContext';
+import AboutModal from '../../components/ui/modals/AboutModal';
+import { useAuth } from '../../context/auth/AuthContext';
 import { User, School, GraduationCap, ChevronDown, CheckSquare, Info, Mail, Rocket, Home, BookOpen, Pencil, Calculator, Palette, Globe, X, AlertCircle } from 'lucide-react';
 
 const LoginMobile = () => {
@@ -177,40 +177,17 @@ const LoginMobile = () => {
             {/* Main Card - Native Feel & Responsive */}
             <div className="w-full max-w-[420px] bg-gradient-to-b from-white to-emerald-50/50 rounded-[2rem] shadow-[0_20px_60px_rgba(16,185,129,0.12)] overflow-hidden flex flex-col relative z-10 border border-white/80 backdrop-blur-sm mx-auto">
 
-                {/* Premium Green Header Section */}
-                <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 px-6 pt-8 pb-6 relative overflow-hidden flex flex-col items-center text-center">
+                {/* Header Section - Compact */}
+                <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 pt-8 pb-5 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[2rem]">
 
-                    {/* Decorative Background Elements */}
-                    <div className="absolute inset-0 overflow-hidden">
-                        {/* Subtle Geometric Pattern */}
-                        <div className="absolute inset-0 opacity-[0.15]"
-                            style={{
-                                backgroundImage: `linear-gradient(45deg, #ffffff 1px, transparent 1px), linear-gradient(-45deg, #ffffff 1px, transparent 1px)`,
-                                backgroundSize: '24px 24px'
-                            }}
-                        ></div>
-
-                        {/* Corner Glow Effects */}
-                        <div className="absolute -top-8 -left-8 w-24 h-24 bg-emerald-400/15 rounded-full blur-2xl"></div>
-                        <div className="absolute -top-4 -right-8 w-20 h-20 bg-teal-400/10 rounded-full blur-2xl"></div>
-                        <div className="absolute -bottom-8 -right-8 w-28 h-28 bg-emerald-300/10 rounded-full blur-3xl"></div>
-
-                        {/* Corner Sparkle Stars - Symmetrical Layout */}
-                        <div className="absolute top-3 left-4 text-yellow-300/80 text-sm animate-sparkle">✦</div>
-                        <div className="absolute top-3 right-4 text-yellow-300/80 text-sm animate-sparkle" style={{ animationDelay: '0.3s' }}>✦</div>
-                        <div className="absolute bottom-3 left-4 text-yellow-300/60 text-xs animate-twinkle" style={{ animationDelay: '0.6s' }}>✦</div>
-                        <div className="absolute bottom-3 right-4 text-yellow-300/60 text-xs animate-twinkle" style={{ animationDelay: '0.9s' }}>✦</div>
-
-                        {/* Curved Wave at Bottom */}
-                        <svg className="absolute bottom-0 left-0 right-0 w-full" viewBox="0 0 400 15" preserveAspectRatio="none">
-                            <path d="M0,15 C100,3 300,3 400,15 L400,15 L0,15 Z" fill="white" opacity="0.08" />
-                        </svg>
+                    {/* Decorative Background Pattern */}
+                    <div className="absolute inset-0 opacity-[0.07]"
+                        style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '12px 12px' }}>
                     </div>
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+                    <div className="absolute bottom-0 left-0 w-24 h-24 bg-emerald-500/20 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2"></div>
 
-
-
-                    {/* Logo Container - Rotating Ring Style */}
-                    <div className="relative z-10 mb-5">
+                    <div className="relative z-10 flex flex-col items-center">
                         <style>{`
                             @keyframes rotateRing {
                                 from { transform: rotate(0deg); }
@@ -218,58 +195,32 @@ const LoginMobile = () => {
                             }
                         `}</style>
 
-                        {/* Rotating Gradient Ring */}
-                        <div
-                            className="absolute -inset-[5px] rounded-full blur-[2px]"
-                            style={{
-                                background: 'conic-gradient(from 0deg, #6ee7b7, #ffffff, #0d9488, #ffffff, #6ee7b7)',
-                                animation: 'rotateRing 10s linear infinite'
-                            }}
-                        ></div>
+                        {/* Logo Container */}
+                        <div className="relative mb-2.5">
+                            {/* Rotating Gradient Ring */}
+                            <div
+                                className="absolute -inset-2 rounded-full blur-[2px]"
+                                style={{
+                                    background: 'conic-gradient(from 0deg, #6ee7b7, #ffffff, #0d9488, #ffffff, #6ee7b7)',
+                                    animation: 'rotateRing 10s linear infinite'
+                                }}
+                            ></div>
 
-                        {/* Inner White Ring */}
-                        <div className="absolute -inset-[1.5px] bg-white rounded-full"></div>
+                            {/* Inner White Ring */}
+                            <div className="absolute -inset-[1.5px] bg-white rounded-full"></div>
 
-                        {/* Logo Image */}
-                        <div className="relative w-18 h-18 rounded-full overflow-hidden shadow-lg border-0 bg-white p-0">
-                            <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" />
+                            {/* Logo Image - Smaller */}
+                            <div className="relative w-16 h-16 rounded-full overflow-hidden shadow-lg border-0 bg-white p-0">
+                                <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" />
+                            </div>
                         </div>
-                    </div>
+                        <h3 className="text-white text-xl font-bold tracking-wider mb-1" style={{ fontFamily: '"Poppins", sans-serif' }}>JINGA LAIL</h3>
+                        <p className="text-emerald-50/90 text-[9px] font-semibold tracking-wide uppercase mb-3">Laporan Akhlak Ibadah Literasi</p>
 
-                    {/* App Title */}
-                    <h1 className="relative z-10 mb-2">
-                        <style>{`
-                            @keyframes shimmer {
-                                0% { background-position: -200% center; }
-                                100% { background-position: 200% center; }
-                            }
-                        `}</style>
-                        <span
-                            className="relative font-extrabold text-[clamp(1.2rem,6.5vw,1.75rem)] uppercase"
-                            style={{
-                                fontFamily: '"Poppins", sans-serif',
-                                textShadow: '0 2px 15px rgba(255,255,255,0.3)',
-                                letterSpacing: '0.06em',
-                                background: 'linear-gradient(90deg, #fff 0%, #fef08a 25%, #fff 50%, #fef08a 75%, #fff 100%)',
-                                backgroundSize: '200% auto',
-                                backgroundClip: 'text',
-                                WebkitBackgroundClip: 'text',
-                                WebkitTextFillColor: 'transparent',
-                                animation: 'shimmer 4s linear infinite'
-                            }}
-                        >
-                            ✨ JINGA LAIL ✨
-                        </span>
-                    </h1>
-
-                    {/* School Badge */}
-                    <div className="relative z-10 bg-white px-5 py-2 rounded-full shadow-md flex items-center justify-center">
-                        <span
-                            className="text-[9px] font-semibold text-emerald-700 tracking-[0.08em] uppercase leading-none"
-                            style={{ fontFamily: '"Fredoka", sans-serif' }}
-                        >
-                            SD PLUS 3 AL-MUHAJIRIN
-                        </span>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/10 backdrop-blur-md rounded-full border border-white/20 shadow-inner">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span className="text-white text-[9px] font-semibold tracking-wide">Versi 1.0.0</span>
+                        </div>
                     </div>
                 </div>
 

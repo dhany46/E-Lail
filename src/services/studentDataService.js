@@ -32,179 +32,13 @@ const generateRandomName = () => {
 const generateRandomPoints = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
 // Class definitions
-const CLASS_DEFINITIONS = [
-    { id: 1, name: '1 Ar-Rahman', studentCount: 10 },
-    { id: 2, name: '2 Ar-Rahim', studentCount: 10 },
-    { id: 3, name: '3 Al-Malik', studentCount: 5 },
-    { id: 4, name: '4 Al-Quddus', studentCount: 10 },
-    { id: 5, name: '5 Al-Haqq', studentCount: 8 },
-    { id: 6, name: '6 Al-Mughni', studentCount: 5 },
-];
+// Class definitions - Empty by default for production
+const CLASS_DEFINITIONS = [];
 
-const ADMIN_DEMO_CLASSES = [
-    {
-        id: 101,
-        name: '1 Ar-Rahman',
-        level: '1',
-        students: 3,
-        teacher: 'Belum ada wali',
-        teacherId: null,
-        guruKelas: '',
-        guruKelasId: null,
-        color: 'from-blue-500 to-indigo-600'
-    },
-    {
-        id: 102,
-        name: '2 Ar-Rahim',
-        level: '2',
-        students: 3,
-        teacher: 'Belum ada wali',
-        teacherId: null,
-        guruKelas: '',
-        guruKelasId: null,
-        color: 'from-emerald-500 to-teal-600'
-    },
-    {
-        id: 103,
-        name: '3 Al-Malik',
-        level: '3',
-        students: 3,
-        teacher: 'Belum ada wali',
-        teacherId: null,
-        guruKelas: '',
-        guruKelasId: null,
-        color: 'from-amber-500 to-orange-500'
-    }
-];
+// Admin demo data - Empty by default for production
+const ADMIN_DEMO_CLASSES = [];
 
-const ADMIN_DEMO_STUDENTS = [
-    {
-        nis: '10101',
-        name: 'Ahmad Fikri',
-        class: '1 Ar-Rahman',
-        gender: 'Laki-laki',
-        birthPlace: 'Bandung',
-        birthDate: '2014-02-14',
-        parentPhone: '081200000001',
-        weeklyPoints: 320,
-        semesterPoints: 4200,
-        previousRank: 2,
-        streak: 5,
-        color: 'from-emerald-400 to-emerald-600'
-    },
-    {
-        nis: '10102',
-        name: 'Siti Nur Aini',
-        class: '1 Ar-Rahman',
-        gender: 'Perempuan',
-        birthPlace: 'Bekasi',
-        birthDate: '2014-07-09',
-        parentPhone: '081200000002',
-        weeklyPoints: 280,
-        semesterPoints: 3900,
-        previousRank: 1,
-        streak: 8,
-        color: 'from-rose-400 to-rose-600'
-    },
-    {
-        nis: '10103',
-        name: 'Rafi Pratama',
-        class: '1 Ar-Rahman',
-        gender: 'Laki-laki',
-        birthPlace: 'Depok',
-        birthDate: '2014-11-21',
-        parentPhone: '081200000003',
-        weeklyPoints: 210,
-        semesterPoints: 3400,
-        previousRank: 3,
-        streak: 3,
-        color: 'from-blue-400 to-blue-600'
-    },
-    {
-        nis: '20101',
-        name: 'Budi Santoso',
-        class: '2 Ar-Rahim',
-        gender: 'Laki-laki',
-        birthPlace: 'Jakarta',
-        birthDate: '2013-03-18',
-        parentPhone: '081200000004',
-        weeklyPoints: 260,
-        semesterPoints: 4100,
-        previousRank: 2,
-        streak: 6,
-        color: 'from-amber-400 to-amber-600'
-    },
-    {
-        nis: '20102',
-        name: 'Dewi Lestari',
-        class: '2 Ar-Rahim',
-        gender: 'Perempuan',
-        birthPlace: 'Tangerang',
-        birthDate: '2013-08-30',
-        parentPhone: '081200000005',
-        weeklyPoints: 300,
-        semesterPoints: 4300,
-        previousRank: 1,
-        streak: 9,
-        color: 'from-indigo-400 to-indigo-600'
-    },
-    {
-        nis: '20103',
-        name: 'Fajar Hidayat',
-        class: '2 Ar-Rahim',
-        gender: 'Laki-laki',
-        birthPlace: 'Bogor',
-        birthDate: '2013-12-05',
-        parentPhone: '081200000006',
-        weeklyPoints: 190,
-        semesterPoints: 3300,
-        previousRank: 3,
-        streak: 2,
-        color: 'from-purple-400 to-purple-600'
-    },
-    {
-        nis: '30101',
-        name: 'Nadia Zahra',
-        class: '3 Al-Malik',
-        gender: 'Perempuan',
-        birthPlace: 'Cimahi',
-        birthDate: '2012-04-22',
-        parentPhone: '081200000007',
-        weeklyPoints: 310,
-        semesterPoints: 4400,
-        previousRank: 1,
-        streak: 7,
-        color: 'from-cyan-400 to-cyan-600'
-    },
-    {
-        nis: '30102',
-        name: 'Gilang Prasetyo',
-        class: '3 Al-Malik',
-        gender: 'Laki-laki',
-        birthPlace: 'Bandung',
-        birthDate: '2012-09-15',
-        parentPhone: '081200000008',
-        weeklyPoints: 240,
-        semesterPoints: 3600,
-        previousRank: 2,
-        streak: 4,
-        color: 'from-emerald-400 to-emerald-600'
-    },
-    {
-        nis: '30103',
-        name: 'Rina Amelia',
-        class: '3 Al-Malik',
-        gender: 'Perempuan',
-        birthPlace: 'Cirebon',
-        birthDate: '2012-01-10',
-        parentPhone: '081200000009',
-        weeklyPoints: 200,
-        semesterPoints: 3200,
-        previousRank: 3,
-        streak: 1,
-        color: 'from-rose-400 to-rose-600'
-    }
-];
+const ADMIN_DEMO_STUDENTS = [];
 
 // Generate students for a class
 const generateStudentsForClass = (classInfo, startId) => {
@@ -287,6 +121,9 @@ const hasSeedArray = (key) => {
 };
 
 export const ensureAdminDemoDataSeeded = () => {
+    // If user has explicitly cleared data, do not auto-re-seed
+    if (localStorage.getItem('lail_manual_clear') === 'true') return;
+
     if (hasSeedArray('classes_data') && hasSeedArray('students_data')) return;
     seedAdminDemoData();
 };
@@ -329,12 +166,19 @@ export const clearSeededData = () => {
     localStorage.removeItem('students_data');
     localStorage.removeItem('lail_data_seeded');
     localStorage.removeItem('lail_data_version');
-    console.log('🗑️ Seeded data cleared');
+    localStorage.setItem('lail_manual_clear', 'true');
+    console.log('🗑️ Seeded data cleared and auto-seeding disabled');
+};
+
+// Function to re-enable auto-seeding if the user wants to start over with demo data
+export const enableAutoSeeding = () => {
+    localStorage.removeItem('lail_manual_clear');
+    console.log('🔄 Auto-seeding re-enabled');
 };
 
 // Auto-seed if not already done
 export const ensureDataSeeded = () => {
-    if (!isDataSeeded()) {
+    if (!isDataSeeded() && localStorage.getItem('lail_manual_clear') !== 'true') {
         return seedClassAndStudentData();
     }
     return { classes: getClasses(), students: getStudents() };
