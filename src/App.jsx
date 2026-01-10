@@ -14,16 +14,15 @@ import WorshipPoints from './pages/admin/worship-points';
 import './index.css';
 
 import StudentLayout from './layouts/StudentLayout';
-import StudentDashboard from './pages/student/StudentDashboard';
-import StudentHistory from './pages/student/StudentHistory';
-import StudentInput from './pages/student/StudentInput';
-import StudentMenu from './pages/student/StudentMenu';
-import StudentProfile from './pages/student/StudentProfile';
-import StudentLeaderboard from './pages/student/StudentLeaderboard';
+import StudentDashboard from './pages/student/dashboard';
+import StudentHistory from './pages/student/history';
+import StudentInput from './pages/student/input';
+import StudentProfile from './pages/student/profile';
+import StudentLeaderboard from './pages/student/leaderboard';
 import TeacherLayout from './layouts/TeacherLayout';
-import TeacherDashboard from './pages/teacher/Dashboard';
-import TeacherReports from './pages/teacher/ReportManagement';
-import TeacherStudentDetail from './pages/teacher/StudentDetail';
+import TeacherDashboard from '@/pages/teacher/dashboard';
+import TeacherReports from '@/pages/teacher/reports';
+import TeacherStudentDetail from '@/pages/teacher/students';
 import PagePlaceholder from './components/ui/common/PagePlaceholder';
 import PwaLoading from './components/ui/common/PwaLoading';
 
@@ -98,7 +97,6 @@ function App() {
               <Route path="input" element={<StudentInput />} />
               <Route path="history" element={<StudentHistory />} />
               <Route path="leaderboard" element={<StudentLeaderboard />} />
-              <Route path="menu" element={<StudentMenu />} />
               <Route path="profile" element={<StudentProfile />} />
               <Route path="progress" element={<PagePlaceholder title="Misi Harian" />} />
               <Route path="pending" element={<PagePlaceholder title="Menunggu Verifikasi" />} />

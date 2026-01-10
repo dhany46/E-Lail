@@ -646,6 +646,18 @@ const ProfileMobile = () => {
                     {/* Menu List - Native iOS Style */}
                     <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.4s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
                         <div
+                            onClick={() => navigate('/student/input')}
+                            className="flex items-center justify-between p-4 border-b border-gray-50 active:bg-gray-50 transition-colors cursor-pointer"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-500 flex items-center justify-center">
+                                    <span className="material-symbols-outlined text-lg">edit_square</span>
+                                </div>
+                                <span className="text-sm font-bold text-gray-800">Catat Ibadah 📝</span>
+                            </div>
+                            <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
+                        </div>
+                        <div
                             onClick={() => navigate('/student/history')}
                             className="flex items-center justify-between p-4 border-b border-gray-50 active:bg-gray-50 transition-colors cursor-pointer"
                         >

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Toast from '../../components/ui/feedback/Toast';
+import Toast from '@/components/ui/feedback/Toast';
 
-const TeacherDashboard = () => {
+const TeacherDashboardDesktop = () => {
     const navigate = useNavigate();
     const [toast, setToast] = useState(null);
 
@@ -285,4 +285,4 @@ const TeacherDashboard = () => {
     );
 };
 
-export default TeacherDashboard;
+export default TeacherDashboardDesktop;

@@ -1,19 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { FaStar } from 'react-icons/fa';
-import StudentDashboardDesktop from './dashboard/StudentDashboardDesktop';
-import StudentDashboardMobile from './dashboard/StudentDashboardMobile';
-import { getActivityConfig, getAllWorshipCategories } from '../../utils/worshipConfig';
-import { getAppConfig } from '../../utils/constants';
-import { useAuth } from '../../context/auth/AuthContext';
+import StudentDashboardDesktop from './DashboardDesktop';
+import StudentDashboardMobile from './DashboardMobile';
+import { getAppConfig } from '@/utils/constants';
+import { useAuth } from '@/context/auth/AuthContext';
+import useIsMobile from '@/hooks/useIsMobile';
 
 // Helper function to load all activities from localStorage
 // Keeping this here for shared access
-import { loadAllActivities } from '../../services/activityService.jsx';
+import { loadAllActivities } from '@/services/activityService.jsx';
 
 const Dashboard = () => {
     const { user } = useAuth();
     const [activities, setActivities] = useState([]);
-    const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+    const isMobile = useIsMobile();
     const [stats, setStats] = useState({
         totalPoints: 0,
         todayPoints: 0,
@@ -21,18 +20,6 @@ const Dashboard = () => {
         todayCount: 0,
         targetDaily: getAppConfig().dailyTarget
     });
-
-    // Handle Resize
-    useEffect(() => {
-        const handleResize = () => {
-            setIsMobile(window.innerWidth < 1024);
-        };
-        // Initial check
-        handleResize();
-
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
 
     // Load data
     useEffect(() => {
@@ -89,13 +76,13 @@ const Dashboard = () => {
 
     // Mock teacher note (Centralized data)
     // Mock teacher note properties
-    const noteId = 'note-2024-10-20-v1'; // Unique ID for the note
-    const noteSentDate = '2024-10-20';
+    const noteId = 'note-2027-10-20-v1'; // Unique ID for the note
+    const noteSentDate = '2027-10-20'; // Future date for testing? Or keep original
 
     // State for note display logic
     const [noteStatus, setNoteStatus] = useState({
         isNew: false,
-        displayDate: new Date(`${noteSentDate}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+        displayDate: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
     });
 
     // Effect to handle "First Seen" logic
@@ -114,8 +101,6 @@ const Dashboard = () => {
             });
         } else {
             // Already seen. Check if it's been more than 1 day since first seen.
-            // Requirement: "pastikan sudah lewat 1 hari status berubah" (Ensure status changes after 1 day passed)
-            // If today is different from firstSeenDate, it's "Old"
             if (today !== firstSeenDate) {
                 setNoteStatus({
                     isNew: false,

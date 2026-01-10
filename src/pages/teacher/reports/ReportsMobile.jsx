@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
-import Toast from '../../components/ui/feedback/Toast';
+import Toast from '@/components/ui/feedback/Toast';
 
-const ReportManagement = () => {
+const ReportManagementMobile = () => {
     const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
     const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
     const [toast, setToast] = useState(null);
@@ -92,10 +92,6 @@ const ReportManagement = () => {
         setToast({ message, type });
         setTimeout(() => setToast(null), 3000);
     };
-
-
-
-
 
     const handleExportRecap = () => {
         // Mock Data for Semester Recap
@@ -419,4 +415,4 @@ const ReportManagement = () => {
     );
 };
 
-export default ReportManagement;
+export default ReportManagementMobile;
