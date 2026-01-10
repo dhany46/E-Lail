@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 // Logo is accessed directly from public folder as /Logo.png
 import Background from '../components/ui/common/Background';
 import StudentBottomNavMobile from '../components/student/navigation/StudentBottomNavMobile';
-import PWAInstallPrompt from '../components/ui/common/PWAInstallPrompt';
 import PullToRefresh from '../components/ui/common/PullToRefresh';
 import { StudentProvider, useStudentContext } from '../context/student/StudentContext';
 import { useAuth } from '../context/auth/AuthContext';
@@ -215,7 +214,6 @@ const StudentLayout = () => {
     return (
         <StudentProvider>
             <StudentLayoutContent />
-            <PWAInstallPrompt />
         </StudentProvider>
     );
 };

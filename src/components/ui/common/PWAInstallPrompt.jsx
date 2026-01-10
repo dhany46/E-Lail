@@ -19,6 +19,11 @@ const PWAInstallPrompt = () => {
 
         const handleBeforeInstallPrompt = (e) => {
             e.preventDefault();
+
+            // Re-check standalone mode inside the event to be sure
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+            if (isStandalone) return;
+
             setDeferredPrompt(e);
 
             // Show prompt after a short delay
@@ -61,11 +66,13 @@ const PWAInstallPrompt = () => {
                         animate={{ y: 0, opacity: 1 }}
                         exit={{ y: -100, opacity: 0 }}
                         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                        className="fixed top-0 left-0 right-0 z-[100] p-4 flex justify-center pointer-events-none"
+                        className="fixed top-2 left-0 right-0 z-[100] flex justify-center pointer-events-none"
                     >
-                        <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl w-full max-w-sm pointer-events-auto border border-blue-50 overflow-hidden relative ring-1 ring-black/5">
-                            <div className="p-3 pr-10 flex items-center gap-3">
-                                <div className="size-14 shrink-0">
+                        {/* Native-like Notification Card */}
+                        <div className="bg-white/90 backdrop-blur-xl rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] w-[95%] sm:w-auto sm:min-w-[400px] max-w-md pointer-events-auto border border-slate-200/60 overflow-hidden relative ring-1 ring-black/5">
+                            <div className="p-3 pr-9 flex items-center gap-3">
+                                {/* Native Icon Size ~44px */}
+                                <div className="size-11 shrink-0 rounded-xl overflow-hidden shadow-sm border border-slate-100">
                                     <img
                                         src="/iconpwa.png"
                                         alt="App Icon"
@@ -73,31 +80,30 @@ const PWAInstallPrompt = () => {
                                     />
                                 </div>
 
-                                <div className="flex-1 min-w-0">
-                                    <h3
-                                        className="text-sm font-extrabold uppercase leading-none tracking-wide text-slate-900"
-                                        style={{ fontFamily: '"Poppins", sans-serif' }}
-                                    >
-                                        INSTALL JINGA LAIL
+                                <div className="flex-1 min-w-0 py-0.5">
+                                    {/* System Font for Native Feel */}
+                                    <h3 className="text-[13px] font-bold text-slate-900 leading-tight font-sans tracking-tight">
+                                        Jinga Lail
                                     </h3>
-                                    <p className="text-[11px] text-slate-500 font-medium leading-tight mt-0.5 line-clamp-1">
-                                        Tambahkan ke Layar Utama untuk akses lebih cepat.
+                                    <p className="text-[11px] text-slate-500 font-medium leading-tight mt-0.5 line-clamp-1 font-sans">
+                                        Pasang aplikasi untuk akses lebih cepat
                                     </p>
                                 </div>
 
+                                {/* Native Action Button */}
                                 <button
                                     onClick={handleInstallClick}
-                                    className="shrink-0 py-1.5 px-3 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold text-[11px] shadow-sm shadow-blue-200 active:scale-95 transition-all flex items-center gap-1.5"
+                                    className="shrink-0 h-8 px-3.5 rounded-full bg-blue-600 text-white font-semibold text-[11px] tracking-wide active:scale-95 transition-all flex items-center justify-center shadow-sm shadow-blue-200"
                                 >
-                                    <FaDownload size={12} />
                                     Install
                                 </button>
 
+                                {/* Subtle Dismiss */}
                                 <button
                                     onClick={handleDismiss}
-                                    className="absolute top-1 right-1 p-2 text-slate-300 hover:text-slate-500 transition-colors"
+                                    className="absolute top-1 right-1 p-2 text-slate-300 hover:text-slate-500 transition-colors active:scale-90"
                                 >
-                                    <FaTimes />
+                                    <FaTimes size={12} />
                                 </button>
                             </div>
                         </div>
