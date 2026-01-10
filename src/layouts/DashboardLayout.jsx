@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 // Logo is accessed directly from public folder as /Logo.png
-import Background from '../components/ui/common/Background';
-import { useAuth } from '../context/auth/AuthContext';
-import AdminMenuButtonNav from '../components/admin/navigation/AdminMenuButtonNav';
-import AdminHeader from '../components/admin/header/AdminHeader';
+import Background from '@/components/ui/common/Background';
+import { useAuth } from '@/context/auth/AuthContext';
+import AdminMenuButtonNav from '@/components/admin/navigation/AdminMenuButtonNav';
+import AdminHeader from '@/components/admin/header/AdminHeader';
+import useIsMobile from '@/hooks/useIsMobile';
 import { X, LogOut, ChevronRight } from 'lucide-react';
 
 const NavItems = [
@@ -35,14 +36,7 @@ const DashboardLayout = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const { logout } = useAuth();
-    const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
-
-    // Desktop-only resizing logic
-    useEffect(() => {
-        const handleResize = () => setIsMobile(window.innerWidth < 1024);
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
+    const isMobile = useIsMobile();
 
     const handleLogout = () => {
         logout();

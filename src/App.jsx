@@ -3,14 +3,14 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { ToastProvider } from './context/ui/ToastContext';
 import { AuthProvider, useAuth } from './context/auth/AuthContext';
 import DashboardLayout from './layouts/DashboardLayout';
-import Login from './pages/Login';
-import Dashboard from './pages/admin/AdminDashboard';
-import ManageStudents from './pages/admin/AdminManageStudents';
+import Login from './pages/login';
+import Dashboard from './pages/admin/dashboard';
+import ManageStudents from './pages/admin/students';
 
-import ManageClasses from './pages/admin/AdminManageClasses';
-import Activities from './pages/admin/AdminActivities';
-import Settings from './pages/admin/AdminSettings';
-import WorshipPoints from './pages/admin/AdminWorshipPoints';
+import ManageClasses from './pages/admin/classes';
+import Activities from './pages/admin/activities';
+import Settings from './pages/admin/settings';
+import WorshipPoints from './pages/admin/worship-points';
 import './index.css';
 
 import StudentLayout from './layouts/StudentLayout';
