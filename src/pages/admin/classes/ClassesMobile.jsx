@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Plus, Users, X, School, ChevronDown, ChevronUp, Pencil, Trash2, UserCheck, GraduationCap, AlertTriangle, BookOpen } from 'lucide-react';
-import { ensureAdminDemoDataSeeded } from '../../../services/studentDataService';
 
 const ClassesMobile = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -30,17 +29,15 @@ const ClassesMobile = () => {
 
     const [classes, setClasses] = useState([]);
     const [teachers, setTeachers] = useState([]);
-    const [isInitialLoad, setIsInitialLoad] = useState(true);
 
     // Load data from localStorage on mount
     useEffect(() => {
-        ensureAdminDemoDataSeeded();
         // Load classes
         const savedClasses = localStorage.getItem('classes_data');
         if (savedClasses) {
             try {
                 const parsed = JSON.parse(savedClasses);
-                if (Array.isArray(parsed) && parsed.length > 0) {
+                if (Array.isArray(parsed)) {
                     setClasses(parsed);
                 }
             } catch (e) {
@@ -60,15 +57,13 @@ const ClassesMobile = () => {
                 console.error('Failed to load teachers:', e);
             }
         }
-
-        setIsInitialLoad(false);
     }, []);
 
-    // Save classes to localStorage on changes
-    useEffect(() => {
-        if (isInitialLoad) return;
-        localStorage.setItem('classes_data', JSON.stringify(classes));
-    }, [classes, isInitialLoad]);
+    // Helper function to save classes to localStorage
+    const saveClasses = (newClasses) => {
+        setClasses(newClasses);
+        localStorage.setItem('classes_data', JSON.stringify(newClasses));
+    };
 
     const filteredClasses = classes.filter(c =>
         c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -171,7 +166,8 @@ const ClassesMobile = () => {
             console.error('Failed to reset student class assignments:', e);
         }
 
-        setClasses(prev => prev.filter(c => c.id !== deleteModal.classId));
+        const newClasses = classes.filter(c => c.id !== deleteModal.classId);
+        saveClasses(newClasses);
         setExpandedId(null);
         setDeleteModal({ isOpen: false, classId: null, className: '', studentCount: 0 });
     };
@@ -185,7 +181,7 @@ const ClassesMobile = () => {
 
         if (editingClass) {
             // Edit mode
-            setClasses(prev => prev.map(c =>
+            const updatedClasses = classes.map(c =>
                 c.id === editingClass.id
                     ? {
                         ...c,
@@ -197,7 +193,8 @@ const ClassesMobile = () => {
                         guruKelasId: newClass.guruKelasId
                     }
                     : c
-            ));
+            );
+            saveClasses(updatedClasses);
             setEditingClass(null);
         } else {
             // Add mode
@@ -205,7 +202,7 @@ const ClassesMobile = () => {
             const colors = ['from-blue-500 to-indigo-600', 'from-violet-500 to-purple-600', 'from-cyan-500 to-blue-600', 'from-emerald-500 to-teal-600', 'from-rose-500 to-pink-600'];
             const randomColor = colors[Math.floor(Math.random() * colors.length)];
 
-            setClasses([
+            const newClasses = [
                 {
                     id: newId,
                     name: newClass.name,
@@ -218,7 +215,8 @@ const ClassesMobile = () => {
                     color: randomColor
                 },
                 ...classes
-            ]);
+            ];
+            saveClasses(newClasses);
         }
 
         setNewClass({ name: '', level: '', teacher: '', teacherId: null, guruKelas: '', guruKelasId: null });
@@ -469,24 +467,24 @@ const ClassesMobile = () => {
                         <form onSubmit={handleAddClass} className="space-y-3">
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Nama Kelas</label>
+                                    <label className="text-sm font-semibold text-slate-700 ml-1 mb-2 block">Nama Kelas</label>
                                     <input
                                         type="text"
                                         placeholder="Contoh: Abu Bakar"
                                         value={newClass.name}
                                         onChange={(e) => setNewClass({ ...newClass, name: e.target.value })}
-                                        className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-50/80 focus:bg-white border-0 rounded-xl text-slate-800 font-bold text-base placeholder:font-medium placeholder:text-slate-300 focus:ring-2 focus:ring-indigo-500/10 transition-all shadow-inner"
+                                        className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 transition-all"
                                         required
                                     />
                                 </div>
 
                                 <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Level</label>
+                                    <label className="text-sm font-semibold text-slate-700 ml-1 mb-2 block">Level</label>
                                     <div className="relative">
                                         <button
                                             type="button"
                                             onClick={() => { setIsLevelDropdownOpen(!isLevelDropdownOpen); setIsTeacherDropdownOpen(false); setIsGuruKelasDropdownOpen(false); }}
-                                            className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-50/80 border-0 rounded-xl text-slate-800 font-bold text-sm transition-all shadow-inner flex items-center justify-between group focus:ring-2 focus:ring-indigo-500/10 text-left"
+                                            className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium text-sm transition-all flex items-center justify-between group focus:outline-none focus:ring-2 focus:ring-indigo-500/10 text-left"
                                         >
                                             <span className={newClass.level ? 'text-slate-800' : 'text-slate-300 font-medium'}>
                                                 {newClass.level ? `Kelas ${newClass.level}` : 'Pilih'}
@@ -516,12 +514,12 @@ const ClassesMobile = () => {
                             </div>
 
                             <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Wali Kelas</label>
+                                <label className="text-sm font-semibold text-slate-700 ml-1 mb-2 block">Wali Kelas</label>
                                 <div className="relative">
                                     <button
                                         type="button"
                                         onClick={() => { setIsTeacherDropdownOpen(!isTeacherDropdownOpen); setIsLevelDropdownOpen(false); setIsGuruKelasDropdownOpen(false); }}
-                                        className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-50/80 border-0 rounded-xl text-slate-800 font-bold text-sm transition-all shadow-inner flex items-center justify-between group focus:ring-2 focus:ring-indigo-500/10 text-left"
+                                        className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium text-sm transition-all flex items-center justify-between group focus:outline-none focus:ring-2 focus:ring-indigo-500/10 text-left"
                                     >
                                         <span className={newClass.teacher ? 'text-slate-800' : 'text-slate-300 font-medium'}>
                                             {newClass.teacher || 'Pilih Wali Kelas'}
@@ -572,12 +570,12 @@ const ClassesMobile = () => {
                             </div>
 
                             <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Guru Kelas</label>
+                                <label className="text-sm font-semibold text-slate-700 ml-1 mb-2 block">Guru Kelas</label>
                                 <div className="relative">
                                     <button
                                         type="button"
                                         onClick={() => { setIsGuruKelasDropdownOpen(!isGuruKelasDropdownOpen); setIsLevelDropdownOpen(false); setIsTeacherDropdownOpen(false); }}
-                                        className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-50/80 border-0 rounded-xl text-slate-800 font-bold text-sm transition-all shadow-inner flex items-center justify-between group focus:ring-2 focus:ring-indigo-500/10 text-left"
+                                        className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium text-sm transition-all flex items-center justify-between group focus:outline-none focus:ring-2 focus:ring-indigo-500/10 text-left"
                                     >
                                         <span className={newClass.guruKelas ? 'text-slate-800' : 'text-slate-300 font-medium'}>
                                             {newClass.guruKelas || 'Pilih Guru Kelas'}

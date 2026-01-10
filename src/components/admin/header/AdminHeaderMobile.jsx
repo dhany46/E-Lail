@@ -1,34 +1,12 @@
 import React from 'react';
 import { FaBell } from "react-icons/fa";
-import { HiMenuAlt2 } from "react-icons/hi";
 import { IoArrowBack } from "react-icons/io5";
 
-const AdminHeader = ({
-    title,
+const AdminHeaderMobile = ({
     subtitle,
-    user,
-    showGreeting = false,
     showBell = false,
     onBack
 }) => {
-    // Time-based greeting logic
-    const hour = new Date().getHours();
-    let dynamicSubGreeting = 'Memantau aktivitas ibadah harian';
-
-    if (hour >= 3 && hour < 10) {
-        dynamicSubGreeting = 'Monitoring laporan ibadah pagi hari';
-    } else if (hour >= 10 && hour < 15) {
-        dynamicSubGreeting = 'Verifikasi laporan ibadah siang hari';
-    } else if (hour >= 15 && hour < 18) {
-        dynamicSubGreeting = 'Rekapitulasi aktivitas ibadah sore';
-    } else {
-        dynamicSubGreeting = 'Evaluasi laporan ibadah harian';
-    }
-
-    const displaySubtitle = subtitle || dynamicSubGreeting;
-    // Use user.name if provided, otherwise fallback to title or default
-    const displayTitle = user?.name ? `Ustadz ${user.name}` : (title || 'Dashboard Utama');
-
     return (
         <div className="flex items-center justify-between pt-2 pb-4 antialiased">
             <div className="flex items-center gap-3">
@@ -55,10 +33,10 @@ const AdminHeader = ({
                 {/* Text Content */}
                 <div className="flex flex-col justify-center">
                     <h2 className="text-base font-bold text-slate-800 leading-none">
-                        {displayTitle}
+                        Administrator
                     </h2>
                     <p className="text-[11px] text-slate-400 font-medium mt-1">
-                        {displaySubtitle}
+                        {subtitle}
                     </p>
                 </div>
             </div>
@@ -74,4 +52,4 @@ const AdminHeader = ({
     );
 };
 
-export default AdminHeader;
+export default AdminHeaderMobile;

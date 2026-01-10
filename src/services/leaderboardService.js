@@ -4,6 +4,7 @@
  */
 
 import { getStudents, ensureDataSeeded } from './studentDataService';
+import { formatToTitleCase } from '../utils/textUtils';
 
 /**
  * Format name with Indonesian abbreviations (EYD)
@@ -22,8 +23,12 @@ const ABBREVIATED_PREFIXES = [
 
 export const formatName = (name) => {
     if (!name) return '';
-    const parts = name.split(' ');
-    if (parts.length <= 1) return name;
+
+    // First, format to Title Case (EYD)
+    const formattedTitleCase = formatToTitleCase(name);
+    const parts = formattedTitleCase.split(' ');
+
+    if (parts.length <= 1) return formattedTitleCase;
 
     const firstWord = parts[0];
     const prefix = ABBREVIATED_PREFIXES.find(p =>
@@ -33,13 +38,19 @@ export const formatName = (name) => {
     if (prefix) {
         return `${prefix.abbr} ${parts.slice(1).join(' ')}`;
     }
-    return name;
+    return formattedTitleCase;
 };
 
 // Get leaderboard data from localStorage (seeded by studentDataService)
 const getLeaderboardData = () => {
     ensureDataSeeded(); // Auto-seed if not done
     return getStudents();
+};
+
+// Helper to get avatar - prioritize actual photo over generated avatar
+const getStudentAvatar = (student) => {
+    // Priority: photo (user uploaded) > avatar (generated) > null
+    return student.photo || student.avatar || null;
 };
 
 /**
@@ -98,7 +109,7 @@ const getWeeklyLabel = () => {
  */
 export const getLeaderboard = async (period = 'weekly', scope = 'global', userContext = null) => {
     // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 800));
+    await new Promise(resolve => setTimeout(resolve, 400));
 
     // Determine metadata
     let periodLabel = '';
@@ -108,23 +119,11 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
         periodLabel = getWeeklyLabel(); // Default 'weekly'
     }
 
-    const cacheKey = `leaderboard_cache_${period}_${scope}_${userContext?.class || 'global'}_v7`;
-    const cachedData = localStorage.getItem(cacheKey);
-    const last3PM = getLast3PMTimestamp();
-
-    // Check cache
-    if (cachedData) {
-        try {
-            const parsed = JSON.parse(cachedData);
-            // Simple validation: if stored periodLabel matches current (e.g. still same week), valid
-            if (parsed.timestamp && parsed.timestamp >= last3PM && parsed.meta.periodLabel === periodLabel) {
-                console.log("Serving leaderboard from cache");
-                return parsed;
-            }
-        } catch (e) {
-            console.error("Cache parse error", e);
-        }
-    }
+    // Skip cache for now to ensure fresh photo data
+    // In production, we would listen for photo update events to clear specific cache entries
+    const cacheKey = `leaderboard_cache_${period}_${scope}_${userContext?.class || 'global'}_v8`;
+    // Cache disabled temporarily to always get fresh data with updated photos
+    // This ensures photos update in real-time when changed
 
     // Filter Data based on Scope
     const allData = getLeaderboardData();
@@ -139,7 +138,9 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
     // Note: In real app, we would query DB for range. Here we map properties.
     const data = filteredData.map(student => ({
         ...student,
-        points: period === 'semester' ? student.semesterPoints : student.weeklyPoints
+        points: period === 'semester' ? student.semesterPoints : student.weeklyPoints,
+        avatar: getStudentAvatar(student), // Use actual photo if available
+        initials: student.initials || student.name?.substring(0, 2).toUpperCase()
     }));
 
     // Sort descending
@@ -161,10 +162,16 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
             ...userContext,
             rank: '-',
             points: 0,
-            avatar: userContext.photo || '/avatars/dani.png' // Use user photo
+            avatar: userContext.photo || null, // Use user photo, fallback to null for initials
+            initials: userContext.name?.substring(0, 2).toUpperCase()
         };
     } else if (!currentUser) {
         currentUser = rankedData[rankedData.length - 1];
+    } else {
+        // Ensure currentUser has proper avatar from userContext if logged in
+        if (userContext && userContext.photo && currentUser.name === userContext.name) {
+            currentUser = { ...currentUser, avatar: userContext.photo };
+        }
     }
 
     const result = {

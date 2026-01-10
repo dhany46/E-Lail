@@ -5,6 +5,8 @@ import { FaArrowLeft, FaExclamationTriangle, FaCheckCircle, FaTrash } from "reac
 import { BookOpen, User, Mail, Sparkles, Phone, Camera, ZoomIn, ZoomOut, Check, X } from 'lucide-react';
 import { useAuth } from '../../../context/auth/AuthContext';
 import StudentHeader from '../../../components/student/header/StudentHeader';
+import AboutModal from '../../../components/ui/modals/AboutModal';
+import { formatToTitleCase } from '../../../utils/textUtils';
 
 
 
@@ -195,6 +197,7 @@ const ProfileMobile = () => {
         pointsOut: 0,
         academicYearLabel: ''
     });
+    const [classes, setClasses] = useState([]);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [showAboutModal, setShowAboutModal] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -348,6 +351,12 @@ const ProfileMobile = () => {
         const allActivities = loadAllActivities();
         setActivities(allActivities);
 
+        // Load classes for styling
+        const savedClasses = localStorage.getItem('classes_data');
+        if (savedClasses) {
+            setClasses(JSON.parse(savedClasses));
+        }
+
         const today = new Date();
         const year = today.getFullYear();
         const month = today.getMonth(); // 0-11
@@ -486,13 +495,26 @@ const ProfileMobile = () => {
                             />
                         </div>
 
-                        <h2 className="text-xl font-extrabold text-slate-900 text-center tracking-tight mb-2">{user?.name || 'Nama Siswa'}</h2>
-                        <div className="flex flex-wrap items-center justify-center gap-2.5 mt-0">
-                            <span className="px-3.5 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-bold border border-blue-100">
+                        <h2 className="text-xl font-extrabold text-slate-900 text-center tracking-tight mb-2">{formatToTitleCase(user?.name) || 'Nama Siswa'}</h2>
+                        <div className="flex flex-wrap items-center justify-center gap-2 mt-0">
+                            <span className={`text-[11px] font-semibold tracking-tight px-3 py-1.5 rounded-full ${(() => {
+                                const foundClass = classes.find(c => c.name === user?.class);
+                                const level = foundClass ? foundClass.level : 'other';
+                                const colors = {
+                                    '1': 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-sm shadow-blue-200',
+                                    '2': 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-200',
+                                    '3': 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm shadow-amber-200',
+                                    '4': 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm shadow-rose-200',
+                                    '5': 'bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-sm shadow-violet-200',
+                                    '6': 'bg-gradient-to-r from-cyan-500 to-teal-500 text-white shadow-sm shadow-cyan-200',
+                                    'other': 'bg-slate-100 text-slate-600'
+                                };
+                                return colors[level] || colors['other'];
+                            })()}`}>
                                 Kelas {user?.class || '-'}
                             </span>
-                            <span className="px-3.5 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-bold border border-slate-200">
-                                NIS: {user?.nis || '-'}
+                            <span className="text-[11px] font-semibold tracking-tight px-3 py-1.5 rounded-full bg-gradient-to-r from-slate-600 to-slate-700 text-white shadow-sm shadow-slate-200">
+                                NIS : {user?.nis || '-'}
                             </span>
                         </div>
                     </div>
@@ -665,7 +687,7 @@ const ProfileMobile = () => {
                                 <div className="w-8 h-8 rounded-lg bg-orange-50 text-orange-500 flex items-center justify-center">
                                     <span className="material-symbols-outlined text-lg">history_edu</span>
                                 </div>
-                                <span className="text-sm font-bold text-gray-800">Jejak Kebaikan 📜</span>
+                                <span className="text-sm font-bold text-gray-800">Riwayat Ibadah 📜</span>
                             </div>
                             <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
                         </div>
@@ -678,7 +700,7 @@ const ProfileMobile = () => {
                                 <div className="w-8 h-8 rounded-lg bg-yellow-50 text-yellow-500 flex items-center justify-center">
                                     <span className="material-symbols-outlined text-lg">military_tech</span>
                                 </div>
-                                <span className="text-sm font-bold text-gray-800">Lihat Teman 🏆</span>
+                                <span className="text-sm font-bold text-gray-800">Leaderboard 🏆</span>
                             </div>
                             <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
                         </div>
@@ -754,126 +776,8 @@ const ProfileMobile = () => {
                     type="danger"
                 />
 
-                {/* Elegant About App Modal */}
-                {showAboutModal && (
-                    <div
-                        className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in pb-20"
-                        onClick={(e) => {
-                            if (e.target === e.currentTarget) setShowAboutModal(false);
-                        }}
-                    >
-                        <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-sm max-h-[75vh] flex flex-col relative animate-pop-in overflow-hidden ring-1 ring-black/5">
-                            {/* Header with Professional Jingga Gradient */}
-                            <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 p-6 text-center relative shrink-0 overflow-hidden">
-                                {/* Decorative native-style light bursts */}
-                                <div className="absolute -top-10 -left-10 w-40 h-40 bg-white/20 rounded-full blur-3xl"></div>
-                                <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-blue-400/30 rounded-full blur-3xl"></div>
-
-                                {/* Close Button - Native glass style */}
-                                <button
-                                    onClick={() => setShowAboutModal(false)}
-                                    className="absolute top-4 right-4 bg-white/10 hover:bg-white/20 text-white p-2 rounded-full backdrop-blur-md transition-all active:scale-90 border border-white/10"
-                                >
-                                    <X size={18} />
-                                </button>
-
-                                <div className="relative z-10 flex flex-col items-center mt-2">
-                                    <div className="w-20 h-20 bg-white rounded-2xl flex items-center justify-center mb-3 shadow-xl ring-4 ring-white/30 overflow-hidden">
-                                        <img src="/logo.png" alt="Jingga Lail Logo" className="w-full h-full object-cover" />
-                                    </div>
-                                    <h3 className="text-white text-2xl font-black tracking-tight mb-1 drop-shadow-sm">
-                                        Jingga Lail
-                                    </h3>
-                                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-950/30 backdrop-blur-md rounded-full border border-white/20">
-                                        <span className="relative flex h-2 w-2">
-                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-300 opacity-75"></span>
-                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-400"></span>
-                                        </span>
-                                        <span className="text-blue-50 text-[10px] font-bold tracking-widest uppercase">Versi 2.0.0</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Content Area - Native Feel */}
-                            <div className="p-5 space-y-5 overflow-y-auto no-scrollbar bg-slate-50/50">
-
-                                {/* Tech Stack */}
-                                <div>
-                                    <h4 className="text-slate-400 font-extrabold text-[10px] uppercase tracking-widest mb-3 flex items-center gap-2">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-blue-400"></div>
-                                        Teknologi Utama
-                                    </h4>
-                                    <div className="grid grid-cols-2 gap-2.5">
-                                        {[
-                                            { name: 'React JS', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" alt="React" className="w-4 h-4" /> },
-                                            { name: 'Vite', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vitejs/vitejs-original.svg" alt="Vite" className="w-4 h-4" /> },
-                                            { name: 'Tailwind CSS', icon: <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tailwindcss/tailwindcss-original.svg" alt="Tailwind" className="w-4 h-4" /> },
-                                            { name: 'Lucide Icons', icon: <Sparkles size={16} className="text-amber-500" /> }
-                                        ].map((item, idx) => (
-                                            <div key={idx} className="bg-white p-2.5 rounded-xl border border-slate-100 shadow-sm flex items-center gap-2.5 hover:shadow-md transition-shadow">
-                                                <div className="w-7 h-7 rounded-lg bg-slate-50 flex items-center justify-center shrink-0">
-                                                    {item.icon}
-                                                </div>
-                                                <span className="text-slate-600 font-bold text-xs">{item.name}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {/* Developer Profile */}
-                                <div>
-                                    <h4 className="text-slate-400 font-extrabold text-[10px] uppercase tracking-widest mb-3 flex items-center gap-2">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-blue-400"></div>
-                                        Kontak Developer
-                                    </h4>
-                                    <div className="bg-white rounded-3xl p-4 shadow-lg shadow-slate-200/50 border border-slate-100 relative overflow-hidden">
-                                        <div className="flex items-center gap-3.5 mb-4 relative z-10">
-                                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-lg shadow-blue-200">
-                                                <User size={24} />
-                                            </div>
-                                            <div>
-                                                <h5 className="text-slate-800 font-black text-sm">Dani Ramdani, S.Kom</h5>
-                                                <p className="text-blue-500 text-[10px] font-bold bg-blue-50 px-2 py-0.5 rounded-md inline-block mt-0.5">Full Stack Developer</p>
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-2 relative z-10">
-                                            <a href="mailto:dhany46@gmail.com" className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-colors border border-transparent hover:border-blue-100 shadow-sm">
-                                                <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-sm text-slate-400">
-                                                    <Mail size={14} />
-                                                </div>
-                                                <span className="text-[11px] font-bold">dhany46@gmail.com</span>
-                                            </a>
-                                            <a href="https://wa.me/6283820374734" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 transition-colors border border-transparent hover:border-emerald-100 shadow-sm">
-                                                <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-sm text-slate-400">
-                                                    <Phone size={14} />
-                                                </div>
-                                                <span className="text-[11px] font-bold">0838-2037-4734</span>
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Quote - Native Blue Card */}
-                                <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-4 rounded-2xl text-center shadow-lg shadow-blue-200">
-                                    <p className="text-white/90 text-[11px] font-medium italic leading-relaxed">
-                                        "Didedikasikan sebagai wujud khidmat untuk kemajuan dan digitalisasi pendidikan Islam."
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Footer */}
-                            <div className="p-4 bg-white border-t border-slate-100 shrink-0">
-                                <button
-                                    onClick={() => setShowAboutModal(false)}
-                                    className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-xs transition-all shadow-lg shadow-slate-300 active:scale-[0.98]"
-                                >
-                                    Tutup Panel
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
+                {/* About App Modal - Same as Login Page */}
+                <AboutModal show={showAboutModal} onClose={() => setShowAboutModal(false)} />
 
 
             </div>

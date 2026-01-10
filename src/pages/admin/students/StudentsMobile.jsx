@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Plus, MoreVertical, Star, ChevronDown, ChevronUp, X, Mail, ShieldCheck, Pencil, Trash2, Save, User, Users, School, MapPin, Calendar, Phone, ChevronLeft, ChevronRight, Check, Camera, ImagePlus, ZoomIn, ZoomOut, Move, RotateCcw } from 'lucide-react';
 import { FaWhatsapp } from "react-icons/fa";
-import { ensureAdminDemoDataSeeded } from '../../../services/studentDataService';
+import { formatToTitleCase } from '../../../utils/textUtils';
 
 // --- Custom Date Picker Component ---
 const CustomDatePicker = ({ isOpen, onClose, onSelect, initialDate }) => {
@@ -422,12 +422,11 @@ const StudentsMobile = () => {
 
     // Load from localStorage
     React.useEffect(() => {
-        ensureAdminDemoDataSeeded();
         const saved = localStorage.getItem('students_data');
         if (saved) {
             try {
                 const parsed = JSON.parse(saved);
-                if (Array.isArray(parsed) && parsed.length > 0) setStudents(parsed);
+                if (Array.isArray(parsed)) setStudents(parsed);
             } catch (e) { console.error(e); }
         }
 
@@ -485,28 +484,32 @@ const StudentsMobile = () => {
         }
 
         if (editingStudent) {
+            const formattedName = formatToTitleCase(newStudent.name);
             setStudents(prev => prev.map(s => s.id === editingStudent.id ? {
                 ...s,
                 nis: newStudent.nis,
-                name: newStudent.name,
+                name: formattedName,
                 class: newStudent.class,
                 gender: newStudent.gender || 'Laki-laki',
-                birthPlace: newStudent.birthPlace,
+                birthPlace: formatToTitleCase(newStudent.birthPlace),
                 birthDate: newStudent.birthDate,
                 parentPhone: newStudent.parentPhone,
                 photo: newStudent.photo || s.photo,
-                initials: newStudent.name.substring(0, 2).toUpperCase()
+                initials: formattedName.substring(0, 2).toUpperCase()
             } : s));
             setEditingStudent(null);
         } else {
             const colors = ['from-emerald-400 to-emerald-600', 'from-rose-400 to-rose-600', 'from-blue-400 to-blue-600', 'from-amber-400 to-amber-600', 'from-indigo-400 to-indigo-600', 'from-purple-400 to-purple-600', 'from-cyan-400 to-cyan-600'];
             const randomColor = colors[Math.floor(Math.random() * colors.length)];
 
+            const formattedName = formatToTitleCase(newStudent.name);
             setStudents([{
                 id: Date.now(),
                 ...newStudent,
+                name: formattedName,
+                birthPlace: formatToTitleCase(newStudent.birthPlace),
                 points: 0,
-                initials: newStudent.name.substring(0, 2).toUpperCase(),
+                initials: formattedName.substring(0, 2).toUpperCase(),
                 color: randomColor
             }, ...students]);
         }
@@ -712,17 +715,19 @@ const StudentsMobile = () => {
                                     className={`p-4 flex items-center gap-4 cursor-pointer hover:bg-slate-50 transition-colors duration-200 ${isExpanded ? 'bg-blue-50/30' : 'bg-white'}`}
                                 >
                                     {/* Avatar */}
-                                    <div className={`size-11 rounded-full bg-gradient-to-br ${student.color} flex items-center justify-center text-white shadow-sm shadow-slate-200 shrink-0 ring-2 ring-white group-hover:scale-105 transition-transform duration-300 overflow-hidden`}>
+                                    <div className={`size-11 rounded-full bg-gradient-to-br ${student.color || 'from-blue-400 to-blue-600'} flex items-center justify-center text-white shadow-sm shadow-slate-200 shrink-0 ring-2 ring-white group-hover:scale-105 transition-transform duration-300 overflow-hidden`}>
                                         {student.photo ? (
                                             <img src={student.photo} alt={student.name} className="w-full h-full rounded-full object-cover" />
                                         ) : (
-                                            <User size={20} strokeWidth={2.5} />
+                                            <span className="text-sm font-bold tracking-tight">
+                                                {student.initials || formatToTitleCase(student.name)?.substring(0, 2).toUpperCase() || '??'}
+                                            </span>
                                         )}
                                     </div>
 
                                     <div className="flex-1 min-w-0">
                                         <div className="flex justify-between items-center">
-                                            <h3 className="text-[14px] font-medium text-slate-600 leading-snug group-hover:text-blue-600 transition-colors truncate pr-2">{student.name}</h3>
+                                            <h3 className="text-[14px] font-medium text-slate-600 leading-snug group-hover:text-blue-600 transition-colors truncate pr-2">{formatToTitleCase(student.name)}</h3>
                                             {isExpanded ? <ChevronUp size={20} className="text-blue-500" /> : <ChevronDown size={20} className="text-slate-300 stroke-[3]" />}
                                         </div>
                                         <div className="flex items-center gap-2 mt-1">
@@ -777,7 +782,7 @@ const StudentsMobile = () => {
                                                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Tempat, Tanggal Lahir</span>
                                                     </div>
                                                     <p className="text-[12px] font-bold text-slate-700">
-                                                        {student.birthPlace ? `${student.birthPlace}, ` : ''}
+                                                        {student.birthPlace ? `${formatToTitleCase(student.birthPlace)}, ` : ''}
                                                         {student.birthDate ? formatDateDisplay(student.birthDate) : '-'}
                                                     </p>
                                                 </div>
@@ -821,7 +826,7 @@ const StudentsMobile = () => {
                                                     Edit
                                                 </button>
                                                 <button
-                                                    onClick={() => openDeleteModal('single', student.id, student.name)}
+                                                    onClick={() => openDeleteModal('single', student.id, formatToTitleCase(student.name))}
                                                     className="flex-1 h-8 rounded-lg bg-slate-100 text-red-500 text-[12px] font-bold flex items-center justify-center gap-1.5 hover:bg-red-50 active:scale-95 transition-all"
                                                 >
                                                     <Trash2 size={12} />

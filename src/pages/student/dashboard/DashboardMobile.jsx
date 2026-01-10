@@ -4,6 +4,7 @@ import { FaHourglassHalf, FaCheckCircle, FaBell, FaMosque, FaBookOpen, FaCloudSu
 import { MdNightsStay, MdNoFood } from "react-icons/md";
 import { BiSolidDonateHeart } from "react-icons/bi";
 import StudentHeader from '../../../components/student/header/StudentHeader';
+import { formatToTitleCase } from '../../../utils/textUtils';
 
 // --- Sub-Components ---
 
@@ -380,8 +381,8 @@ const MenuCards = ({ stats, activities }) => {
             delay: "0.2s"
         },
         {
-            pill: "VERIFIKASI",
-            title: "Verifikasi",
+            pill: "RIWAYAT",
+            title: "Riwayat Ibadah",
             count: pendingCount,
             subtitle: "Menunggu dinilai \u00A0🧐",
             icon: "verified", // Material symbol name
@@ -701,7 +702,7 @@ const ActivityList = ({ activities }) => {
                                                 {/* Content */}
                                                 <div className="flex-1 min-w-0 pt-0.5">
                                                     <h4 className="text-[13px] font-semibold text-slate-800 line-clamp-2 leading-snug mb-1">
-                                                        {activity.title}
+                                                        {formatToTitleCase(activity.title)}
                                                     </h4>
                                                     {/* Date Badge */}
                                                     <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-50 text-[10px] font-medium text-slate-500 border border-slate-100">

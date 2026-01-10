@@ -7,17 +7,26 @@ const AboutModal = ({ show, onClose }) => {
     useEffect(() => {
         if (show) {
             setIsVisible(true);
+            // Add class to body to hide bottom navigation
+            document.body.classList.add('modal-open');
         } else {
             const timer = setTimeout(() => setIsVisible(false), 300);
+            // Remove class from body
+            document.body.classList.remove('modal-open');
             return () => clearTimeout(timer);
         }
+
+        // Cleanup on unmount
+        return () => {
+            document.body.classList.remove('modal-open');
+        };
     }, [show]);
 
     if (!isVisible) return null;
 
     return (
         <div
-            className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}
+            className={`fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}
             onClick={(e) => {
                 if (e.target === e.currentTarget) onClose();
             }}

@@ -4,16 +4,17 @@ import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import Background from '@/components/ui/common/Background';
 import { useAuth } from '@/context/auth/AuthContext';
 import AdminBottomNavMobile from '@/components/admin/navigation/AdminBottomNavMobile';
-import AdminHeader from '@/components/admin/header/AdminHeader';
+import AdminHeaderMobile from '@/components/admin/header/AdminHeaderMobile';
+import AdminHeaderDesktop from '@/components/admin/header/AdminHeaderDesktop';
 import useIsMobile from '@/hooks/useIsMobile';
 import { X, LogOut, ChevronRight } from 'lucide-react';
 
 const NavItems = [
-    { icon: 'dashboard', label: 'Dashboard', to: '/admin/dashboard' },
-    { icon: 'group', label: 'Siswa', to: '/admin/students' },
-    { icon: 'school', label: 'Kelas', to: '/admin/classes' },
-    { icon: 'history', label: 'Log Aktivitas', to: '/admin/activities' },
-    { icon: 'settings', label: 'Pengaturan', to: '/admin/settings' },
+    { icon: 'dashboard', label: 'Dashboard', to: '/admin/dashboard', description: 'Analisis Dashboard & Performa Strategis' },
+    { icon: 'group', label: 'Siswa', to: '/admin/students', description: 'Manajemen Pusat Data & Portofolio Siswa' },
+    { icon: 'school', label: 'Kelas', to: '/admin/classes', description: 'Organisasi Akademik & Tata Kelola Kelas' },
+    { icon: 'history', label: 'Log Aktivitas', to: '/admin/activities', description: 'Monitoring Kontinuitas & Audit Rekapitulasi' },
+    { icon: 'settings', label: 'Pengaturan', to: '/admin/settings', description: 'Konfigurasi Protokol & Parameterisasi Sistem' },
 ];
 
 const SidebarItem = ({ icon, label, to, active, onClick }) => {
@@ -35,7 +36,7 @@ const SidebarItem = ({ icon, label, to, active, onClick }) => {
 const DashboardLayout = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { logout } = useAuth();
+    const { user, logout } = useAuth();
     const isMobile = useIsMobile();
 
     const handleLogout = () => {
@@ -107,40 +108,18 @@ const DashboardLayout = () => {
             <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative z-10">
                 {/* Desktop Header - Only on Desktop */}
                 {!isMobile && (
-                    <header className="h-20 flex items-center justify-between px-10 gap-4 shrink-0 transition-all">
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400">
-                            <span>Admin</span>
-                            <span className="material-symbols-outlined text-sm">chevron_right</span>
-                            <span className="text-slate-800">
-                                {currentNavItem?.label || 'Dashboard'}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center gap-6">
-                            <div className="flex items-center gap-3">
-                                <span className="material-symbols-outlined text-slate-400 cursor-pointer hover:text-slate-600 transition-colors">search</span>
-                                <span className="material-symbols-outlined text-slate-400 cursor-pointer hover:text-slate-600 transition-colors">notifications</span>
-                            </div>
-                            <div className="h-8 w-px bg-slate-200"></div>
-                            <div className="flex items-center gap-3">
-                                <div className="text-right">
-                                    <p className="text-sm font-bold text-slate-800 leading-none">Admin Sekolah</p>
-                                    <p className="text-[10px] font-bold text-blue-500 mt-1 uppercase tracking-widest">Online</p>
-                                </div>
-                                <div
-                                    className="size-10 rounded-2xl bg-slate-200 border-2 border-white shadow-sm overflow-hidden"
-                                    style={{ backgroundImage: `url(https://ui-avatars.com/api/?name=Admin+Sekolah&background=0f172a&color=fff)` }}
-                                ></div>
-                            </div>
-                        </div>
-                    </header>
+                    <AdminHeaderDesktop
+                        currentNavItemLabel={currentNavItem?.label}
+                        subtitle={currentNavItem?.description}
+                        user={user}
+                    />
                 )}
 
                 {/* Mobile Header Box */}
                 {isMobile && !isWorshipPoints && (
                     <div className="bg-gradient-to-b from-blue-100/95 via-blue-50/95 to-white/95 backdrop-blur-xl z-30 border-b border-slate-200 px-5 pt-4 pb-1 shrink-0">
-                        <AdminHeader
-                            title={currentNavItem?.label || 'Dashboard'}
+                        <AdminHeaderMobile
+                            subtitle={currentNavItem?.description}
                             showBell={true}
                         />
                     </div>
@@ -149,8 +128,7 @@ const DashboardLayout = () => {
                 {/* Special Case Header for sub-pages that need Back button */}
                 {isMobile && isWorshipPoints && (
                     <div className="bg-gradient-to-b from-blue-100/95 via-blue-50/95 to-white/95 backdrop-blur-xl z-30 border-b border-slate-200 px-5 pt-4 pb-1 shrink-0">
-                        <AdminHeader
-                            title="Poin Ibadah"
+                        <AdminHeaderMobile
                             subtitle="Atur bobot poin kegiatan"
                             onBack={() => navigate('/admin/settings')}
                         />

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { FaArrowLeft, FaStar, FaTrophy, FaCrown, FaMedal, FaSearch, FaTimes, FaUsers, FaSchool } from "react-icons/fa";
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
+import { formatToTitleCase } from '../../../utils/textUtils';
 
 
 
@@ -263,7 +264,13 @@ const LeaderboardMobile = () => {
                                                             <div className="relative mb-4 group">
                                                                 <div className="absolute inset-0 bg-slate-300 blur-xl opacity-20 rounded-full scale-110 group-hover:opacity-30 transition-opacity"></div>
                                                                 <div className="size-16 rounded-full border-4 border-white shadow-[0_0_0_3px_#cbd5e1] overflow-hidden bg-slate-100 relative z-10">
-                                                                    <img src={leaderboardData[1].avatar} alt={leaderboardData[1].name} className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                                                    {leaderboardData[1].avatar ? (
+                                                                        <img src={leaderboardData[1].avatar} alt={leaderboardData[1].name} className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                                                    ) : (
+                                                                        <div className="w-full h-full bg-gradient-to-br from-slate-400 to-slate-500 flex items-center justify-center text-white font-bold text-lg">
+                                                                            {leaderboardData[1].initials || leaderboardData[1].name?.substring(0, 2).toUpperCase()}
+                                                                        </div>
+                                                                    )}
                                                                 </div>
                                                                 <div className="absolute -top-2 -left-2 z-20">
                                                                     <div className="bg-white rounded-full p-1 shadow-sm">
@@ -304,7 +311,13 @@ const LeaderboardMobile = () => {
                                                                     <FaCrown className="text-5xl text-yellow-400 drop-shadow-[0_2px_3px_rgba(234,179,8,0.3)] animate-float" />
                                                                 </div>
                                                                 <div className="size-20 rounded-full border-4 border-white shadow-[0_0_0_4px_#facc15] overflow-hidden bg-yellow-50 relative z-10 ring-2 ring-yellow-100 ring-offset-2">
-                                                                    <img src={leaderboardData[0].avatar} alt={leaderboardData[0].name} className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                                                    {leaderboardData[0].avatar ? (
+                                                                        <img src={leaderboardData[0].avatar} alt={leaderboardData[0].name} className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                                                    ) : (
+                                                                        <div className="w-full h-full bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center text-white font-bold text-xl">
+                                                                            {leaderboardData[0].initials || leaderboardData[0].name?.substring(0, 2).toUpperCase()}
+                                                                        </div>
+                                                                    )}
                                                                 </div>
                                                                 <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 z-20">
                                                                     <div className="bg-gradient-to-r from-yellow-400 to-yellow-500 text-white text-[12px] font-black px-3 py-0.5 rounded-full shadow-lg border-2 border-white flex items-center gap-1">
@@ -342,7 +355,13 @@ const LeaderboardMobile = () => {
                                                             <div className="relative mb-4 group">
                                                                 <div className="absolute inset-0 bg-orange-300 blur-xl opacity-20 rounded-full scale-110 group-hover:opacity-30 transition-opacity"></div>
                                                                 <div className="size-16 rounded-full border-4 border-white shadow-[0_0_0_3px_#fdba74] overflow-hidden bg-orange-50 relative z-10">
-                                                                    <img src={leaderboardData[2].avatar} alt={leaderboardData[2].name} className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                                                    {leaderboardData[2].avatar ? (
+                                                                        <img src={leaderboardData[2].avatar} alt={leaderboardData[2].name} className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                                                    ) : (
+                                                                        <div className="w-full h-full bg-gradient-to-br from-orange-400 to-orange-500 flex items-center justify-center text-white font-bold text-lg">
+                                                                            {leaderboardData[2].initials || leaderboardData[2].name?.substring(0, 2).toUpperCase()}
+                                                                        </div>
+                                                                    )}
                                                                 </div>
                                                                 <div className="absolute -top-2 -right-2 z-20">
                                                                     <div className="bg-white rounded-full p-1 shadow-sm">
@@ -413,7 +432,13 @@ const LeaderboardMobile = () => {
                                                 <div className="relative">
                                                     <div className="size-10 rounded-full p-[2px] bg-gradient-to-tr from-blue-300 via-indigo-400 to-purple-400 shadow-sm shrink-0">
                                                         <div className="size-full rounded-full border-2 border-white bg-slate-50 overflow-hidden">
-                                                            <img src={student.avatar} alt={student.name} className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                                            {student.avatar ? (
+                                                                <img src={student.avatar} alt={student.name} className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                                            ) : (
+                                                                <div className="w-full h-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white font-bold text-xs">
+                                                                    {student.initials || student.name?.substring(0, 2).toUpperCase()}
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     </div>
                                                     {student.streak >= 7 && (
@@ -479,12 +504,19 @@ const LeaderboardMobile = () => {
 
                             {/* Avatar */}
                             <div className="size-9 rounded-full border-2 border-white overflow-hidden flex-shrink-0 mr-3 bg-blue-300">
-                                <img src={currentUser?.avatar || '/avatars/dani.png'} alt="Me" className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                {currentUser?.avatar ? (
+                                    <img src={currentUser.avatar} alt="Me" className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                ) : (
+                                    <div className="w-full h-full bg-gradient-to-br from-blue-300 to-blue-400 flex items-center justify-center text-white font-bold text-sm">
+                                        {currentUser?.initials || currentUser?.name?.substring(0, 2).toUpperCase() || 'S'}
+                                    </div>
+                                )}
+
                             </div>
 
                             {/* Middle: Info */}
                             <div className="flex-1 min-w-0 z-10">
-                                <h4 className="font-bold text-sm leading-tight truncate">Kamu ({currentUser?.name?.split(' ')[0] || 'Siswa'})</h4>
+                                <h4 className="font-bold text-sm leading-tight truncate">Kamu ({formatToTitleCase(currentUser?.name)?.split(' ')[0] || 'Siswa'})</h4>
                                 <AnimatePresence mode='wait'>
                                     <motion.p
                                         key={currentUser?.points}

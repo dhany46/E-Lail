@@ -7,7 +7,7 @@ import { useAuth } from '../../context/auth/AuthContext';
 
 const LoginDesktop = () => {
     const navigate = useNavigate();
-    const { login } = useAuth();
+    const { signInWithEmail, signInWithNIS } = useAuth();
     const [role, setRole] = useState('Admin'); // 'Admin', 'Guru', or 'Siswa'
     const [formData, setFormData] = useState({
         email: '',
@@ -62,61 +62,26 @@ const LoginDesktop = () => {
         .animate-slide-up { animation: slide-up 0.5s ease-out forwards; }
     `;
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (role === 'Siswa') {
-            const savedStudents = localStorage.getItem('students_data');
-            let students = [];
-            if (savedStudents) {
-                try {
-                    students = JSON.parse(savedStudents);
-                } catch (e) {
-                    console.error('Error parsing students data', e);
-                }
-            }
-            if (students.length === 0) students = [];
-
-            const inputNIS = String(formData.nis).trim();
-            const foundStudent = students.find(s => String(s.nis).trim() === inputNIS);
-
-            if (foundStudent) {
-                const userData = { role: 'Siswa', ...foundStudent };
-                login(userData);
-                navigate('/student/dashboard');
-            } else if (inputNIS === '12345') {
-                // Hardcoded Student Login for testing
-                const hardcodedStudent = {
-                    id: "demo-siswa-001",
-                    name: "Siswa Demo",
-                    nis: "12345",
-                    class: "4B",
-                    points: 150,
-                    streak: 5,
-                    avatar: "https://ui-avatars.com/api/?name=Siswa+Demo&background=10b981&color=fff"
-                };
-                const userData = { role: 'Siswa', ...hardcodedStudent };
-                login(userData);
+        try {
+            if (role === 'Siswa') {
+                const inputNIS = String(formData.nis).trim();
+                await signInWithNIS(inputNIS);
                 navigate('/student/dashboard');
             } else {
-                alert(`NIS "${inputNIS}" tidak ditemukan! Silakan hubungi admin sekolah.`);
-            }
+                const email = String(formData.email).trim();
+                await signInWithEmail(email);
 
-        } else {
-            if (role === 'Admin') {
-                if (String(formData.email).trim() !== 'admin@admin.com') {
-                    alert('Akses Admin Ditolak: Email tidak dikenali.');
-                    return;
+                if (role === 'Admin') {
+                    navigate('/admin/dashboard');
+                } else if (role === 'Guru') {
+                    navigate('/teacher/dashboard');
                 }
             }
-            const userData = { role, ...formData };
-            login(userData);
-
-            if (role === 'Admin') {
-                navigate('/admin/dashboard');
-            } else if (role === 'Guru') {
-                navigate('/teacher/dashboard');
-            }
+        } catch (error) {
+            alert(error.message);
         }
     };
 

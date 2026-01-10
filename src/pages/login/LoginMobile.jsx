@@ -6,7 +6,7 @@ import { User, School, GraduationCap, ChevronDown, CheckSquare, Info, Mail, Rock
 
 const LoginMobile = () => {
     const navigate = useNavigate();
-    const { login } = useAuth();
+    const { signInWithEmail, signInWithNIS } = useAuth();
     const [role, setRole] = useState('Siswa');
     const [formData, setFormData] = useState({
         email: '',
@@ -25,7 +25,7 @@ const LoginMobile = () => {
         }
     }, [errorMessage]);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
         // Custom validation
@@ -47,57 +47,22 @@ const LoginMobile = () => {
 
         setIsLoading(true);
 
-        setTimeout(() => {
+        try {
             if (role === 'Siswa') {
-                const savedStudents = localStorage.getItem('students_data');
-                let students = [];
-                if (savedStudents) {
-                    try {
-                        students = JSON.parse(savedStudents);
-                    } catch (e) {
-                        console.error('Error parsing students data', e);
-                    }
-                }
-
                 const inputNIS = String(formData.nis).trim();
-                const foundStudent = students.find(s => String(s.nis).trim() === inputNIS);
-
-                if (foundStudent) {
-                    const userData = { role: 'Siswa', ...foundStudent };
-                    login(userData);
-                    navigate('/student/dashboard');
-                } else if (inputNIS === '12345') {
-                    // Hardcoded Student Login for testing
-                    const hardcodedStudent = {
-                        id: "demo-siswa-001",
-                        name: "Siswa Demo",
-                        nis: "12345",
-                        class: "4B",
-                        points: 150,
-                        streak: 5,
-                        avatar: "https://ui-avatars.com/api/?name=Siswa+Demo&background=10b981&color=fff"
-                    };
-                    const userData = { role: 'Siswa', ...hardcodedStudent };
-                    login(userData);
-                    navigate('/student/dashboard');
-                } else {
-                    setErrorMessage(`NIS "${inputNIS}" tidak ditemukan!`);
-                    setIsLoading(false);
-                }
-
+                await signInWithNIS(inputNIS);
+                navigate('/student/dashboard');
             } else {
-                if (role === 'Admin' && String(formData.email).trim() !== 'admin@admin.com') {
-                    setErrorMessage('Akses Admin Ditolak: Email tidak dikenali.');
-                    setIsLoading(false);
-                    return;
-                }
-                const userData = { role, ...formData };
-                login(userData);
+                const email = String(formData.email).trim();
+                await signInWithEmail(email);
 
                 if (role === 'Admin') navigate('/admin/dashboard');
                 else if (role === 'Guru') navigate('/teacher/dashboard');
             }
-        }, 800);
+        } catch (error) {
+            setErrorMessage(error.message);
+            setIsLoading(false);
+        }
     };
 
     const handleChange = (e) => {
@@ -175,10 +140,10 @@ const LoginMobile = () => {
             </div>
 
             {/* Main Card - Native Feel & Responsive */}
-            <div className="w-full max-w-[420px] bg-gradient-to-b from-white to-emerald-50/50 rounded-[2rem] shadow-[0_20px_60px_rgba(16,185,129,0.12)] overflow-hidden flex flex-col relative z-10 border border-white/80 backdrop-blur-sm mx-auto">
+            <div className="w-[90%] max-w-[400px] bg-white/90 backdrop-blur-2xl rounded-3xl shadow-[0_30px_60px_-12px_rgba(16,185,129,0.2)] overflow-hidden flex flex-col relative z-10 border border-white/60 mx-auto">
 
                 {/* Header Section - Compact */}
-                <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 pt-8 pb-5 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[2rem]">
+                <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 pt-6 pb-6 px-6 text-center relative shrink-0 overflow-hidden rounded-t-3xl">
 
                     {/* Decorative Background Pattern */}
                     <div className="absolute inset-0 opacity-[0.07]"
@@ -195,8 +160,7 @@ const LoginMobile = () => {
                             }
                         `}</style>
 
-                        {/* Logo Container */}
-                        <div className="relative mb-2.5">
+                        <div className="relative mb-6">
                             {/* Rotating Gradient Ring */}
                             <div
                                 className="absolute -inset-2 rounded-full blur-[2px]"
@@ -214,42 +178,51 @@ const LoginMobile = () => {
                                 <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" />
                             </div>
                         </div>
-                        <h3 className="text-white text-xl font-bold tracking-wider mb-1" style={{ fontFamily: '"Poppins", sans-serif' }}>JINGA LAIL</h3>
-                        <p className="text-emerald-50/90 text-[9px] font-semibold tracking-wide uppercase mb-3">Laporan Akhlak Ibadah Literasi</p>
 
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/10 backdrop-blur-md rounded-full border border-white/20 shadow-inner">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            <span className="text-white text-[9px] font-semibold tracking-wide">Versi 1.0.0</span>
+                        <div className="flex items-center justify-center gap-2 mb-2">
+                            <h3 className="text-white text-3xl font-black tracking-tighter leading-none drop-shadow-md" style={{ fontFamily: '"Inter", sans-serif' }}>
+                                JINGA
+                            </h3>
+                            <h3 className="text-transparent bg-clip-text bg-gradient-to-br from-amber-200 via-yellow-300 to-amber-500 text-3xl font-black tracking-tighter leading-none drop-shadow-md" style={{ fontFamily: '"Inter", sans-serif' }}>
+                                LAIL
+                            </h3>
+                        </div>
+
+                        <div className="relative mt-2">
+                            <p className="text-[0.65rem] font-bold tracking-[0.3em] uppercase text-emerald-50/90 pb-2 border-b border-emerald-400/30">
+                                SD PLUS 3 AL-MUHAJIRIN
+                            </p>
+                            {/* Modern accent dot */}
+                            <div className="absolute -bottom-[2.5px] left-1/2 -translate-x-1/2 size-[5px] rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]"></div>
                         </div>
                     </div>
                 </div>
 
                 {/* Form Section */}
-                <div className="p-6 sm:p-8 flex flex-col">
+                <div className="p-6 flex flex-col">
 
-                    {/* Welcome Text */}
-                    <div className="text-center mb-6 sm:mb-8">
-                        <h2 className="text-[#1E293B] font-black text-[clamp(1.1rem,6vw,1.5rem)] tracking-tight mb-2 flex items-center justify-center gap-2 flex-wrap" style={{ fontFamily: '"Poppins", sans-serif' }}>
-                            Assalamu'alaikum! <span className="text-[1.2em] animate-bounce shrink-0" style={{ animationDuration: '2s' }}>👋</span>
+                    {/* Fun & Islamic Welcome */}
+                    <div className="text-center mb-6">
+                        <h2 className="text-slate-900 font-extrabold text-2xl tracking-tight mb-2 flex items-center justify-center gap-2 flex-wrap">
+                            Assalamu'alaikum! <span className="animate-wave text-2xl inline-flex items-center justify-center">👋</span>
                         </h2>
-                        <p className="text-[#64748B] text-[clamp(0.8rem,4vw,0.95rem)] font-medium leading-relaxed" style={{ fontFamily: '"Fredoka", sans-serif' }}>
-                            Siap mengejar prestasi dan pahala hari ini? <span className="inline-block hover:scale-125 transition-transform cursor-default shrink-0">🚀</span>
+                        <p className="text-slate-600 text-sm font-semibold leading-normal flex items-center justify-center gap-1.5 antialiased">
+                            Yuk, raih prestasi & pahala! <span className="inline-flex items-center justify-center text-base hover:scale-110 transition-transform">🚀</span>
                         </p>
                     </div>
 
                     <form onSubmit={handleSubmit} noValidate className="space-y-6">
 
                         {/* Role Selector */}
-                        {/* Role Selector */}
                         <div>
-                            <label className="block text-[#64748B] text-[12px] font-bold tracking-wider uppercase mb-2.5 ml-1" style={{ fontFamily: '"Fredoka", sans-serif' }}>
-                                LOGIN SEBAGAI
+                            <label className="block text-slate-700 text-sm font-semibold mb-2 ml-1">
+                                Login Sebagai
                             </label>
                             <div className="relative">
                                 <button
                                     type="button"
                                     onClick={() => setShowRoleMenu(!showRoleMenu)}
-                                    className={`w-full h-12 bg-white border-2 rounded-xl px-3 flex items-center transition-all duration-300 ease-out ${showRoleMenu ? 'border-[#10B981] shadow-md' : 'border-slate-100 hover:border-slate-200'}`}
+                                    className={`w-full h-12 bg-slate-50 border rounded-xl px-3 flex items-center transition-all duration-300 ease-out hover:bg-white focus:bg-white ${showRoleMenu ? 'border-[#10B981] shadow-md bg-white' : 'border-slate-200 hover:border-slate-300'}`}
                                 >
                                     <div className={`w-8 h-8 ${roleConfig[role].bg} rounded-lg flex items-center justify-center mr-3 transition-all duration-200`}>
                                         {roleConfig[role].icon}
@@ -297,8 +270,8 @@ const LoginMobile = () => {
 
                         {/* Input Field (Dynamic) */}
                         <div>
-                            <label className="block text-[#64748B] text-[12px] font-bold tracking-wider uppercase mb-2.5 ml-1" style={{ fontFamily: '"Fredoka", sans-serif' }}>
-                                {role === 'Siswa' ? 'NIS SISWA' : `EMAIL ${role.toUpperCase()}`}
+                            <label className="block text-slate-700 text-sm font-semibold mb-2 ml-1">
+                                {role === 'Siswa' ? 'NIS Siswa' : `Email ${role}`}
                             </label>
                             <div className="relative group">
                                 <div className={`absolute left-4 top-1/2 -translate-y-1/2 ${roleConfig[role].iconColor} transition-all group-focus-within:scale-110 duration-300 pointer-events-none`}>
@@ -309,8 +282,8 @@ const LoginMobile = () => {
                                     name={role === 'Siswa' ? 'nis' : 'email'}
                                     value={role === 'Siswa' ? formData.nis : formData.email}
                                     onChange={handleChange}
-                                    placeholder={role === 'Siswa' ? 'Masukkan Nomor Induk' : 'nama@sekolah.sch.id'}
-                                    className={`w-full h-12 bg-white border-2 border-slate-100 rounded-xl pl-12 pr-4 font-medium text-slate-700 placeholder:text-slate-300 placeholder:font-normal focus:outline-none ${roleConfig[role].focusBorder} focus:ring-4 ${roleConfig[role].focusRing} transition-all duration-300 select-text`}
+                                    placeholder={role === 'Siswa' ? 'Masukkan NIS Siswa' : role === 'Guru' ? 'Masukkan Email Guru' : 'Masukkan Email Admin'}
+                                    className={`w-full h-12 bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 font-medium text-slate-700 placeholder:text-slate-400 placeholder:font-normal focus:outline-none ${roleConfig[role].focusBorder} focus:ring-4 ${roleConfig[role].focusRing} transition-all duration-300 select-text hover:bg-white focus:bg-white`}
                                     style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', fontSize: '16px' }}
                                     required
                                 />
@@ -343,7 +316,7 @@ const LoginMobile = () => {
             </div>
 
             <AboutModal show={showAboutModal} onClose={() => setShowAboutModal(false)} />
-        </div>
+        </div >
     );
 };
 

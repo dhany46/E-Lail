@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { auth } from '../../services/auth';
 import PwaLoading from '../../components/ui/common/PwaLoading';
 
 const AuthContext = createContext(null);
@@ -30,17 +30,13 @@ export const AuthProvider = ({ children }) => {
         return isPwa && isMobile;
     };
 
-    // Initialize auth state from localStorage on mount
+    // Initialize auth state from session on mount
     useEffect(() => {
         const checkAuth = () => {
-            const storedUser = localStorage.getItem('user');
-            if (storedUser) {
-                try {
-                    setUser(JSON.parse(storedUser));
-                } catch (error) {
-                    console.error("Failed to parse user from localStorage", error);
-                    localStorage.removeItem('user');
-                }
+            // Use new auth service to get session
+            const { data, error } = auth.getSession();
+            if (!error && data.session?.user) {
+                setUser(data.session.user);
             }
         };
 
@@ -48,64 +44,117 @@ export const AuthProvider = ({ children }) => {
         const splashAlreadyShown = sessionStorage.getItem('splashShown');
 
         if (isPwaOnMobile() && !splashAlreadyShown) {
-            // Mark splash as shown for this session
             sessionStorage.setItem('splashShown', 'true');
-
-            // Minimum splash screen time for "native" feel
             const splashTimer = setTimeout(() => {
                 checkAuth();
-                // Start fade-out animation
                 setIsExiting(true);
-
-                // After fade-out completes, switch to children
                 setTimeout(() => {
                     setLoading(false);
-                }, 500); // Match animation duration
+                }, 500);
             }, 2000);
 
             return () => clearTimeout(splashTimer);
         } else {
-            // Regular browser or splash already shown: skip splash, directly check auth
             checkAuth();
             setLoading(false);
         }
     }, []);
 
+    // Subscribe to auth state changes
+    useEffect(() => {
+        const { data } = auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') {
+                setUser(session?.user || null);
+            } else if (event === 'SIGNED_OUT') {
+                setUser(null);
+            }
+        });
+
+        return () => {
+            data.subscription.unsubscribe();
+        };
+    }, []);
+
+    /**
+     * Login with email (Admin/Guru)
+     */
+    const signInWithEmail = async (email) => {
+        const { data, error } = await auth.signInWithEmail({ email });
+        if (error) {
+            throw error;
+        }
+        setUser(data.user);
+        return data;
+    };
+
+    /**
+     * Login with NIS (Siswa)
+     */
+    const signInWithNIS = async (nis) => {
+        const { data, error } = await auth.signInWithNIS({ nis });
+        if (error) {
+            throw error;
+        }
+        setUser(data.user);
+        return data;
+    };
+
+    /**
+     * Legacy login function for backward compatibility
+     */
     const login = (userData) => {
         setUser(userData);
+        // Save to session for compatibility
+        const session = {
+            user: userData,
+            access_token: `legacy_${Date.now()}`,
+            expires_at: Date.now() + (24 * 60 * 60 * 1000)
+        };
+        localStorage.setItem('auth_session', JSON.stringify(session));
+        // Also keep legacy key
         localStorage.setItem('user', JSON.stringify(userData));
     };
 
-    const logout = () => {
+    /**
+     * Logout
+     */
+    const logout = async () => {
+        await auth.signOut();
         setUser(null);
-        localStorage.removeItem('user');
     };
 
-    const updateUserPhoto = (photoBase64) => {
+    /**
+     * Update user photo
+     */
+    const updateUserPhoto = async (photoBase64) => {
         if (!user) return;
 
-        const updatedUser = { ...user, photo: photoBase64 };
-        setUser(updatedUser);
-        localStorage.setItem('user', JSON.stringify(updatedUser));
+        const { data, error } = await auth.updateUser({ data: { photo: photoBase64 } });
 
-        // Also update in students_data if exists
-        const studentsData = localStorage.getItem('students_data');
-        if (studentsData) {
-            try {
-                const students = JSON.parse(studentsData);
-                const updatedStudents = students.map(s =>
-                    s.nis === user.nis ? { ...s, photo: photoBase64 } : s
-                );
-                localStorage.setItem('students_data', JSON.stringify(updatedStudents));
-            } catch (e) {
-                console.error('Failed to update student photo in students_data', e);
+        if (!error && data.user) {
+            setUser(data.user);
+
+            // Also update in students_data if exists
+            const studentsData = localStorage.getItem('students_data');
+            if (studentsData) {
+                try {
+                    const students = JSON.parse(studentsData);
+                    const updatedStudents = students.map(s =>
+                        s.nis === user.nis ? { ...s, photo: photoBase64 } : s
+                    );
+                    localStorage.setItem('students_data', JSON.stringify(updatedStudents));
+                } catch (e) {
+                    console.error('Failed to update student photo in students_data', e);
+                }
             }
         }
     };
 
     const value = {
         user,
-        login,
+        login,           // Legacy support
+        signInWithEmail, // New Supabase-like API
+        signInWithNIS,   // New Supabase-like API
         logout,
         loading,
         updateUserPhoto

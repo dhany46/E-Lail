@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { formatToTitleCase } from '../../../utils/textUtils';
 
 import { FaBell } from "react-icons/fa";
 
@@ -6,7 +7,7 @@ import { FaBell } from "react-icons/fa";
 
 const getGreetingMessage = (variant, user) => {
     const hour = new Date().getHours();
-    const firstName = user?.name || 'Siswa';
+    const firstName = formatToTitleCase(user?.name || 'Siswa');
 
     // Base greetings
     let greeting = null;
