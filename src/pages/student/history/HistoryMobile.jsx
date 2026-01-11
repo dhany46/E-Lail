@@ -991,7 +991,7 @@ const HistoryMobile = () => {
                     </div>
                 </div>
 
-                {/* Achievement Popup - Outside PullToRefresh for correct fixed positioning */}
+                {/* Achievement Popup */}
                 {
                     showPopup && (
                         <AchievementPopup
@@ -1003,7 +1003,7 @@ const HistoryMobile = () => {
                     )
                 }
 
-                {/* Calendar Picker Modal - Outside PullToRefresh for correct fixed positioning */}
+                {/* Calendar Picker Modal */}
                 <CalendarPicker
                     isOpen={isCalendarOpen}
                     onClose={() => setIsCalendarOpen(false)}

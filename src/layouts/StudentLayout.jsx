@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 // Logo is accessed directly from public folder as /Logo.png
 import Background from '../components/ui/common/Background';
 import StudentBottomNavMobile from '../components/student/navigation/StudentBottomNavMobile';
-import PullToRefresh from '../components/ui/common/PullToRefresh';
 import { StudentProvider, useStudentContext } from '../context/student/StudentContext';
 import { useAuth } from '../context/auth/AuthContext';
 import StudentHeader from '../components/student/header/StudentHeader';
@@ -198,9 +197,7 @@ const StudentLayoutContent = () => {
                                 transition={{ duration: 0.15 }}
                                 className="h-full"
                             >
-                                <PullToRefresh onRefresh={() => window.location.reload()}>
-                                    <Outlet />
-                                </PullToRefresh>
+                                <Outlet />
                             </motion.div>
                         </AnimatePresence>
                     </div>
