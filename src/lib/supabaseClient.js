@@ -1,18 +1,19 @@
 
+
 import { createClient } from '@supabase/supabase-js';
 
 // Configuration from user/env
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-console.log('Supabase Config:', {
-    url: supabaseUrl,
-    keyExists: !!supabaseAnonKey,
-    env: import.meta.env
-});
-
-if (!supabaseUrl) {
-    console.error('Supabase URL is missing!');
+if (!supabaseUrl || !supabaseAnonKey) {
+    console.error('CRITICAL: Supabase configuration is missing in environment variables!', {
+        hasUrl: !!supabaseUrl,
+        hasKey: !!supabaseAnonKey
+    });
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(
+    supabaseUrl || '',
+    supabaseAnonKey || ''
+);
