@@ -63,6 +63,7 @@ const ClassesMobile = () => {
     const saveClasses = (newClasses) => {
         setClasses(newClasses);
         localStorage.setItem('classes_data', JSON.stringify(newClasses));
+        window.dispatchEvent(new Event('storage'));
     };
 
     const filteredClasses = classes.filter(c =>
@@ -161,9 +162,25 @@ const ClassesMobile = () => {
                     s.class === className ? { ...s, class: '' } : s
                 );
                 localStorage.setItem('students_data', JSON.stringify(updatedStudents));
+                window.dispatchEvent(new Event('storage'));
             }
         } catch (e) {
             console.error('Failed to reset student class assignments:', e);
+        }
+
+        // Reset teacher class assignments
+        try {
+            const savedTeachers = localStorage.getItem('teachers_data');
+            if (savedTeachers) {
+                const teachers = JSON.parse(savedTeachers);
+                const updatedTeachers = teachers.map(t =>
+                    t.class === className ? { ...t, class: '' } : t
+                );
+                localStorage.setItem('teachers_data', JSON.stringify(updatedTeachers));
+                window.dispatchEvent(new Event('storage'));
+            }
+        } catch (e) {
+            console.error('Failed to reset teacher class assignments:', e);
         }
 
         const newClasses = classes.filter(c => c.id !== deleteModal.classId);

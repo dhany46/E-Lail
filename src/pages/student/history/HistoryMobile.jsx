@@ -793,8 +793,8 @@ const HistoryMobile = () => {
     const { user } = useAuth();
     const toast = useToast();
 
-    // Load activities from localStorage
-    const [activities, setActivities] = useState(() => loadAllActivities());
+    // Load activities for current student only
+    const [activities, setActivities] = useState(() => loadAllActivities(user?.nis));
 
     const [filter, setFilter] = useState("Semua");
     const [stats, setStats] = useState({ totalPoints: 0, todayPoints: 0 });
@@ -837,7 +837,7 @@ const HistoryMobile = () => {
         const success = updateActivity(activityId, formData);
         if (success) {
             // Reload activities to reflect changes
-            setActivities(loadAllActivities());
+            setActivities(loadAllActivities(user?.nis));
             toast.success("Laporan berhasil diperbarui! ✨");
         }
         return success;
@@ -846,7 +846,7 @@ const HistoryMobile = () => {
     // Load activities from localStorage with auto-refresh
     useEffect(() => {
         const loadActivities = () => {
-            const loadedActivities = loadAllActivities();
+            const loadedActivities = loadAllActivities(user?.nis);
             setActivities(loadedActivities);
         };
 

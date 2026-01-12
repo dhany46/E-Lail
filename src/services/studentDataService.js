@@ -47,6 +47,7 @@ const generateStudentsForClass = (classInfo, startId) => {
         const name = generateRandomName();
         students.push({
             id: startId + i,
+            nis: String(startId + i),
             name: name,
             class: classInfo.name,
             classId: classInfo.id,
@@ -152,7 +153,7 @@ export const getStudentsByClassName = (className) => {
     if (!data) return [];
 
     const students = JSON.parse(data);
-    return students.filter(s => s.class === className);
+    return students.filter(s => String(s.class).trim().toLowerCase() === String(className).trim().toLowerCase());
 };
 
 // Check if data is seeded
@@ -176,10 +177,23 @@ export const enableAutoSeeding = () => {
     console.log('🔄 Auto-seeding re-enabled');
 };
 
-// Auto-seed if not already done
+// Auto-seed if not already done AND no existing data
 export const ensureDataSeeded = () => {
-    if (!isDataSeeded() && localStorage.getItem('lail_manual_clear') !== 'true') {
+    // If user has explicitly cleared data, do not auto-re-seed
+    if (localStorage.getItem('lail_manual_clear') === 'true') {
+        return { classes: getClasses(), students: getStudents() };
+    }
+
+    // If data already exists (manually added by admin), don't overwrite
+    if (hasSeedArray('students_data') || hasSeedArray('classes_data')) {
+        return { classes: getClasses(), students: getStudents() };
+    }
+
+    // Only seed if no data exists at all
+    if (!isDataSeeded()) {
         return seedClassAndStudentData();
     }
+
     return { classes: getClasses(), students: getStudents() };
 };
+

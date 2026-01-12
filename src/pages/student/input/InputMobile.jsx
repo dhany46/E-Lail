@@ -8,6 +8,7 @@ import { MdVerified, MdOutlineWbTwilight, MdLightMode, MdSunny, MdNightsStay, Md
 import { useStudentContext } from '../../../context/student/StudentContext';
 import { useToast } from '../../../context/ui/ToastContext';
 import { getPrayers, getSunnahWorships, getAdditionalWorships, getCustomCategories, getAllWorshipCategories } from '../../../utils/worshipConfig';
+import { getActivityInfo } from '../../../services/activityService';
 import { INPUT_TYPES } from '../../../utils/constants';
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
@@ -100,7 +101,7 @@ const CustomTimePicker = ({ value, onChange }) => {
 };
 
 // Kartu Ibadah Mobile yang Disederhanakan
-const PrayerCardMobile = ({ id, label, Icon, isChecked, onClick, onRemove, data, isSubmitted }) => {
+const PrayerCardMobile = ({ id, label, points, Icon, isChecked, onClick, onRemove, data, isSubmitted }) => {
     if (isSubmitted) {
         return (
             <div className="relative rounded-2xl border border-slate-100 bg-slate-50 p-3 flex flex-col items-center gap-2 select-none opacity-50">
@@ -159,7 +160,7 @@ const PrayerCardMobile = ({ id, label, Icon, isChecked, onClick, onRemove, data,
                     <div className="mt-1.5">
                         <span className="flex items-center justify-center gap-0.5 bg-blue-50 text-blue-600 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-blue-100 inline-flex">
                             <span>⭐</span>
-                            <span>+{data?.points || 20}</span>
+                            <span>+{points || 20}</span>
                         </span>
                     </div>
                 )}
@@ -167,6 +168,7 @@ const PrayerCardMobile = ({ id, label, Icon, isChecked, onClick, onRemove, data,
         </div>
     );
 };
+
 
 const ConfirmationModal = ({ isOpen, onClose, onConfirm }) => {
     if (!isOpen) return null;
@@ -522,7 +524,9 @@ const InputMobile = () => {
 
     // Hook Memuat Data - now depends on selectedDate
     useEffect(() => {
-        const savedData = localStorage.getItem(`daily_report_${selectedDate}`);
+        // Use student-specific key: daily_report_DATE_NIS
+        const studentKey = user?.nis ? `daily_report_${selectedDate}_${user.nis}` : `daily_report_${selectedDate}`;
+        const savedData = localStorage.getItem(studentKey);
 
         // Reset state when changing dates
         setSelectedPrayers([]);
@@ -564,11 +568,8 @@ const InputMobile = () => {
                 additional: []
             });
         }
-    }, [selectedDate]);
+    }, [selectedDate, user]);
 
-
-
-    // Get worship data from worshipConfig (reads from localStorage + defaults)
     const prayers = getPrayers();
     const sunnahWorships = getSunnahWorships();
     const additionalWorships = getAdditionalWorships();
@@ -670,12 +671,19 @@ const InputMobile = () => {
         setTimeout(() => {
             const now = new Date();
             const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-            const newPrayers = selectedPrayers.map(id => ({
-                id,
-                time: prayerData[id]?.time || prayers.find(p => p.id === id).defaultTime,
-                isCongregation: prayerData[id]?.isCongregation !== false,
-                submittedAt: currentTime
-            }));
+            const newPrayers = selectedPrayers.map(id => {
+                const isCongregation = prayerData[id]?.isCongregation !== false;
+                // Get current points from settings and store as snapshot
+                const info = getActivityInfo(id);
+                return {
+                    id,
+                    time: prayerData[id]?.time || prayers.find(p => p.id === id).defaultTime,
+                    isCongregation,
+                    submittedAt: currentTime,
+                    // Snapshot points at submission time
+                    points: isCongregation ? (info.pointsCongregation || info.points) : info.points
+                };
+            });
             // Al-Qur'an: surah + ayatStart + ayatEnd harus lengkap
             // Hijrati: page atau jilid harus ada
             // Al-Qur'an: Cukup cek surah (validasi lengkap ada di atas)
@@ -692,14 +700,18 @@ const InputMobile = () => {
                     // Hijrati fields (disimpan jika ada)
                     page: hasHijrati ? form.page : null,
                     jilid: hasHijrati ? form.jilid : null,
-                    submittedAt: currentTime
+                    submittedAt: currentTime,
+                    // Snapshot points at submission time
+                    points: hasAlQuran ? getActivityInfo('alquran').points : getActivityInfo('hijrati').points
                 } : null;
 
             const newLiteracy = (form.literacyTitle && form.literacyPage)
                 ? {
                     title: form.literacyTitle,
                     page: form.literacyPage,
-                    submittedAt: currentTime
+                    submittedAt: currentTime,
+                    // Snapshot points at submission time
+                    points: getActivityInfo('literasi').points
                 } : null;
 
             // Gunakan tanggal lokal (bukan UTC dari toISOString) untuk mencocokkan HistoryMobile
@@ -727,14 +739,19 @@ const InputMobile = () => {
             const newAdditional = Array.from(idsToSave).map(id => ({
                 id,
                 submittedAt: currentTime,
-                note: additionalNotes[id] || ''
+                note: additionalNotes[id] || '',
+                // Snapshot points at submission time
+                points: getActivityInfo(id).points
             }));
 
             // Use selectedDate for storage (supports past date input)
             const targetDate = selectedDate;
 
+            // Use student-specific key: daily_report_DATE_NIS
+            const studentKey = user?.nis ? `daily_report_${targetDate}_${user.nis}` : `daily_report_${targetDate}`;
+
             // Read latest data from LocalStorage to ensure no race conditions/stale state
-            const currentSavedData = localStorage.getItem(`daily_report_${targetDate}`);
+            const currentSavedData = localStorage.getItem(studentKey);
             const parsedCurrentData = currentSavedData ? JSON.parse(currentSavedData) : alreadySubmitted;
 
             const existingTadarusArray = Array.isArray(parsedCurrentData.tadarus)
@@ -760,7 +777,8 @@ const InputMobile = () => {
                 ...(isLateSubmission && { isLate: true, lateSubmittedOn: getTodayString() })
             };
 
-            localStorage.setItem(`daily_report_${targetDate}`, JSON.stringify(newData));
+            // studentKey defined above
+            localStorage.setItem(studentKey, JSON.stringify(newData));
 
             // Reset form and states after successful submission
             setForm({

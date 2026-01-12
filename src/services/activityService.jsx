@@ -112,7 +112,7 @@ export const getActivityDisplayConfig = (category, title) => {
 };
 
 // Helper function to get activity info from worshipConfig
-const getActivityInfo = (activityId) => {
+export const getActivityInfo = (activityId) => {
     // Ensure fresh config is loaded every time, INCLUDING archived items
     const allWorshipCategories = getAllWorshipCategories(true);
 
@@ -164,16 +164,42 @@ const getActivityInfo = (activityId) => {
 
 // Storage helper - abstracts localStorage access for future migration
 // Uses sync pattern for backward compatibility
-const getAllDailyReportsSync = () => {
+// @param {string} studentNis - Optional student NIS to filter reports
+const getAllDailyReportsSync = (studentNis = null) => {
     const reports = [];
     const prefix = 'daily_report_';
     for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         if (key && key.startsWith(prefix)) {
+            // New key format: daily_report_YYYY-MM-DD_NIS
+            // Old key format: daily_report_YYYY-MM-DD
+            const keyWithoutPrefix = key.replace(prefix, '');
+
+            // Split by underscore - but date uses dashes, so:
+            // '2026-01-13' → parts = ['2026-01-13']
+            // '2026-01-13_12345' → parts = ['2026-01-13', '12345']
+            const parts = keyWithoutPrefix.split('_');
+
+            // First part is always the date (YYYY-MM-DD)
+            const dateStr = parts[0];
+            // NIS is the second part if it exists
+            const keyNis = parts.length > 1 ? parts.slice(1).join('_') : null;
+
+            // Filter by student NIS if provided
+            // If studentNis is specified, ONLY include reports that:
+            // 1. Have a matching NIS in the key
+            // Reports without NIS (old format) are NOT included when filtering by student
+            if (studentNis) {
+                if (!keyNis || keyNis !== studentNis) {
+                    continue; // Skip reports without NIS or not belonging to this student
+                }
+            }
+
             try {
                 const data = JSON.parse(localStorage.getItem(key));
                 reports.push({
-                    date: key.replace(prefix, ''),
+                    date: dateStr,
+                    studentNis: keyNis,
                     data
                 });
             } catch (e) {
@@ -184,14 +210,22 @@ const getAllDailyReportsSync = () => {
     return reports;
 };
 
-export const loadAllActivities = () => {
+/**
+ * Load all activities from daily reports
+ * @param {string} studentNis - Optional student NIS to filter reports (for multi-user)
+ */
+export const loadAllActivities = (studentNis = null) => {
     const allActivities = [];
 
-    // Use abstracted storage access
-    const reports = getAllDailyReportsSync();
+    // Use abstracted storage access with optional student filter
+    const reports = getAllDailyReportsSync(studentNis);
 
-    for (const { date: dateStr, data } of reports) {
+    for (const { date: dateStr, studentNis: reportNis, data } of reports) {
         if (!data) continue;
+
+        // Create ID prefix that includes student NIS for unique identification
+        // Format: YYYY-MM-DD_NIS or YYYY-MM-DD (for old format without NIS)
+        const idPrefix = reportNis ? `${dateStr}_${reportNis}` : dateStr;
 
         const dateObj = new Date(`${dateStr}T00:00:00`); // Force Local Time
         const todayNow = new Date();
@@ -222,7 +256,7 @@ export const loadAllActivities = () => {
                 const info = getActivityInfo(prayerId);
 
                 allActivities.push({
-                    id: `${dateStr}-prayer-${idx}`,
+                    id: `${idPrefix}-prayer-${idx}`,
                     date: formattedDate,
                     relativeDate: relativeDate,
                     rawDate: dateStr,
@@ -233,10 +267,12 @@ export const loadAllActivities = () => {
                     subtitle: `${isCongregation ? 'Dilakukan berjamaah' : 'Munfarid (Sendiri)'} • ${descTime} WIB`,
                     category: "Salat Wajib",
                     status: (isObject && prayer.status) || "Menunggu",
-                    points: info.points,
+                    // Use stored points if available, fallback to current settings
+                    points: (isObject && prayer.points !== undefined) ? prayer.points : info.points,
                     icon: info.icon,
                     color: info.color,
-                    bg: info.bg
+                    bg: info.bg,
+                    studentNis: reportNis // Inject Student NIS
                 });
             });
         }
@@ -253,7 +289,7 @@ export const loadAllActivities = () => {
             if (isQuran) {
                 const info = getActivityInfo('alquran');
                 allActivities.push({
-                    id: `${dateStr}-tadarus-quran-${idx}`,
+                    id: `${idPrefix}-tadarus-quran-${idx}`,
                     date: formattedDate,
                     relativeDate: relativeDate,
                     rawDate: dateStr,
@@ -264,12 +300,14 @@ export const loadAllActivities = () => {
                     subtitle: `Surat ${item.surah || '-'} • Ayat ${item.ayatStart || '-'} - ${item.ayatEnd || '-'}`,
                     category: "Tadarus Al-Qur'an",
                     status: item.status || "Menunggu",
-                    points: 50,
+                    // Use stored points if available, fallback to current settings
+                    points: item.points !== undefined ? item.points : info.points,
                     icon: info.icon,
                     color: info.color,
                     bg: info.bg,
                     categoryColor: info.categoryColor,
-                    categoryBg: info.categoryBg
+                    categoryBg: info.categoryBg,
+                    studentNis: reportNis // Inject Student NIS
                 });
             }
 
@@ -277,7 +315,7 @@ export const loadAllActivities = () => {
             if (isHijrati) {
                 const info = getActivityInfo('hijrati');
                 allActivities.push({
-                    id: `${dateStr}-tadarus-hijrati-${idx}`,
+                    id: `${idPrefix}-tadarus-hijrati-${idx}`,
                     date: formattedDate,
                     relativeDate: relativeDate,
                     rawDate: dateStr,
@@ -288,12 +326,14 @@ export const loadAllActivities = () => {
                     subtitle: `Jilid ${item.jilid || '-'} • Halaman ${item.page || '-'}`,
                     category: "Hijrati",
                     status: item.status || "Menunggu",
-                    points: 30,
+                    // Use stored points if available, fallback to current settings
+                    points: item.points !== undefined ? item.points : info.points,
                     icon: info.icon,
                     color: info.color,
                     bg: info.bg,
                     categoryColor: info.categoryColor,
-                    categoryBg: info.categoryBg
+                    categoryBg: info.categoryBg,
+                    studentNis: reportNis // Inject Student NIS
                 });
             }
         });
@@ -307,7 +347,7 @@ export const loadAllActivities = () => {
 
                 const info = getActivityInfo(itemId);
                 allActivities.push({
-                    id: `${dateStr}-additional-${idx}`,
+                    id: `${idPrefix}-additional-${idx}`,
                     date: formattedDate,
                     relativeDate: relativeDate,
                     rawDate: dateStr,
@@ -318,12 +358,14 @@ export const loadAllActivities = () => {
                     subtitle: (isObject && item.note) ? item.note : 'Ibadah tambahan hari ini',
                     category: info.category,
                     status: (isObject && item.status) || "Menunggu",
-                    points: info.points,
+                    // Use stored points if available, fallback to current settings
+                    points: (isObject && item.points !== undefined) ? item.points : info.points,
                     icon: info.icon,
                     color: info.color || 'text-pink-600',
                     bg: info.bg || 'bg-pink-50',
                     categoryColor: info.categoryColor || 'text-pink-600',
-                    categoryBg: info.categoryBg || 'bg-pink-100'
+                    categoryBg: info.categoryBg || 'bg-pink-100',
+                    studentNis: reportNis // Inject Student NIS
                 });
             });
         }
@@ -332,7 +374,7 @@ export const loadAllActivities = () => {
         if (data.literacy && typeof data.literacy === 'object') {
             const info = getActivityInfo('literasi');
             allActivities.push({
-                id: `${dateStr}-literacy`,
+                id: `${idPrefix}-literacy`,
                 date: formattedDate,
                 relativeDate: relativeDate,
                 rawDate: dateStr,
@@ -343,19 +385,21 @@ export const loadAllActivities = () => {
                 subtitle: `${data.literacy.title} • Halaman ${data.literacy.page || '-'}`,
                 category: "Literasi",
                 status: data.literacy.status || "Menunggu",
-                points: 15,
+                // Use stored points if available, fallback to current settings
+                points: data.literacy.points !== undefined ? data.literacy.points : info.points,
                 icon: info.icon,
                 color: info.color,
                 bg: info.bg,
                 categoryColor: info.categoryColor,
-                categoryBg: info.categoryBg
+                categoryBg: info.categoryBg,
+                studentNis: reportNis // Inject Student NIS
             });
         }
 
         // Process General Notes
         if (data.notes) {
             allActivities.push({
-                id: `${dateStr}-note`,
+                id: `${idPrefix}-note`,
                 date: formattedDate,
                 relativeDate: relativeDate,
                 rawDate: dateStr,
@@ -369,7 +413,8 @@ export const loadAllActivities = () => {
                 points: 0,
                 icon: <FaStickyNote className="text-xl" />,
                 color: 'text-blue-600',
-                bg: 'bg-blue-50'
+                bg: 'bg-blue-50',
+                studentNis: reportNis // Inject Student NIS
             });
         }
     }
@@ -386,29 +431,66 @@ export const loadAllActivities = () => {
 
 /**
  * Update a specific activity in localStorage
- * @param {string} activityId - The activity ID (e.g., "2026-01-12-prayer-0")
+ * @param {string} activityId - The activity ID (e.g., "2026-01-12_12345-prayer-0" or "2026-01-12-prayer-0")
  * @param {object} updatedData - The updated fields for the activity
  * @returns {boolean} - Success status
  */
 export const updateActivity = (activityId, updatedData) => {
     try {
-        // Parse the activity ID to get date and type
-        // Format: {date}-{type}-{idx} or {date}-{type}-{subtype}-{idx}
-        const parts = activityId.split('-');
-        if (parts.length < 4) return false;
+        // Parse the activity ID to get date, optional NIS, and type
+        // New format: YYYY-MM-DD_NIS-type-idx (underscore separates date from NIS)
+        // Old format: YYYY-MM-DD-type-idx
 
-        const dateStr = `${parts[0]}-${parts[1]}-${parts[2]}`; // YYYY-MM-DD
-        const type = parts[3]; // prayer, tadarus, additional, literacy, note
+        // First, split by underscore to separate date_nis from the rest
+        const underscoreParts = activityId.split('_');
+        let dateStr, studentNis, restOfId;
 
-        // Get existing data from localStorage
-        const storageKey = `daily_report_${dateStr}`;
+        if (underscoreParts.length >= 2 && underscoreParts[0].match(/^\d{4}-\d{2}-\d{2}$/)) {
+            // New format: 2026-01-12_12345-prayer-0
+            dateStr = underscoreParts[0]; // YYYY-MM-DD
+            // Rest is NIS-type-idx, split by dash
+            const restParts = underscoreParts.slice(1).join('_').split('-');
+            studentNis = restParts[0]; // NIS
+            restOfId = restParts.slice(1); // [type, idx] or [type, subtype, idx]
+        } else {
+            // Old format: 2026-01-12-prayer-0
+            const parts = activityId.split('-');
+            if (parts.length < 4) return false;
+            dateStr = `${parts[0]}-${parts[1]}-${parts[2]}`; // YYYY-MM-DD
+            studentNis = null;
+            restOfId = parts.slice(3); // [type, idx] or [type, subtype, idx]
+        }
+
+        const type = restOfId[0]; // prayer, tadarus, additional, literacy, note
+
+        // Build the exact storage key
+        let storageKey;
+        if (studentNis) {
+            storageKey = `daily_report_${dateStr}_${studentNis}`;
+        } else {
+            // For old format, search for matching key
+            storageKey = `daily_report_${dateStr}`;
+            // If not found, try to find any key starting with this prefix
+            if (!localStorage.getItem(storageKey)) {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key && key.startsWith(storageKey + '_')) {
+                        storageKey = key;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!storageKey) return false;
+
         const existingData = localStorage.getItem(storageKey);
         if (!existingData) return false;
 
         const data = JSON.parse(existingData);
 
         if (type === 'prayer') {
-            const idx = parseInt(parts[4], 10);
+            const idx = parseInt(restOfId[1], 10);
             if (data.prayers && data.prayers[idx]) {
                 // Update prayer data
                 if (updatedData.time !== undefined) data.prayers[idx].time = updatedData.time;
@@ -416,8 +498,8 @@ export const updateActivity = (activityId, updatedData) => {
                 if (updatedData.status !== undefined) data.prayers[idx].status = updatedData.status;
             }
         } else if (type === 'tadarus') {
-            const subtype = parts[4]; // quran or hijrati
-            const idx = parseInt(parts[5], 10);
+            const subtype = restOfId[1]; // quran or hijrati
+            const idx = parseInt(restOfId[2], 10);
 
             // Ensure tadarus is an array
             const tadarusList = Array.isArray(data.tadarus)
@@ -440,7 +522,7 @@ export const updateActivity = (activityId, updatedData) => {
                 data.tadarus = tadarusList;
             }
         } else if (type === 'additional') {
-            const idx = parseInt(parts[4], 10);
+            const idx = parseInt(restOfId[1], 10);
             if (data.additional && data.additional[idx]) {
                 // Update additional worship note
                 if (updatedData.note !== undefined) data.additional[idx].note = updatedData.note;

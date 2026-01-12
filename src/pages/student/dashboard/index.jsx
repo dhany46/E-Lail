@@ -23,11 +23,11 @@ const Dashboard = () => {
         targetDaily: getAppConfig().dailyTarget
     });
 
-    // Load data
+    // Load data for current student
     useEffect(() => {
-        const allLoadedActivities = loadAllActivities();
+        const allLoadedActivities = loadAllActivities(user?.nis);
         setActivities(allLoadedActivities);
-    }, []);
+    }, [user]);
 
     // Calculate stats (Semester Based)
     useEffect(() => {

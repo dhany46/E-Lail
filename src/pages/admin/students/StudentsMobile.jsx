@@ -420,6 +420,9 @@ const StudentsMobile = () => {
     const [classes, setClasses] = useState([]);
     const [isInitialLoad, setIsInitialLoad] = useState(true);
 
+    // Ref to track if initial data has been loaded (guards against saving empty array)
+    const hasLoadedDataRef = React.useRef(false);
+
     // Load from localStorage
     React.useEffect(() => {
         const saved = localStorage.getItem('students_data');
@@ -440,16 +443,50 @@ const StudentsMobile = () => {
         }
 
         setIsInitialLoad(false);
+
+        // Listen for storage changes from other tabs/windows
+        const handleStorageChange = (e) => {
+            if (e.key === 'students_data' && e.newValue) {
+                try {
+                    const updated = JSON.parse(e.newValue);
+                    if (Array.isArray(updated)) setStudents(updated);
+                } catch (err) {
+                    console.error('Failed to parse updated students_data:', err);
+                }
+            } else if (e.key === 'classes_data' && e.newValue) {
+                try {
+                    const updated = JSON.parse(e.newValue);
+                    if (Array.isArray(updated)) setClasses(updated);
+                } catch (err) {
+                    console.error('Failed to parse updated classes_data:', err);
+                }
+            }
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+        return () => window.removeEventListener('storage', handleStorageChange);
     }, []);
 
-    // Save to localStorage
+    // Save to localStorage - with guard to prevent saving empty array during initial load
     React.useEffect(() => {
-        if (!isInitialLoad) localStorage.setItem('students_data', JSON.stringify(students));
+        // Skip during initial load phase
+        if (isInitialLoad) return;
+
+        // Skip first render after isInitialLoad becomes false to prevent saving empty array
+        if (!hasLoadedDataRef.current) {
+            hasLoadedDataRef.current = true;
+            return;
+        }
+
+        // Now safe to save
+        localStorage.setItem('students_data', JSON.stringify(students));
     }, [students, isInitialLoad]);
 
     // Sync class student counts whenever students change
     React.useEffect(() => {
         if (isInitialLoad) return;
+        // Also skip if we haven't completed initial load cycle
+        if (!hasLoadedDataRef.current) return;
 
         const savedClasses = localStorage.getItem('classes_data');
         if (savedClasses) {

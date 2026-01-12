@@ -4,6 +4,7 @@
  */
 
 import { getStudents, ensureDataSeeded } from './studentDataService';
+import { loadAllActivities } from './activityService';
 import { formatToTitleCase } from '../utils/textUtils';
 
 /**
@@ -41,10 +42,33 @@ export const formatName = (name) => {
     return formattedTitleCase;
 };
 
+// Calculate actual points from VERIFIED activity reports for a specific student
+const calculateActualPoints = (studentNis = null) => {
+    const activities = loadAllActivities(studentNis);
+    // Only count verified activities
+    const verifiedActivities = activities.filter(a =>
+        a.status === 'Terverifikasi' || a.status === 'Disetujui'
+    );
+    return verifiedActivities.reduce((sum, activity) => sum + (activity.points || 0), 0);
+};
+
 // Get leaderboard data from localStorage (seeded by studentDataService)
 const getLeaderboardData = () => {
     ensureDataSeeded(); // Auto-seed if not done
-    return getStudents();
+    const students = getStudents();
+
+    // Calculate actual points for each student based on their NIS
+    return students.map(student => {
+        // Use student's NIS or ID to calculate their individual points
+        const studentNis = student.nis || student.id?.toString();
+        const actualPoints = calculateActualPoints(studentNis);
+
+        return {
+            ...student,
+            weeklyPoints: actualPoints,
+            semesterPoints: actualPoints
+        };
+    });
 };
 
 // Helper to get avatar - prioritize actual photo over generated avatar

@@ -24,6 +24,7 @@ const TeachersMobile = () => {
     useEffect(() => {
         if (!isInitialLoad) {
             saveTeachers(teachers);
+            window.dispatchEvent(new Event('storage'));
         }
     }, [teachers, isInitialLoad]);
 
@@ -49,10 +50,35 @@ const TeachersMobile = () => {
 
     const handleDelete = (id) => {
         if (window.confirm('Hapus data guru ini?')) {
+            // Update classes to remove teacher reference (referential integrity)
+            try {
+                const savedClasses = localStorage.getItem('classes_data');
+                if (savedClasses) {
+                    const classes = JSON.parse(savedClasses);
+                    const updatedClasses = classes.map(cls => {
+                        let updated = { ...cls };
+                        if (cls.teacherId === id) {
+                            updated.teacherId = null;
+                            updated.teacher = 'Belum ada wali';
+                        }
+                        if (cls.guruKelasId === id) {
+                            updated.guruKelasId = null;
+                            updated.guruKelas = '';
+                        }
+                        return updated;
+                    });
+                    localStorage.setItem('classes_data', JSON.stringify(updatedClasses));
+                    window.dispatchEvent(new Event('storage'));
+                }
+            } catch (e) {
+                console.error('Failed to update class references:', e);
+            }
+
             setTeachers(teachers.filter(t => t.id !== id));
             setExpandedId(null);
         }
     };
+
 
     const toggleExpand = (id) => {
         setExpandedId(expandedId === id ? null : id);
@@ -89,7 +115,7 @@ const TeachersMobile = () => {
                                 <div className="flex gap-2">
                                     {teachers.length > 0 && (
                                         <button
-                                            onClick={() => { if (window.confirm('Hapus semua data guru?')) { setTeachers([]); localStorage.removeItem('teachers_data'); } }}
+                                            onClick={() => { if (window.confirm('Hapus semua data guru?')) { setTeachers([]); localStorage.removeItem('teachers_data'); window.dispatchEvent(new Event('storage')); } }}
                                             className="size-9 rounded-xl bg-white/20 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-white/30 backdrop-blur-sm"
                                         >
                                             <Trash2 size={18} />

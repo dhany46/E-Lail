@@ -110,7 +110,7 @@ const SettingsMobile = () => {
                                 const keysToDelete = [];
                                 for (let i = 0; i < localStorage.length; i++) {
                                     const key = localStorage.key(i);
-                                    if (key !== 'user') {
+                                    if (key !== 'user' && key !== 'auth_session') {
                                         keysToDelete.push(key);
                                     }
                                 }

@@ -178,7 +178,13 @@ export const localAuthAdapter = {
       }
 
       const inputNIS = String(nis).trim();
-      let student = students.find(s => String(s.nis).trim() === inputNIS);
+
+      // Try to find by explicit NIS first, then by ID
+      let student = students.find(s => {
+        const sNis = s.nis ? String(s.nis).trim() : null;
+        const sId = String(s.id).trim();
+        return sNis === inputNIS || sId === inputNIS;
+      });
 
       // Fallback to demo student
       if (!student && inputNIS === '12345') {
@@ -200,7 +206,11 @@ export const localAuthAdapter = {
         };
       }
 
-      const user = { role: 'Siswa', ...student };
+      const user = {
+        role: 'Siswa',
+        ...student,
+        nis: student.nis || String(student.id) // Ensure NIS is always present
+      };
       const session = {
         user,
         access_token: `local_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,

@@ -129,6 +129,7 @@ const WorshipPointsMobile = () => {
                 items: cat.items
             }));
             localStorage.setItem('worship_points_settings', JSON.stringify(dataToSave));
+            window.dispatchEvent(new Event('storage'));
         } catch (e) {
             console.error("Failed to auto-save settings", e);
         }
@@ -485,6 +486,7 @@ const WorshipPointsMobile = () => {
             () => {
                 setCategories(DEFAULT_CATEGORIES);
                 localStorage.removeItem('worship_points_settings');
+                window.dispatchEvent(new Event('storage'));
                 toast.info('Poin dikembalikan ke pengaturan awal');
             },
             'warning'
