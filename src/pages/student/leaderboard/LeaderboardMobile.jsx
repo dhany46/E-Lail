@@ -9,11 +9,10 @@ import { formatToTitleCase } from '../../../utils/textUtils';
 
 
 import { getLeaderboard, formatLastUpdate } from '../../../services/leaderboardService';
+import { motion, AnimatePresence } from 'framer-motion';
 
 // Helper alias for display
 const formatName = formatToTitleCase;
-
-import { motion, AnimatePresence } from 'framer-motion';
 
 const LeaderboardMobile = () => {
     const navigate = useNavigate();
