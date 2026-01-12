@@ -128,6 +128,7 @@ const loadAllActivities = () => {
                         rawTime: prayerTime || '00:00',
                         title: `Shalat ${prayerId || 'Wajib'} ${isCongregation ? 'Berjamaah' : 'Sendiri'}`,
                         time: `${formattedDate}${prayerTime ? `, ${prayerTime} WIB` : ''}`,
+                        status: (isObject && prayer.status) || "Menunggu",
                         points: isCongregation ? 25 : 10,
                         icon: "mosque",
                         color: "bg-primary/10 text-primary"
@@ -143,6 +144,7 @@ const loadAllActivities = () => {
                     rawTime: data.tadarus.submittedAt || '23:59',
                     title: `Membaca Surat ${data.tadarus.surah}`,
                     time: formattedDate,
+                    status: data.tadarus.status || "Menunggu",
                     points: 50,
                     icon: "menu_book",
                     color: "bg-amber-100 text-amber-600"
@@ -168,6 +170,7 @@ const loadAllActivities = () => {
                         rawTime: itemTime || '23:59',
                         title: info.label,
                         time: `${formattedDate}${itemTime ? `, ${itemTime} WIB` : ''}`,
+                        status: (isObject && item.status) || "Menunggu",
                         points: info.points,
                         icon: info.icon,
                         color: "bg-purple-100 text-purple-600"
@@ -382,14 +385,16 @@ const ProfileMobile = () => {
             return activityDate >= semesterStart && activityDate <= semesterEnd;
         });
 
-        // Calculate stats
-        const totalPoints = semesterActivities.reduce((sum, a) => sum + (a.points || 0), 0);
-        const pointsIn = semesterActivities.filter(a => (a.points || 0) > 0).reduce((sum, a) => sum + a.points, 0);
-        const pointsOut = semesterActivities.filter(a => (a.points || 0) < 0).reduce((sum, a) => sum + Math.abs(a.points), 0);
+        // Calculate stats - Filter by official status for points
+        const verifiedSemesterActivities = semesterActivities.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui');
+
+        const totalPoints = verifiedSemesterActivities.reduce((sum, a) => sum + (a.points || 0), 0);
+        const pointsIn = verifiedSemesterActivities.filter(a => (a.points || 0) > 0).reduce((sum, a) => sum + a.points, 0);
+        const pointsOut = verifiedSemesterActivities.filter(a => (a.points || 0) < 0).reduce((sum, a) => sum + Math.abs(a.points), 0);
 
         setStats({
             totalPoints,
-            totalActivities: semesterActivities.length,
+            totalActivities: semesterActivities.length, // Still show all activities in count
             pointsIn,
             pointsOut,
             semesterLabel,

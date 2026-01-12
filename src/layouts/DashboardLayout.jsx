@@ -12,6 +12,7 @@ import { X, LogOut, ChevronRight } from 'lucide-react';
 const NavItems = [
     { icon: 'dashboard', label: 'Dashboard', to: '/admin/dashboard', description: 'Analisis Dashboard & Performa Strategis' },
     { icon: 'group', label: 'Siswa', to: '/admin/students', description: 'Manajemen Pusat Data & Portofolio Siswa' },
+    { icon: 'person', label: 'Guru', to: '/admin/teachers', description: 'Manajemen Data Pengajar & Otoritas Wali Kelas' },
     { icon: 'school', label: 'Kelas', to: '/admin/classes', description: 'Organisasi Akademik & Tata Kelola Kelas' },
     { icon: 'history', label: 'Log Aktivitas', to: '/admin/activities', description: 'Monitoring Kontinuitas & Audit Rekapitulasi' },
     { icon: 'settings', label: 'Pengaturan', to: '/admin/settings', description: 'Konfigurasi Protokol & Parameterisasi Sistem' },

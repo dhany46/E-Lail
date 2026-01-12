@@ -233,7 +233,7 @@ const DashboardDesktop = ({ activities, stats, studentInfo, teacherNote }) => {
                                                 <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50/80 px-2.5 py-1 rounded-lg backdrop-blur-sm">+{item.points}</span>
                                             </td>
                                             <td className="py-4 px-4 text-right">
-                                                {item.status === 'Terverifikasi' ? (
+                                                {(item.status === 'Terverifikasi' || item.status === 'Disetujui') ? (
                                                     <div className="inline-flex items-center justify-center size-8 rounded-full bg-blue-100 text-blue-600">
                                                         <span className="material-symbols-outlined text-lg">check</span>
                                                     </div>

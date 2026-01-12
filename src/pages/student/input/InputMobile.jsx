@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaMosque, FaBookOpen, FaHeart, FaStar, FaCloudSun, FaSmileWink, FaMagic, FaHandHoldingHeart, FaCommentSlash, FaBook, FaChevronDown } from "react-icons/fa";
+import { FaArrowLeft, FaMosque, FaBookOpen, FaHeart, FaStar, FaCloudSun, FaSmileWink, FaMagic, FaHandHoldingHeart, FaCommentSlash, FaBook, FaChevronDown, FaCalendarAlt, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { BiSolidDonateHeart } from "react-icons/bi";
 import { MdVerified, MdOutlineWbTwilight, MdLightMode, MdSunny, MdNightsStay, MdBedtime, MdNoFood } from "react-icons/md";
 import { useStudentContext } from '../../../context/student/StudentContext';
@@ -15,131 +15,84 @@ import ActivityRenderer from '../../../components/student/activities/ActivityRen
 
 // Komponen Pemilih Waktu Kustom (Berdasarkan Implementasi Desktop)
 const CustomTimePicker = ({ value, onChange }) => {
-    const [selectedHour, setSelectedHour] = useState(value ? value.split(':')[0] : '05');
-    const [selectedMinute, setSelectedMinute] = useState(value ? value.split(':')[1] : '00');
-    const [isMounted, setIsMounted] = useState(false);
-
-    // Refs untuk scrolling
     const hourRef = useRef(null);
     const minuteRef = useRef(null);
 
-    // Mengatur state mounted
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
+    // Parse time (HH:mm)
+    const [h, m] = (value || '12:00').split(':');
 
-    // Sinkronisasi dengan perubahan value eksternal
+    // Effect for initial scroll position
     useEffect(() => {
-        if (value) {
-            const [h, m] = value.split(':');
-            if (h && h !== selectedHour) setSelectedHour(h);
-            if (m && m !== selectedMinute) setSelectedMinute(m);
-        }
-    }, [value, selectedHour, selectedMinute]);
+        const scrollToValue = (val, container) => {
+            if (!container) return;
+            const target = Array.from(container.children).find(el => el.textContent.trim() === val);
+            if (target) {
+                // Instantly scroll on mount
+                container.scrollTop = target.offsetTop - (container.clientHeight / 2) + (target.clientHeight / 2);
+            }
+        };
 
-    // Scroll ke item yang dipilih saat mount dan saat pilihan berubah
-    useEffect(() => {
         const timer = setTimeout(() => {
-            const scrollToElement = (element, container) => {
-                if (!element || !container) return;
+            scrollToValue(h, hourRef.current);
+            scrollToValue(m, minuteRef.current);
+        }, 100);
 
-                const elementOffset = element.offsetTop;
-                const containerHeight = container.clientHeight;
-                const elementHeight = element.clientHeight;
-                const scrollPosition = elementOffset - (containerHeight / 2) + (elementHeight / 2);
-
-                container.scrollTo({
-                    top: scrollPosition,
-                    behavior: 'smooth'
-                });
-            };
-
-            const hourEl = document.getElementById(`mobile-hour-${selectedHour}`);
-            const minuteEl = document.getElementById(`mobile-minute-${selectedMinute}`);
-
-            scrollToElement(hourEl, hourRef.current);
-            scrollToElement(minuteEl, minuteRef.current);
-        }, 200);
         return () => clearTimeout(timer);
-    }, [selectedHour, selectedMinute, isMounted]);
+    }, [h, m]);
+
+    const handleSelect = (type, val) => {
+        let newH = h;
+        let newM = m;
+        if (type === 'hour') newH = val;
+        if (type === 'minute') newM = val;
+        onChange(`${newH}:${newM}`);
+    };
 
     const hours = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'));
     const minutes = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
 
-    const handleHourClick = (h) => {
-        setSelectedHour(h);
-        onChange(`${h}:${selectedMinute}`);
-    };
-
-    const handleMinuteClick = (m) => {
-        setSelectedMinute(m);
-        onChange(`${selectedHour}:${m}`);
-    };
-
     return (
-        <div className="flex gap-3 mt-6 mb-4 px-2">
-            {/* Kolom Jam */}
-            <div className="flex-1">
-                <p className="text-center text-[10px] font-black text-slate-400 tracking-widest uppercase mb-2">Jam</p>
-                <div className="bg-white rounded-2xl h-44 overflow-hidden relative border border-slate-100 shadow-sm">
-                    <div
-                        className="overflow-y-auto no-scrollbar w-full h-full touch-manipulation"
-                        ref={hourRef}
-                        style={{
-                            WebkitOverflowScrolling: 'touch',
-                            scrollBehavior: 'smooth'
-                        }}
-                    >
-                        <div className="pt-16 pb-16">
-                            {hours.map(h => (
-                                <div
-                                    key={h}
-                                    id={`mobile-hour-${h}`}
-                                    onClick={() => handleHourClick(h)}
-                                    className={`text-center py-2 my-1 mx-2 rounded-xl cursor-pointer text-base font-bold transition-all select-none ${selectedHour === h
-                                        ? 'bg-blue-500 text-white scale-105 relative !z-50 shadow-md shadow-blue-200'
-                                        : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50 relative !z-10'
-                                        }`}
-                                >
-                                    {h}
-                                </div>
-                            ))}
+        <div className="bg-slate-50/50 rounded-2xl p-3 border border-slate-100 my-4">
+            <div className="flex items-center justify-center gap-6 h-28 relative">
+                {/* Selection Highlight */}
+                <div className="absolute top-1/2 left-0 right-0 h-9 -mt-4.5 bg-white shadow-sm rounded-xl border border-slate-200/50 pointer-events-none" />
+
+                {/* Hours */}
+                <div
+                    ref={hourRef}
+                    className="w-14 h-full overflow-y-auto scrollbar-hide snap-y snap-mandatory relative z-10"
+                >
+                    <div className="h-9.5" />
+                    {hours.map(item => (
+                        <div
+                            key={item}
+                            onClick={() => handleSelect('hour', item)}
+                            className={`h-9 flex items-center justify-center snap-center cursor-pointer transition-all duration-200 ${item === h ? 'text-xl font-bold text-blue-600' : 'text-base text-slate-400 font-medium'}`}
+                        >
+                            {item}
                         </div>
-                    </div>
+                    ))}
+                    <div className="h-9.5" />
                 </div>
-            </div>
 
-            {/* Pemisah */}
-            <div className="flex items-center justify-center text-slate-300 font-black text-2xl pt-6">:</div>
+                <div className="text-xl font-bold text-slate-300 pointer-events-none">:</div>
 
-            {/* Kolom Menit */}
-            <div className="flex-1">
-                <p className="text-center text-[10px] font-black text-slate-400 tracking-widest uppercase mb-2">Menit</p>
-                <div className="bg-white rounded-2xl h-44 overflow-hidden relative border border-slate-100 shadow-sm">
-                    <div
-                        className="overflow-y-auto no-scrollbar w-full h-full touch-manipulation"
-                        ref={minuteRef}
-                        style={{
-                            WebkitOverflowScrolling: 'touch',
-                            scrollBehavior: 'smooth'
-                        }}
-                    >
-                        <div className="pt-16 pb-16">
-                            {minutes.map(m => (
-                                <div
-                                    key={m}
-                                    id={`mobile-minute-${m}`}
-                                    onClick={() => handleMinuteClick(m)}
-                                    className={`text-center py-2 my-1 mx-2 rounded-xl cursor-pointer text-base font-bold transition-all select-none ${selectedMinute === m
-                                        ? 'bg-blue-500 text-white scale-105 relative !z-50 shadow-md shadow-blue-200'
-                                        : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50 relative !z-10'
-                                        }`}
-                                >
-                                    {m}
-                                </div>
-                            ))}
+                {/* Minutes */}
+                <div
+                    ref={minuteRef}
+                    className="w-14 h-full overflow-y-auto scrollbar-hide snap-y snap-mandatory relative z-10"
+                >
+                    <div className="h-9.5" />
+                    {minutes.map(item => (
+                        <div
+                            key={item}
+                            onClick={() => handleSelect('minute', item)}
+                            className={`h-9 flex items-center justify-center snap-center cursor-pointer transition-all duration-200 ${item === m ? 'text-xl font-bold text-blue-600' : 'text-base text-slate-400 font-medium'}`}
+                        >
+                            {item}
                         </div>
-                    </div>
+                    ))}
+                    <div className="h-9.5" />
                 </div>
             </div>
         </div>
@@ -313,62 +266,185 @@ const SuccessModal = ({ isOpen }) => {
 const PrayerModalMobile = ({ isOpen, onClose, onSave, prayerData }) => {
     const [time, setTime] = useState('');
     const [isCongregation, setIsCongregation] = useState(true);
+    const [isVisible, setIsVisible] = useState(false);
 
     useEffect(() => {
         if (isOpen && prayerData) {
-            // Use existing time if set, otherwise use defaultTime from prayer definition
             const initialTime = prayerData.time || prayerData.defaultTime || '12:00';
             setTime(initialTime);
             setIsCongregation(prayerData.isCongregation !== false);
+            // Trigger animation
+            requestAnimationFrame(() => setIsVisible(true));
+        } else {
+            setIsVisible(false);
         }
     }, [isOpen, prayerData]);
 
     if (!isOpen || !prayerData) return null;
 
+    const handleClose = () => {
+        setIsVisible(false);
+        setTimeout(onClose, 200);
+    };
+
     return createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in">
-            {/* Kartu Tengah untuk Mobile - Gaya Native */}
-            <div className="bg-white w-[88%] max-w-[340px] rounded-[2rem] p-6 shadow-2xl animate-pop-up relative z-10 max-h-[90vh] overflow-y-auto no-scrollbar">
-                <div className="flex flex-col items-center gap-2 mb-2 text-center">
-                    <div className="size-14 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 text-3xl mb-1 shadow-sm border border-blue-100">
+        <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 transition-all duration-300 ${isVisible ? 'bg-black/60 backdrop-blur-md' : 'bg-black/0 pointer-events-none'}`}>
+            <div className={`bg-white w-[88%] max-w-[340px] rounded-[2.5rem] p-5 shadow-2xl transition-all duration-300 transform relative z-10 max-h-[90vh] overflow-y-auto scrollbar-hide ${isVisible ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}>
+                <div className="flex flex-col items-center gap-1.5 mb-1 text-center">
+                    <div className="size-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 text-2xl mb-1 border border-blue-100 shadow-sm">
                         {prayerData.Icon && <prayerData.Icon />}
                     </div>
                     <div>
-                        <h3 className="text-xl font-bold text-gray-900 tracking-tight">{prayerData.label}</h3>
-                        <p className="text-sm font-medium text-gray-500 px-4">Jam berapa kamu salat?</p>
+                        <h3 className="text-lg font-bold text-slate-800 tracking-tight">{prayerData.label}</h3>
+                        <p className="text-[11px] font-bold text-slate-400">Jam berapa kamu salat?</p>
                     </div>
                 </div>
 
                 <CustomTimePicker value={time} onChange={setTime} />
 
-                <div className="mt-4">
+                <div className="space-y-4">
                     <div className="flex bg-slate-50 p-1.5 rounded-2xl gap-1.5 border border-slate-100">
                         <button
-                            className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 outline-none border-0 ring-0 focus:outline-none focus:ring-0 relative min-h-[48px] ${isCongregation ? 'bg-emerald-500 text-white shadow-md shadow-emerald-200' : 'bg-transparent text-slate-400 hover:text-slate-600 hover:bg-white'}`}
+                            className={`flex-1 py-3 rounded-xl text-sm font-extrabold transition-all flex items-center justify-center gap-2 ${isCongregation ? 'bg-emerald-500 text-white shadow-md' : 'bg-transparent text-slate-400'}`}
                             onClick={() => setIsCongregation(true)}
                         >
                             <span className="material-symbols-outlined text-lg notranslate">groups</span>
                             <span>Berjamaah</span>
                         </button>
                         <button
-                            className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 outline-none border-0 ring-0 focus:outline-none focus:ring-0 relative min-h-[48px] ${!isCongregation ? 'bg-blue-500 text-white shadow-md shadow-blue-200' : 'bg-transparent text-slate-400 hover:text-slate-600 hover:bg-white'}`}
+                            className={`flex-1 py-3 rounded-xl text-sm font-extrabold transition-all flex items-center justify-center gap-2 ${!isCongregation ? 'bg-blue-500 text-white shadow-md' : 'bg-transparent text-slate-400'}`}
                             onClick={() => setIsCongregation(false)}
                         >
                             <span className="material-symbols-outlined text-lg notranslate">person</span>
                             <span>Sendiri</span>
                         </button>
                     </div>
-                </div>
 
-                <div className="flex gap-3 mt-8">
-                    <button onClick={onClose} className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors">Batal</button>
-                    <button onClick={() => onSave(prayerData.id, time, isCongregation)} className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 shadow-xl shadow-blue-200 transition-all">Simpan</button>
+                    <div className="grid grid-cols-2 gap-3 pt-2">
+                        <button
+                            onClick={handleClose}
+                            className="py-3.5 rounded-2xl font-bold text-sm text-slate-500 bg-slate-100 hover:bg-slate-200 transition-colors"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            onClick={() => onSave(prayerData.id, time, isCongregation)}
+                            className="py-3.5 rounded-2xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 shadow-xl shadow-blue-200 transition-all active:scale-95"
+                        >
+                            Simpan
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>,
         document.body
     );
 }
+
+// Date Picker Sheet Component for selecting past dates
+const DatePickerSheet = ({ isOpen, onClose, selectedDate, onDateSelect }) => {
+    const [isVisible, setIsVisible] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            requestAnimationFrame(() => setIsVisible(true));
+        } else {
+            setIsVisible(false);
+        }
+    }, [isOpen]);
+
+    if (!isOpen) return null;
+
+    const today = new Date();
+
+    // Generate last 3 days + today
+    const dateOptions = [];
+    for (let i = 0; i <= 3; i++) {
+        const date = new Date(today);
+        date.setDate(date.getDate() - i);
+        const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+        let label = '';
+        if (i === 0) label = 'Hari ini';
+        else if (i === 1) label = 'Kemarin';
+        else label = `${i} hari lalu`;
+
+        const dayName = date.toLocaleDateString('id-ID', { weekday: 'long' });
+        const fullDate = date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+        dateOptions.push({ dateStr, label, dayName, fullDate, isToday: i === 0 });
+    }
+
+    return createPortal(
+        <div
+            className={`fixed inset-0 z-[200] flex items-end justify-center transition-all duration-300 ${isVisible ? 'bg-black/50 backdrop-blur-sm' : 'bg-black/0 pointer-events-none'}`}
+            onClick={onClose}
+        >
+            <div
+                className={`w-full bg-white rounded-t-[2rem] transition-all duration-300 shadow-2xl overflow-hidden ${isVisible ? 'translate-y-0' : 'translate-y-full'}`}
+                onClick={(e) => e.stopPropagation()}
+            >
+                {/* Header */}
+                <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
+                    <button onClick={onClose} className="text-sm font-bold text-rose-500">Tutup</button>
+                    <h3 className="text-base font-bold text-slate-800">📅 Pilih Tanggal</h3>
+                    <div className="w-12"></div>
+                </div>
+
+                {/* Info Banner */}
+                <div className="mx-5 mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl">
+                    <p className="text-xs text-amber-700 font-medium text-center">
+                        ⏰ Kamu bisa input ibadah hingga 3 hari ke belakang
+                    </p>
+                </div>
+
+                {/* Date Options */}
+                <div className="p-5 space-y-2">
+                    {dateOptions.map((opt) => (
+                        <button
+                            key={opt.dateStr}
+                            onClick={() => {
+                                onDateSelect(opt.dateStr);
+                                onClose();
+                            }}
+                            className={`w-full p-4 rounded-2xl border transition-all flex items-center justify-between ${selectedDate === opt.dateStr
+                                ? 'bg-blue-50 border-blue-300 ring-2 ring-blue-200'
+                                : 'bg-white border-slate-200 hover:bg-slate-50'
+                                }`}
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className={`size-10 rounded-xl flex items-center justify-center ${opt.isToday ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'
+                                    }`}>
+                                    <FaCalendarAlt className="text-base" />
+                                </div>
+                                <div className="text-left">
+                                    <p className={`text-sm font-bold ${selectedDate === opt.dateStr ? 'text-blue-700' : 'text-slate-800'}`}>
+                                        {opt.label}
+                                    </p>
+                                    <p className="text-[11px] text-slate-500">{opt.dayName}, {opt.fullDate}</p>
+                                </div>
+                            </div>
+                            {selectedDate === opt.dateStr && (
+                                <div className="size-6 bg-blue-500 rounded-full flex items-center justify-center">
+                                    <span className="text-white text-xs">✓</span>
+                                </div>
+                            )}
+                            {!opt.isToday && selectedDate !== opt.dateStr && (
+                                <span className="text-[10px] font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
+                                    Terlambat
+                                </span>
+                            )}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Safe area padding for mobile */}
+                <div className="h-6"></div>
+            </div>
+        </div>,
+        document.body
+    );
+};
 
 const InputMobile = () => {
     const navigate = useNavigate();
@@ -386,6 +462,20 @@ const InputMobile = () => {
     const [pendingPath, setPendingPath] = useState(null);
     const [selectedAdditionalWorships, setSelectedAdditionalWorships] = useState({});
     const [additionalNotes, setAdditionalNotes] = useState({});
+
+    // Date selection state for late submissions
+    const [selectedDate, setSelectedDate] = useState(() => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    });
+    const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+
+    // Check if selected date is today
+    const getTodayString = () => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    };
+    const isSelectedDateToday = selectedDate === getTodayString();
 
     const [alreadySubmitted, setAlreadySubmitted] = useState({
         prayers: [],
@@ -430,14 +520,25 @@ const InputMobile = () => {
     // State Error Validasi
     const [errors, setErrors] = useState({});
 
-    // Hook Memuat Data
+    // Hook Memuat Data - now depends on selectedDate
     useEffect(() => {
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const day = String(now.getDate()).padStart(2, '0');
-        const today = `${year}-${month}-${day}`;
-        const savedData = localStorage.getItem(`daily_report_${today}`);
+        const savedData = localStorage.getItem(`daily_report_${selectedDate}`);
+
+        // Reset state when changing dates
+        setSelectedPrayers([]);
+        setPrayerData({});
+        setSelectedAdditionalWorships({});
+        setAdditionalNotes({});
+        setForm({
+            surah: '',
+            ayatStart: '',
+            ayatEnd: '',
+            page: '',
+            jilid: '',
+            literacyTitle: '',
+            literacyPage: '',
+            notes: ''
+        });
 
         if (savedData) {
             const parsed = JSON.parse(savedData);
@@ -455,10 +556,15 @@ const InputMobile = () => {
                 notes: parsed.notes || ''
             });
             if (parsed.notes) setForm(prev => ({ ...prev, notes: parsed.notes }));
-            // Note: tadarus dan literacy yang sudah terkirim tidak perlu dimuat ke form
-            // Form akan kosong dan user bisa input baru jika diperlukan
+        } else {
+            // No saved data for this date
+            setAlreadySubmitted({
+                prayers: [],
+                tadarus: null,
+                additional: []
+            });
         }
-    }, []);
+    }, [selectedDate]);
 
 
 
@@ -624,8 +730,11 @@ const InputMobile = () => {
                 note: additionalNotes[id] || ''
             }));
 
+            // Use selectedDate for storage (supports past date input)
+            const targetDate = selectedDate;
+
             // Read latest data from LocalStorage to ensure no race conditions/stale state
-            const currentSavedData = localStorage.getItem(`daily_report_${today}`);
+            const currentSavedData = localStorage.getItem(`daily_report_${targetDate}`);
             const parsedCurrentData = currentSavedData ? JSON.parse(currentSavedData) : alreadySubmitted;
 
             const existingTadarusArray = Array.isArray(parsedCurrentData.tadarus)
@@ -637,16 +746,21 @@ const InputMobile = () => {
                 ? [...existingTadarusArray, newTadarus]
                 : existingTadarusArray).filter(Boolean);
 
+            // Check if this is a late submission (not today)
+            const isLateSubmission = !isSelectedDateToday;
+
             const newData = {
                 prayers: [...(parsedCurrentData.prayers || existingPrayers), ...newPrayers],
                 tadarus: updatedTadarusArray,
                 literacy: newLiteracy || parsedCurrentData.literacy || alreadySubmitted.literacy,
                 additional: [...(parsedCurrentData.additional || alreadySubmitted.additional), ...newAdditional],
                 notes: form.notes || parsedCurrentData.notes || alreadySubmitted.notes,
-                submittedAt: currentTime
+                submittedAt: currentTime,
+                // Add isLate flag if submitting for a past date
+                ...(isLateSubmission && { isLate: true, lateSubmittedOn: getTodayString() })
             };
 
-            localStorage.setItem(`daily_report_${today}`, JSON.stringify(newData));
+            localStorage.setItem(`daily_report_${targetDate}`, JSON.stringify(newData));
 
             // Reset form and states after successful submission
             setForm({
@@ -696,6 +810,55 @@ const InputMobile = () => {
                     subtitle="Catat semua kebaikanmu hari ini! ✨"
                 />
             </div>
+
+            {/* Date Picker Button */}
+            <div className="px-6 mt-4">
+                <button
+                    onClick={() => setIsDatePickerOpen(true)}
+                    className={`w-full p-3.5 rounded-2xl border flex items-center justify-between transition-all ${isSelectedDateToday
+                        ? 'bg-white border-slate-200 hover:bg-slate-50'
+                        : 'bg-amber-50 border-amber-300 hover:bg-amber-100'
+                        }`}
+                >
+                    <div className="flex items-center gap-3">
+                        <div className={`size-9 rounded-xl flex items-center justify-center ${isSelectedDateToday ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'
+                            }`}>
+                            <FaCalendarAlt className="text-sm" />
+                        </div>
+                        <div className="text-left">
+                            <p className={`text-xs font-bold ${isSelectedDateToday ? 'text-emerald-600' : 'text-amber-600'}`}>
+                                {isSelectedDateToday ? 'Hari ini' : '⏰ Input Terlambat'}
+                            </p>
+                            <p className="text-[11px] text-slate-600">
+                                {new Date(selectedDate + 'T00:00:00').toLocaleDateString('id-ID', {
+                                    weekday: 'long',
+                                    day: 'numeric',
+                                    month: 'long',
+                                    year: 'numeric'
+                                })}
+                            </p>
+                        </div>
+                    </div>
+                    <FaChevronDown className="text-slate-400 text-xs" />
+                </button>
+
+                {/* Late Input Warning Banner */}
+                {!isSelectedDateToday && (
+                    <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-xl animate-fade-in">
+                        <p className="text-xs text-amber-700 font-medium text-center">
+                            ⚠️ Kamu sedang input ibadah untuk tanggal yang sudah lewat. Laporan akan ditandai sebagai terlambat.
+                        </p>
+                    </div>
+                )}
+            </div>
+
+            {/* Date Picker Sheet Modal */}
+            <DatePickerSheet
+                isOpen={isDatePickerOpen}
+                onClose={() => setIsDatePickerOpen(false)}
+                selectedDate={selectedDate}
+                onDateSelect={setSelectedDate}
+            />
 
             {/* Kontainer Konten */}
             <div className="space-y-3 relative z-10 px-6 mt-6 mb-24">
@@ -844,16 +1007,6 @@ const InputMobile = () => {
                                             ) : (
                                                 <div className="flex gap-4">
                                                     <div className="flex-1">
-                                                        <label className="text-xs font-bold text-slate-600 tracking-wide ml-1 mb-2 block">Halaman</label>
-                                                        <input
-                                                            type="number"
-                                                            placeholder="1"
-                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.page ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
-                                                            value={form.page || ''}
-                                                            onChange={(e) => setForm({ ...form, page: e.target.value })}
-                                                        />
-                                                    </div>
-                                                    <div className="flex-1">
                                                         <label className="text-xs font-bold text-slate-600 tracking-wide ml-1 mb-2 block">Jilid</label>
                                                         <input
                                                             type="text"
@@ -861,6 +1014,16 @@ const InputMobile = () => {
                                                             className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.jilid ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
                                                             value={form.jilid || ''}
                                                             onChange={(e) => setForm({ ...form, jilid: e.target.value })}
+                                                        />
+                                                    </div>
+                                                    <div className="flex-1">
+                                                        <label className="text-xs font-bold text-slate-600 tracking-wide ml-1 mb-2 block">Halaman</label>
+                                                        <input
+                                                            type="number"
+                                                            placeholder="1"
+                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.page ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
+                                                            value={form.page || ''}
+                                                            onChange={(e) => setForm({ ...form, page: e.target.value })}
                                                         />
                                                     </div>
                                                 </div>
@@ -933,7 +1096,7 @@ const InputMobile = () => {
 
 
 
-                {/* Ibadah Lainnya */}
+                {/* Kebaikan & Karakter */}
                 {additionalWorships.length > 0 && (
                     <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden animate-fade-in-up opacity-0 relative z-0" style={{ animationDelay: '0.5s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
                         <div
@@ -944,7 +1107,7 @@ const InputMobile = () => {
                                 <div className="size-10 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center shadow-sm">
                                     <FaHeart className="text-lg" />
                                 </div>
-                                <h3 className="font-bold text-slate-800 text-[15px]">Ibadah Lainnya</h3>
+                                <h3 className="font-bold text-slate-800 text-[15px]">Kebaikan & Karakter</h3>
                             </div>
                             <div className={`size-8 rounded-full flex items-center justify-center transition-all duration-300 ${expandedSections.additional ? 'bg-pink-100 text-pink-600 rotate-180' : 'bg-slate-100 text-slate-400'}`}>
                                 <FaChevronDown className="text-xs" />

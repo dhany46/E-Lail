@@ -6,7 +6,7 @@ import DashboardLayout from './layouts/DashboardLayout';
 import Login from './pages/login';
 import Dashboard from './pages/admin/dashboard';
 import ManageStudents from './pages/admin/students';
-
+import ManageTeachers from './pages/admin/teachers';
 import ManageClasses from './pages/admin/classes';
 import Activities from './pages/admin/activities';
 import Settings from './pages/admin/settings';
@@ -24,6 +24,7 @@ import TeacherLayout from './layouts/TeacherLayout';
 import TeacherDashboard from '@/pages/teacher/dashboard';
 import TeacherReports from '@/pages/teacher/reports';
 import TeacherStudentDetail from '@/pages/teacher/students';
+import TeacherSettings from '@/pages/teacher/settings';
 import PagePlaceholder from './components/ui/common/PagePlaceholder';
 import PwaLoading from './components/ui/common/PwaLoading';
 
@@ -84,6 +85,7 @@ function App() {
               <Route index element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="students" element={<ManageStudents />} />
+              <Route path="teachers" element={<ManageTeachers />} />
 
               <Route path="classes" element={<ManageClasses />} />
               <Route path="activities" element={<Activities />} />
@@ -110,7 +112,8 @@ function App() {
               <Route path="dashboard" element={<TeacherDashboard />} />
               <Route path="reports" element={<TeacherReports />} />
               <Route path="students" element={<TeacherStudentDetail />} />
-              <Route path="settings" element={<PagePlaceholder title="Pengaturan Guru" />} />
+
+              <Route path="settings" element={<TeacherSettings />} />
             </Route>
 
             {/* Default Redirect */}

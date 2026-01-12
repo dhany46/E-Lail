@@ -58,47 +58,39 @@ const Toast = ({ message, type = 'success', onClose }) => {
     const style = styles[type] || styles.success;
 
     return (
-        <div className={`fixed inset-0 z-[9999] flex items-start justify-center pt-8 pointer-events-none`}>
-            <div
-                className={`
-                    pointer-events-auto
-                    relative overflow-hidden
-                    flex items-center gap-4 px-5 py-4
-                    min-w-[22rem] max-w-md
-                    rounded-2xl border-2 ${style.border}
-                    ${style.bg} ${style.shadow}
-                    ring-4 ${style.ring}
-                    transition-all duration-400 ease-[cubic-bezier(0.34,1.56,0.64,1)]
-                    ${isVisible && !isExiting
-                        ? 'translate-y-0 opacity-100 scale-100'
-                        : '-translate-y-8 opacity-0 scale-95'}
-                `}
-                role="alert"
-            >
-                {/* Decorative Sparkle */}
-                <div className="absolute -top-1 -right-1 opacity-60">
-                    <Sparkles size={16} className="text-amber-400" />
-                </div>
-
-                {/* Icon */}
-                <div className={`p-2.5 rounded-xl ${style.iconBg} shadow-lg shrink-0`}>
-                    {style.icon}
-                </div>
-
-                {/* Message */}
-                <p className={`font-bold text-sm flex-1 leading-relaxed ${style.textColor}`}>
-                    {message}
-                </p>
-
-                {/* Close Button */}
-                <button
-                    onClick={handleClose}
-                    className="p-1.5 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all shrink-0"
-                    aria-label="Close"
-                >
-                    <X size={16} />
-                </button>
+        <div
+            className={`
+                pointer-events-auto
+                relative overflow-hidden
+                flex items-center gap-3 px-4 py-3
+                min-w-[18rem] max-w-[90vw]
+                rounded-2xl border ${style.border}
+                ${style.bg} ${style.shadow}
+                transition-all duration-400 ease-[cubic-bezier(0.34,1.56,0.64,1)]
+                ${isVisible && !isExiting
+                    ? 'translate-y-0 opacity-100 scale-100'
+                    : '-translate-y-4 opacity-0 scale-95'}
+            `}
+            role="alert"
+        >
+            {/* Icon */}
+            <div className={`p-2 rounded-xl ${style.iconBg} shadow-sm shrink-0`}>
+                {style.icon}
             </div>
+
+            {/* Message */}
+            <p className={`font-bold text-[13px] flex-1 leading-tight ${style.textColor}`}>
+                {message}
+            </p>
+
+            {/* Close Button */}
+            <button
+                onClick={handleClose}
+                className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all shrink-0"
+                aria-label="Close"
+            >
+                <X size={14} />
+            </button>
         </div>
     );
 };

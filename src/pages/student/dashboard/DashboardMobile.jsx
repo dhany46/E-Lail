@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaHourglassHalf, FaCheckCircle, FaBell, FaMosque, FaBookOpen, FaCloudSun, FaHeart, FaHandHoldingHeart, FaSmileWink, FaMagic, FaCommentSlash, FaStickyNote, FaStar } from "react-icons/fa";
-import { MdNightsStay, MdNoFood } from "react-icons/md";
-import { BiSolidDonateHeart } from "react-icons/bi";
+import { FaHourglassHalf, FaCheckCircle, FaBell } from "react-icons/fa";
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { formatToTitleCase } from '../../../utils/textUtils';
+import { getActivityDisplayConfig } from '../../../services/activityService.jsx';
 
 // --- Sub-Components ---
 
@@ -529,100 +528,9 @@ const ActivityList = ({ activities }) => {
         };
     };
 
-    // Helper to determine icon/style matching HistoryMobile.jsx logic
-    const getActivityStyle = (title, category) => {
-        const t = title ? title.toLowerCase() : '';
-        const c = category ? category.toLowerCase() : '';
-
-        // Salat Wajib
-        if (c.includes('salat wajib') || (t.includes('salat') && (t.includes('subuh') || t.includes('dzuhur') || t.includes('ashar') || t.includes('maghrib') || t.includes('isya')))) {
-            return { bg: 'bg-blue-50', color: 'text-blue-600', icon: <FaMosque className="text-xl" /> };
-        }
-
-        // Tadarus Al-Qur'an
-        if (c.includes('tadarus') || c.includes('al-qur')) {
-            return { bg: 'bg-blue-50', color: 'text-blue-600', icon: <FaBookOpen className="text-xl" /> };
-        }
-
-        // Hijrati
-        if (c.includes('hijrati')) {
-            return { bg: 'bg-amber-50', color: 'text-amber-600', icon: <FaBookOpen className="text-xl" /> };
-        }
-
-        // Salat Duha
-        if (t.includes('duha') || t.includes('dhuha')) {
-            return { bg: 'bg-amber-50', color: 'text-amber-600', icon: <FaCloudSun className="text-xl" /> };
-        }
-
-        // Salat Tahajud
-        if (t.includes('tahajud')) {
-            return { bg: 'bg-indigo-50', color: 'text-indigo-600', icon: <MdNightsStay className="text-xl" /> };
-        }
-
-        // Salat Rawatib
-        if (t.includes('rawatib')) {
-            return { bg: 'bg-cyan-50', color: 'text-cyan-600', icon: <FaMosque className="text-xl" /> };
-        }
-
-        // Puasa
-        if (t.includes('puasa')) {
-            if (t.includes('daud')) return { bg: 'bg-purple-50', color: 'text-purple-600', icon: <MdNoFood className="text-xl" /> };
-            return { bg: 'bg-rose-50', color: 'text-rose-600', icon: <MdNoFood className="text-xl" /> };
-        }
-
-        // Infaq / Sedekah
-        if (t.includes('infaq') || t.includes('infak') || t.includes('sedekah')) {
-            return { bg: 'bg-emerald-50', color: 'text-emerald-600', icon: <BiSolidDonateHeart className="text-xl" /> };
-        }
-
-        // Bantu Orang Tua
-        if (t.includes('bantu orang tua') || t.includes('ortu')) {
-            return { bg: 'bg-rose-50', color: 'text-rose-600', icon: <FaHeart className="text-xl" /> };
-        }
-
-        // Bantu Sesama
-        if (t.includes('bantu sesama')) {
-            return { bg: 'bg-blue-50', color: 'text-blue-600', icon: <FaHandHoldingHeart className="text-xl" /> };
-        }
-
-        // Melakukan 5S
-        if (t.includes('5s') || t.includes('melakukan 5s')) {
-            return { bg: 'bg-amber-50', color: 'text-amber-600', icon: <FaSmileWink className="text-xl" /> };
-        }
-
-        // 5 Kata Ajaib
-        if (t.includes('kata ajaib') || t.includes('5 kata')) {
-            return { bg: 'bg-purple-50', color: 'text-purple-600', icon: <FaMagic className="text-xl" /> };
-        }
-
-        // Tidak Berkata Kasar
-        if (t.includes('tidak berkata') || t.includes('kasar')) {
-            return { bg: 'bg-teal-50', color: 'text-teal-600', icon: <FaCommentSlash className="text-xl" /> };
-        }
-
-        // Catatan
-        if (t.includes('catatan') || category === 'Catatan') {
-            return { bg: 'bg-blue-50', color: 'text-blue-600', icon: <FaStickyNote className="text-xl" /> };
-        }
-
-        // Ibadah Sunah (general)
-        if (c.includes('ibadah sunah')) {
-            return { bg: 'bg-amber-50', color: 'text-amber-600', icon: <FaStar className="text-xl" /> };
-        }
-
-        // Literasi
-        if (c.includes('literasi') || t.includes('literasi')) {
-            return { bg: 'bg-indigo-50', color: 'text-indigo-600', icon: <FaBookOpen className="text-xl" /> };
-        }
-
-        // Ibadah Lainnya (general)
-        if (c.includes('ibadah lainnya')) {
-            return { bg: 'bg-pink-50', color: 'text-pink-600', icon: <FaHeart className="text-xl" /> };
-        }
-
-        // Fallback
-        return { bg: 'bg-slate-50', color: 'text-slate-600', icon: <FaStar className="text-xl" /> };
-    };
+    // Use centralized getActivityDisplayConfig from activityService
+    // Note: getActivityDisplayConfig takes (category, title) order
+    const getActivityStyle = (title, category) => getActivityDisplayConfig(category, title);
 
     // Group activities by date using a unique key but keeping formatting info
     const groupedActivities = recentActivities.reduce((groups, activity) => {
@@ -678,7 +586,9 @@ const ActivityList = ({ activities }) => {
                                 const style = {
                                     bg: activity.bg || fallbackStyle.bg,
                                     color: activity.color || fallbackStyle.color,
-                                    icon: activity.icon || fallbackStyle.icon
+                                    icon: activity.icon || fallbackStyle.icon,
+                                    categoryBg: fallbackStyle.categoryBg || activity.categoryBg || fallbackStyle.bg,
+                                    categoryColor: fallbackStyle.categoryColor || activity.categoryColor || fallbackStyle.color
                                 };
 
                                 return (
@@ -742,59 +652,44 @@ const ActivityList = ({ activities }) => {
                                             </div>
 
                                             {/* Detail Content */}
-                                            <div className="px-4 pb-4 pt-1 space-y-3">
-                                                {/* Category */}
-                                                <div className="grid grid-cols-[90px_1fr] items-center">
-                                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Kategori</span>
-                                                    <div>
-                                                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-block ${activity.categoryBg || activity.bg || 'bg-blue-50'} ${activity.categoryColor || activity.color || 'text-blue-600'}`}>
-                                                            {activity.category || 'Ibadah'}
-                                                        </span>
+                                            <div className="px-4 pb-4 pt-1 space-y-4">
+                                                {/* Kategori */}
+                                                <div className="flex items-center">
+                                                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Kategori</span>
+                                                    <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
+                                                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${style.categoryBg} ${style.categoryColor}`}>
+                                                        {activity.category || 'Ibadah'}
+                                                    </span>
+                                                </div>
+
+                                                {/* Keterangan */}
+                                                <div className="flex items-start">
+                                                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0 pt-px">Keterangan</span>
+                                                    <span className="text-[10px] font-bold text-slate-400 mr-2 pt-px">:</span>
+                                                    <div className="flex-1">
+                                                        {(activity.subtitle || activity.notes) ? (
+                                                            <p className="text-[11px] text-slate-700 font-medium leading-relaxed italic">
+                                                                "{activity.subtitle || activity.notes}"
+                                                            </p>
+                                                        ) : (
+                                                            <p className="text-[11px] text-slate-400 font-medium italic">
+                                                                -
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 </div>
 
-                                                {/* Description */}
-                                                <div className="grid grid-cols-[90px_1fr] items-baseline">
-                                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Keterangan</span>
-                                                    <p className="text-[11px] font-medium text-slate-600 italic leading-relaxed">
-                                                        {(() => {
-                                                            const title = activity.title || '';
-                                                            const time = activity.time || '';
-                                                            const lowerTitle = title.toLowerCase();
-
-                                                            // NEW: Prefer subtitle if available (carries custom formatted info)
-                                                            if (activity.subtitle) return activity.subtitle;
-
-                                                            // Check if it's a prayer activity
-                                                            if (lowerTitle.includes('shalat') || lowerTitle.includes('sholat')) {
-                                                                // Extract prayer name (remove common words)
-                                                                const prayerName = title.replace(/Shalat|Sholat|Berjamaah|Sendiri|Munfarid|Wajib|Sunnah/gi, '').trim();
-
-                                                                // Determine status
-                                                                let status = '';
-                                                                if (lowerTitle.includes('berjamaah')) status = 'Berjamaah';
-                                                                else if (lowerTitle.includes('sendiri') || lowerTitle.includes('munfarid')) status = 'Sendiri';
-
-                                                                // Format: "Shalat [Name] [Status] - [Time] WIB"
-                                                                const cleanedTime = time.replace(/\s*WIB\s*/gi, '').trim();
-                                                                return `Shalat ${prayerName} ${status} - ${cleanedTime} WIB`.replace(/\s+/g, ' ');
-                                                            }
-
-                                                            // Default fallback
-                                                            const cleanTime = time.replace(/\s*WIB\s*$/i, '');
-                                                            return `"${activity.subtitle || title} • ${cleanTime} WIB"`;
-                                                        })()}
-                                                    </p>
-                                                </div>
-
                                                 {/* Status */}
-                                                <div className="grid grid-cols-[90px_1fr] items-center">
-                                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Status</span>
+                                                <div className="flex items-center">
+                                                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Status</span>
+                                                    <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
                                                     <div className="flex items-center gap-2">
                                                         {statusConfig.isPending ? (
-                                                            <div className="flex items-center gap-2">
-                                                                <FaHourglassHalf className="text-yellow-500 text-xs animate-pulse" />
-                                                                <span className="text-[11px] font-semibold text-yellow-600">Menunggu</span>
+                                                            <div className="flex items-center gap-2 animate-pulse">
+                                                                <FaHourglassHalf className="text-yellow-600 text-sm" />
+                                                                <span className="text-[11px] font-semibold text-yellow-600">
+                                                                    {statusConfig.label}
+                                                                </span>
                                                             </div>
                                                         ) : (
                                                             <div className={`flex items-center gap-2 ${statusConfig.color}`}>
@@ -838,7 +733,7 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
     const navigate = useNavigate();
 
     // Filter verified activities for notifications
-    const verifiedActivities = activities?.filter(a => a.status === 'Terverifikasi') || [];
+    const verifiedActivities = activities?.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui') || [];
 
     return (
         <div className="h-screen bg-[#F8FAFC] font-sans relative overflow-hidden notranslate" translate="no">

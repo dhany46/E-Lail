@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -30,7 +30,8 @@ import {
     FaDonate,
     FaSmileWink,
     FaMagic,
-    FaCommentSlash
+    FaCommentSlash,
+    FaPen
 } from "react-icons/fa";
 import { MdVerified, MdCampaign, MdNotificationsOff, MdNightsStay, MdNoFood } from "react-icons/md";
 import { BiSolidDonateHeart } from "react-icons/bi";
@@ -38,7 +39,8 @@ import { getActivityConfig, getAllWorshipCategories, AVAILABLE_COLORS } from '..
 import { getAppConfig } from '../../../utils/constants';
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
-import { loadAllActivities } from '../../../services/activityService.jsx';
+import { useToast } from '../../../context/ui/ToastContext';
+import { loadAllActivities, updateActivity, getActivityDisplayConfig } from '../../../services/activityService.jsx';
 import { formatToTitleCase } from '../../../utils/textUtils';
 
 
@@ -277,6 +279,412 @@ const CalendarPicker = ({ isOpen, onClose, selectedDate, onDateSelect }) => {
     );
 };
 
+// --- Modern Time Picker Component ---
+// --- Modern Time Picker Component ---
+const ModernTimePicker = ({ value, onChange }) => {
+    const hourRef = useRef(null);
+    const minuteRef = useRef(null);
+
+    // Parse time (HH:mm)
+    const [h, m] = (value || '12:00').split(':');
+
+    // Effect for initial scroll position
+    useEffect(() => {
+        const scrollToValue = (val, container) => {
+            if (!container) return;
+            const target = Array.from(container.children).find(el => el.textContent.trim() === val);
+            if (target) {
+                // Instantly scroll on mount to avoid visual jumping when opening
+                container.scrollTop = target.offsetTop - (container.clientHeight / 2) + (target.clientHeight / 2);
+            }
+        };
+
+        // Small timeout to ensure modal transition and layout stabilization
+        const timer = setTimeout(() => {
+            scrollToValue(h, hourRef.current);
+            scrollToValue(m, minuteRef.current);
+        }, 100);
+
+        return () => clearTimeout(timer);
+    }, [h, m]);
+
+    const handleSelect = (type, val) => {
+        let newH = h;
+        let newM = m;
+        if (type === 'hour') newH = val;
+        if (type === 'minute') newM = val;
+        onChange(`${newH}:${newM}`);
+    };
+
+    const hours = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'));
+    const minutes = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
+
+    return (
+        <div className="bg-slate-50/50 rounded-2xl p-3 border border-slate-100">
+            <div className="flex items-center justify-center gap-6 h-28 relative">
+                {/* Selection Highlight */}
+                <div className="absolute top-1/2 left-0 right-0 h-9 -mt-4.5 bg-white shadow-sm rounded-xl border border-slate-200/50 pointer-events-none" />
+
+                {/* Hours */}
+                <div
+                    ref={hourRef}
+                    className="w-14 h-full overflow-y-auto scrollbar-hide snap-y snap-mandatory relative z-10"
+                >
+                    <div className="h-9.5" /> {/* Spacer */}
+                    {hours.map(item => (
+                        <div
+                            key={item}
+                            onClick={() => handleSelect('hour', item)}
+                            className={`h-9 flex items-center justify-center snap-center cursor-pointer transition-all duration-200 ${item === h ? 'text-xl font-bold text-blue-600' : 'text-base text-slate-400 font-medium'}`}
+                        >
+                            {item}
+                        </div>
+                    ))}
+                    <div className="h-9.5" /> {/* Spacer */}
+                </div>
+
+                <div className="text-xl font-bold text-slate-300 pointer-events-none">:</div>
+
+                {/* Minutes */}
+                <div
+                    ref={minuteRef}
+                    className="w-14 h-full overflow-y-auto scrollbar-hide snap-y snap-mandatory relative z-10"
+                >
+                    <div className="h-9.5" /> {/* Spacer */}
+                    {minutes.map(item => (
+                        <div
+                            key={item}
+                            onClick={() => handleSelect('minute', item)}
+                            className={`h-9 flex items-center justify-center snap-center cursor-pointer transition-all duration-200 ${item === m ? 'text-xl font-bold text-blue-600' : 'text-base text-slate-400 font-medium'}`}
+                        >
+                            {item}
+                        </div>
+                    ))}
+                    <div className="h-9.5" /> {/* Spacer */}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// Edit Activity Modal Component
+const EditActivityModal = ({ isOpen, onClose, activity, onSave }) => {
+    const [formData, setFormData] = useState({});
+    const [isVisible, setIsVisible] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            requestAnimationFrame(() => setIsVisible(true));
+            // Initialize form data based on activity type
+            if (activity) {
+                const activityId = activity.id;
+                const parts = activityId.split('-');
+                const type = parts[3];
+
+                if (type === 'prayer') {
+                    // Extract prayer key from title (e.g. "Salat Zuhur Berjamaah" -> "zuhur")
+                    const titleParts = activity.title.split(' ');
+                    const prayerKey = titleParts[1]?.toLowerCase() || 'subuh';
+
+                    const defaultTimes = {
+                        subuh: '04:45',
+                        zuhur: '12:15',
+                        asar: '15:30',
+                        magrib: '18:10',
+                        isya: '19:25'
+                    };
+                    const defaultTime = defaultTimes[prayerKey] || '12:00';
+
+                    // Extract time and congregation from subtitle
+                    const isCongregation = activity.subtitle?.includes('berjamaah') || false;
+                    const timeMatch = activity.subtitle?.match(/(\d{1,2}:\d{2})/);
+                    setFormData({
+                        type: 'prayer',
+                        time: timeMatch ? timeMatch[1] : defaultTime,
+                        isCongregation
+                    });
+                } else if (type === 'tadarus') {
+                    const subtype = parts[4];
+                    if (subtype === 'quran') {
+                        // Extract from subtitle: "Surat Al-Mulk • Ayat 1 - 10"
+                        const subtitleParts = activity.subtitle?.split('•') || [];
+                        const surah = subtitleParts[0]?.replace('Surat ', '').trim() || '';
+                        const ayatMatch = subtitleParts[1]?.match(/Ayat (\d+) - (\d+)/);
+                        setFormData({
+                            type: 'quran',
+                            surah,
+                            ayatStart: ayatMatch ? ayatMatch[1] : '',
+                            ayatEnd: ayatMatch ? ayatMatch[2] : ''
+                        });
+                    } else if (subtype === 'hijrati') {
+                        // Extract from subtitle: "Jilid 1 • Halaman 5"
+                        const jilidMatch = activity.subtitle?.match(/Jilid (\S+)/);
+                        const pageMatch = activity.subtitle?.match(/Halaman (\S+)/);
+                        setFormData({
+                            type: 'hijrati',
+                            jilid: jilidMatch ? jilidMatch[1] : '',
+                            page: pageMatch ? pageMatch[1] : ''
+                        });
+                    }
+                } else if (type === 'additional') {
+                    setFormData({
+                        type: 'additional',
+                        note: activity.subtitle || ''
+                    });
+                } else if (type === 'literacy') {
+                    // Extract from subtitle: "Buku ABC • Halaman 10"
+                    const subtitleParts = activity.subtitle?.split('•') || [];
+                    const title = subtitleParts[0]?.trim() || '';
+                    const pageMatch = subtitleParts[1]?.match(/Halaman (\S+)/);
+                    setFormData({
+                        type: 'literacy',
+                        title,
+                        page: pageMatch ? pageMatch[1] : ''
+                    });
+                } else if (type === 'note') {
+                    setFormData({
+                        type: 'note',
+                        notes: activity.subtitle || ''
+                    });
+                }
+            }
+        } else {
+            setIsVisible(false);
+            setFormData({});
+        }
+    }, [isOpen, activity]);
+
+    const handleSave = async () => {
+        setIsSaving(true);
+        try {
+            const success = await onSave(activity.id, formData);
+            if (success) {
+                onClose();
+            }
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    if (!isOpen || !activity) return null;
+
+    const getActivityType = () => {
+        const parts = activity.id.split('-');
+        return parts[3];
+    };
+
+    const activityType = getActivityType();
+
+    return createPortal(
+        <div
+            className={`fixed inset-0 z-[200] flex items-center justify-center p-6 transition-all duration-300 ${isVisible ? 'bg-black/60 backdrop-blur-md' : 'bg-black/0 pointer-events-none'}`}
+            onClick={onClose}
+        >
+            <div
+                className={`w-full max-w-[340px] bg-white rounded-[2rem] transition-all duration-300 shadow-2xl overflow-hidden flex flex-col ${isVisible ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}
+                onClick={(e) => e.stopPropagation()}
+            >
+                {/* Header */}
+                <div className="flex items-center justify-between px-5 py-4 border-b border-slate-50 bg-white">
+                    <button
+                        onClick={onClose}
+                        className="text-rose-500 font-bold text-sm hover:opacity-70 transition-opacity"
+                    >
+                        Batal
+                    </button>
+                    <h3 className="text-[15px] font-extrabold text-slate-800">Edit Aktivitas</h3>
+                    <div className="w-10"></div>
+                </div>
+
+                {/* Content */}
+                <div className="p-4 space-y-5 overflow-y-auto flex-1 scrollbar-hide">
+                    {/* Activity Title Display */}
+                    <div className="flex items-center gap-2.5 p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                        <div className={`size-8 rounded-lg ${activity.bg} flex items-center justify-center shrink-0`}>
+                            <span className={`${activity.color} text-xs`}>{activity.icon}</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <h4 className="font-extrabold text-slate-800 text-[13px] truncate">{formatToTitleCase(activity.title)}</h4>
+                            <span className="text-[9px] text-slate-400 font-bold">{activity.category}</span>
+                        </div>
+                    </div>
+
+                    {/* Dynamic Form Fields */}
+                    {activityType === 'prayer' && (
+                        <div className="space-y-3.5">
+                            <div>
+                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Waktu Salat</label>
+                                <ModernTimePicker
+                                    value={formData.time || ''}
+                                    onChange={(val) => setFormData({ ...formData, time: val })}
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Cara Salat</label>
+                                <div className="flex bg-slate-50 p-1 rounded-xl gap-1 border border-slate-100">
+                                    <button
+                                        type="button"
+                                        className={`flex-1 py-2 rounded-lg text-[13px] font-extrabold transition-all flex items-center justify-center gap-1.5 ${formData.isCongregation ? 'bg-emerald-500 text-white shadow-md' : 'bg-transparent text-slate-400'}`}
+                                        onClick={() => setFormData({ ...formData, isCongregation: true })}
+                                    >
+                                        <span className="material-symbols-outlined text-base notranslate">groups</span>
+                                        <span>Berjamaah</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`flex-1 py-2 rounded-lg text-[13px] font-extrabold transition-all flex items-center justify-center gap-1.5 ${!formData.isCongregation ? 'bg-blue-500 text-white shadow-md' : 'bg-transparent text-slate-400'}`}
+                                        onClick={() => setFormData({ ...formData, isCongregation: false })}
+                                    >
+                                        <span className="material-symbols-outlined text-base notranslate">person</span>
+                                        <span>Sendiri</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {activityType === 'tadarus' && formData.type === 'quran' && (
+                        <div className="space-y-3.5">
+                            <div>
+                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Nama Surat</label>
+                                <input
+                                    type="text"
+                                    placeholder="Contoh: Al-Mulk"
+                                    value={formData.surah || ''}
+                                    onChange={(e) => setFormData({ ...formData, surah: e.target.value })}
+                                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-blue-400 transition-all"
+                                />
+                            </div>
+                            <div className="flex gap-4">
+                                <div className="flex-1">
+                                    <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Ayat Mulai</label>
+                                    <input
+                                        type="number"
+                                        placeholder="1"
+                                        value={formData.ayatStart || ''}
+                                        onChange={(e) => setFormData({ ...formData, ayatStart: e.target.value })}
+                                        className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-blue-400 transition-all text-center"
+                                    />
+                                </div>
+                                <div className="flex-1">
+                                    <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Ayat Selesai</label>
+                                    <input
+                                        type="number"
+                                        placeholder="10"
+                                        value={formData.ayatEnd || ''}
+                                        onChange={(e) => setFormData({ ...formData, ayatEnd: e.target.value })}
+                                        className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-blue-400 transition-all text-center"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {activityType === 'tadarus' && formData.type === 'hijrati' && (
+                        <div className="flex gap-4">
+                            <div className="flex-1">
+                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Jilid</label>
+                                <input
+                                    type="text"
+                                    placeholder="Contoh: 1"
+                                    value={formData.jilid || ''}
+                                    onChange={(e) => setFormData({ ...formData, jilid: e.target.value })}
+                                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-amber-400 transition-all text-center"
+                                />
+                            </div>
+                            <div className="flex-1">
+                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Halaman</label>
+                                <input
+                                    type="number"
+                                    placeholder="1"
+                                    value={formData.page || ''}
+                                    onChange={(e) => setFormData({ ...formData, page: e.target.value })}
+                                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-amber-400 transition-all text-center"
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {activityType === 'additional' && (
+                        <div>
+                            <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Catatan</label>
+                            <textarea
+                                placeholder="Tulis catatan..."
+                                value={formData.note || ''}
+                                onChange={(e) => setFormData({ ...formData, note: e.target.value })}
+                                rows={2}
+                                className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 outline-none focus:border-blue-400 transition-all resize-none"
+                            />
+                        </div>
+                    )}
+
+                    {activityType === 'literacy' && (
+                        <div className="space-y-4">
+                            <div>
+                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Judul Buku</label>
+                                <input
+                                    type="text"
+                                    placeholder="Tulis judul buku..."
+                                    value={formData.title || ''}
+                                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-indigo-400 transition-all"
+                                />
+                            </div>
+                            <div>
+                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Halaman</label>
+                                <input
+                                    type="number"
+                                    placeholder="Contoh: 10"
+                                    value={formData.page || ''}
+                                    onChange={(e) => setFormData({ ...formData, page: e.target.value })}
+                                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-indigo-400 transition-all text-center"
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {activityType === 'note' && (
+                        <div>
+                            <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Catatan Tambahan</label>
+                            <textarea
+                                placeholder="Tulis catatan..."
+                                value={formData.notes || ''}
+                                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                                rows={2}
+                                className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 outline-none focus:border-blue-400 transition-all resize-none"
+                            />
+                        </div>
+                    )}
+                </div>
+
+                {/* Footer */}
+                <div className="px-4 pb-4 pt-0">
+                    <button
+                        onClick={handleSave}
+                        disabled={isSaving}
+                        className={`w-full py-3 rounded-2xl font-extrabold text-sm transition-all ${isSaving
+                            ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                            : 'bg-gradient-to-r from-blue-500 to-sky-500 text-white shadow-lg shadow-blue-200 active:scale-[0.98]'
+                            }`}
+                    >
+                        {isSaving ? (
+                            <span className="flex items-center justify-center gap-2">
+                                <div className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                Menyimpan...
+                            </span>
+                        ) : (
+                            'Simpan Perubahan'
+                        )}
+                    </button>
+                </div>
+            </div>
+        </div>,
+        document.body
+    );
+};
+
 const HistoryHeader = ({ user }) => {
     const navigate = useNavigate();
 
@@ -383,6 +791,7 @@ const HeroStats = ({ stats }) => {
 const HistoryMobile = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
+    const toast = useToast();
 
     // Load activities from localStorage
     const [activities, setActivities] = useState(() => loadAllActivities());
@@ -396,6 +805,7 @@ const HistoryMobile = () => {
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [dateFilter, setDateFilter] = useState('');
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+    const [editingActivity, setEditingActivity] = useState(null);
 
     const filterOptions = [
         { id: "Semua", label: "Semua", icon: "✨", color: "text-blue-600", bg: "bg-blue-50" },
@@ -420,6 +830,17 @@ const HistoryMobile = () => {
             ...prev,
             [cardId]: !prev[cardId]
         }));
+    };
+
+    // Handle saving edited activity
+    const handleSaveEdit = (activityId, formData) => {
+        const success = updateActivity(activityId, formData);
+        if (success) {
+            // Reload activities to reflect changes
+            setActivities(loadAllActivities());
+            toast.success("Laporan berhasil diperbarui! ✨");
+        }
+        return success;
     };
 
     // Load activities from localStorage with auto-refresh
@@ -547,15 +968,8 @@ const HistoryMobile = () => {
         };
     };
 
-
-    const getActivityConfig = (category, title) => {
-        if (category === 'Shalat Wajib') return { bg: 'bg-blue-50', color: 'text-blue-600', icon: <FaMosque className="text-xl" /> };
-        if (category === 'Shalat Sunnah') return { bg: 'bg-purple-50', color: 'text-purple-600', icon: <FaCloudMoon className="text-xl" /> };
-        if (category === 'Tadarus' || category === 'Hafalan') return { bg: 'bg-emerald-50', color: 'text-emerald-600', icon: <FaBookOpen className="text-xl" /> };
-        if (title.toLowerCase().includes('infaq') || title.toLowerCase().includes('shodaqoh')) return { bg: 'bg-green-50', color: 'text-green-600', icon: <BiSolidDonateHeart className="text-xl" /> };
-        if (category === 'Catatan' || title.toLowerCase().includes('bantu')) return { bg: 'bg-orange-50', color: 'text-orange-600', icon: <FaHeart className="text-xl" /> };
-        return { bg: 'bg-slate-50', color: 'text-slate-600', icon: <FaStar className="text-xl" /> };
-    };
+    // Use centralized getActivityDisplayConfig from activityService
+    const getActivityConfig = getActivityDisplayConfig;
 
     // Helper to safely format date
     const formatDateFull = (dateStr) => {
@@ -859,16 +1273,18 @@ const HistoryMobile = () => {
 
                                                                                     <div className="space-y-4 px-1">
                                                                                         {/* Kategori */}
-                                                                                        <div className="flex items-center gap-3">
-                                                                                            <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-20 shrink-0">Kategori</span>
-                                                                                            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${activity.categoryBg || activity.bg || activityConfig.bg} ${activity.categoryColor || activity.color || activityConfig.color}`}>
+                                                                                        <div className="flex items-center">
+                                                                                            <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Kategori</span>
+                                                                                            <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
+                                                                                            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${activityConfig.bg || activity.categoryBg || 'bg-pink-100'} ${activityConfig.color || activity.categoryColor || 'text-pink-600'}`}>
                                                                                                 {activity.category}
                                                                                             </span>
                                                                                         </div>
 
                                                                                         {/* Keterangan */}
-                                                                                        <div className="flex items-start gap-3">
-                                                                                            <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-20 shrink-0 mt-0.5">Keterangan</span>
+                                                                                        <div className="flex items-start">
+                                                                                            <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0 pt-px">Keterangan</span>
+                                                                                            <span className="text-[10px] font-bold text-slate-400 mr-2 pt-px">:</span>
                                                                                             <div className="flex-1">
                                                                                                 {(activity.subtitle || activity.notes) ? (
                                                                                                     <p className="text-[11px] text-slate-700 font-medium leading-relaxed italic">
@@ -882,10 +1298,11 @@ const HistoryMobile = () => {
                                                                                             </div>
                                                                                         </div>
 
-                                                                                        {/* Status - Style rapi tanpa shape box */}
-                                                                                        <div className="flex items-start gap-3">
-                                                                                            <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-20 shrink-0 mt-1">Status</span>
-                                                                                            <div className="flex items-center gap-2 mt-1">
+                                                                                        {/* Status */}
+                                                                                        <div className="flex items-center">
+                                                                                            <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Status</span>
+                                                                                            <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
+                                                                                            <div className="flex items-center gap-2">
                                                                                                 {statusConfig.isPending ? (
                                                                                                     <div className="flex items-center gap-2 animate-pulse">
                                                                                                         <FaHourglassHalf className="text-yellow-600 text-sm" />
@@ -900,6 +1317,30 @@ const HistoryMobile = () => {
                                                                                                     </div>
                                                                                                 )}
                                                                                             </div>
+                                                                                        </div>
+
+                                                                                        {/* Edit Button - Disabled when verified */}
+                                                                                        <div className="mt-4 pt-3 border-t border-slate-100">
+                                                                                            {statusConfig.isPending ? (
+                                                                                                <button
+                                                                                                    onClick={(e) => {
+                                                                                                        e.stopPropagation();
+                                                                                                        setEditingActivity(activity);
+                                                                                                    }}
+                                                                                                    className="w-full py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center gap-2 transition-all hover:bg-blue-100 active:scale-[0.98] border border-blue-100"
+                                                                                                >
+                                                                                                    <FaPen className="text-xs" />
+                                                                                                    <span>Edit Laporan</span>
+                                                                                                </button>
+                                                                                            ) : (
+                                                                                                <button
+                                                                                                    disabled
+                                                                                                    className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-slate-200"
+                                                                                                >
+                                                                                                    <FaCheckCircle className="text-xs" />
+                                                                                                    <span>Sudah Diverifikasi</span>
+                                                                                                </button>
+                                                                                            )}
                                                                                         </div>
                                                                                     </div>
                                                                                 </div>
@@ -1012,6 +1453,14 @@ const HistoryMobile = () => {
                         setDateFilter(date);
                         if (date) setFilter("Semua");
                     }}
+                />
+
+                {/* Edit Activity Modal */}
+                <EditActivityModal
+                    isOpen={!!editingActivity}
+                    onClose={() => setEditingActivity(null)}
+                    activity={editingActivity}
+                    onSave={handleSaveEdit}
                 />
             </div>
 

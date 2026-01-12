@@ -32,6 +32,7 @@ const loadAllActivities = () => {
                         rawTime: prayerTime || '00:00',
                         title: `Shalat ${prayerId || 'Wajib'} ${isCongregation ? 'Berjamaah' : 'Sendiri'}`,
                         time: `${formattedDate}${prayerTime ? `, ${prayerTime} WIB` : ''}`,
+                        status: (isObject && prayer.status) || "Menunggu",
                         points: isCongregation ? 25 : 10,
                         icon: "mosque",
                         color: "bg-primary/10 text-primary"
@@ -47,6 +48,7 @@ const loadAllActivities = () => {
                     rawTime: data.tadarus.submittedAt || '23:59',
                     title: `Membaca Surat ${data.tadarus.surah}`,
                     time: formattedDate,
+                    status: data.tadarus.status || "Menunggu",
                     points: 50,
                     icon: "menu_book",
                     color: "bg-amber-100 text-amber-600"
@@ -72,6 +74,7 @@ const loadAllActivities = () => {
                         rawTime: itemTime || '23:59',
                         title: info.label,
                         time: `${formattedDate}${itemTime ? `, ${itemTime} WIB` : ''}`,
+                        status: (isObject && item.status) || "Menunggu",
                         points: info.points,
                         icon: info.icon,
                         color: "bg-purple-100 text-purple-600"
@@ -116,8 +119,10 @@ const ProfileDesktop = () => {
 
         // Calculate stats
         const today = new Date().toISOString().split('T')[0];
-        const totalPoints = allActivities.reduce((sum, a) => sum + a.points, 0);
-        const todayActivities = allActivities.filter(a => a.rawDate === today);
+        const verifiedActivities = allActivities.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui');
+
+        const totalPoints = verifiedActivities.reduce((sum, a) => sum + a.points, 0);
+        const todayActivities = verifiedActivities.filter(a => a.rawDate === today);
         const todayPoints = todayActivities.reduce((sum, a) => sum + a.points, 0);
 
         setStats({

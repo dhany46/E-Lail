@@ -104,10 +104,38 @@ export const localAuthAdapter = {
     try {
       initializeAuthStorage();
       const users = getUsers();
-      const user = users.find(u => 
-        u.email?.toLowerCase() === email?.toLowerCase() && 
+
+      // Check in standard auth users (Admin)
+      let user = users.find(u =>
+        u.email?.toLowerCase() === email?.toLowerCase() &&
         (u.role === 'Admin' || u.role === 'Guru')
       );
+
+      // If not found in auth_users, check in teachers_data
+      if (!user) {
+        const teachersData = localStorage.getItem('teachers_data');
+        if (teachersData) {
+          try {
+            const teachers = JSON.parse(teachersData);
+            const teacher = teachers.find(t => t.email?.toLowerCase() === email?.toLowerCase());
+
+            if (teacher) {
+              user = {
+                id: teacher.id || `guru_${Date.now()}`,
+                email: teacher.email,
+                name: teacher.name,
+                role: 'Guru',
+                class: teacher.class, // Important: assigned class
+                niy: teacher.niy,
+                photo: teacher.photo,
+                color: teacher.color
+              };
+            }
+          } catch (e) {
+            console.error('[Auth] Error parsing teachers_data:', e);
+          }
+        }
+      }
 
       if (!user) {
         return {
@@ -244,7 +272,7 @@ export const localAuthAdapter = {
   getSession: () => {
     try {
       const session = getSession();
-      
+
       // Check legacy 'user' key for backward compatibility
       if (!session) {
         const legacyUser = localStorage.getItem('user');
@@ -293,7 +321,7 @@ export const localAuthAdapter = {
    */
   onAuthStateChange: (callback) => {
     authSubscribers.push(callback);
-    
+
     // Immediately call with current session
     const { data } = localAuthAdapter.getSession();
     if (data.session) {
@@ -325,7 +353,7 @@ export const localAuthAdapter = {
 
       const updatedUser = { ...sessionData.session.user, ...userData };
       const updatedSession = { ...sessionData.session, user: updatedUser };
-      
+
       saveSession(updatedSession);
 
       // Update in users list too

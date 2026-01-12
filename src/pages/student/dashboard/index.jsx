@@ -57,19 +57,23 @@ const Dashboard = () => {
             return activityDate >= semesterStart && activityDate <= semesterEnd;
         });
 
-        const totalPoints = semesterActivities.reduce((sum, a) => sum + a.points, 0);
+        // Filter for verified/approved activities for points
+        const verifiedSemesterActivities = semesterActivities.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui');
+        const totalPoints = verifiedSemesterActivities.reduce((sum, a) => sum + a.points, 0);
 
-        // Today stats remains based on ALL activities for today (regardless of semester logic, though usually overlaps)
+        // Today stats
         const todayActivities = activities.filter(a => a.rawDate === today);
-        const todayPoints = todayActivities.reduce((sum, a) => sum + a.points, 0);
+        const verifiedTodayActivities = todayActivities.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui');
+
+        const todayPoints = verifiedTodayActivities.reduce((sum, a) => sum + a.points, 0);
         const pendingCount = activities.filter(a => a.status === 'Menunggu').length;
-        const todayCount = todayActivities.length;
+        const todayCount = todayActivities.length; // Show all reported activities for today as progress
 
         setStats({
-            totalPoints, // Now stores Semester Points
-            todayPoints,
+            totalPoints, // Now stores Semester Verified Points
+            todayPoints, // Today Verified Points
             pendingCount,
-            todayCount,
+            todayCount, // Today Reported Count (Progress)
             targetDaily: getAppConfig().dailyTarget,
             semesterLabel,
             academicYearLabel

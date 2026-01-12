@@ -42,7 +42,7 @@ export const ToastProvider = ({ children }) => {
         <ToastContext.Provider value={toast}>
             {children}
             {createPortal(
-                <div className="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none">
+                <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[9999] flex flex-col gap-3 pointer-events-none w-full max-w-xs sm:max-w-md items-center">
                     {toasts.map(t => (
                         <Toast
                             key={t.id}
