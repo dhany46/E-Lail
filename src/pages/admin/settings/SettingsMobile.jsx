@@ -109,7 +109,7 @@ const SettingsMobile = () => {
                     color="bg-rose-500"
                 />
                 <SettingItem
-                    icon={require('lucide-react').CloudUpload}
+                    icon={CloudUpload}
                     label="Migrasi ke Cloud"
                     sublabel="Upload data ke Supabase"
                     color="bg-sky-500"
