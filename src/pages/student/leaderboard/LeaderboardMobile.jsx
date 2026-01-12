@@ -8,7 +8,10 @@ import { formatToTitleCase } from '../../../utils/textUtils';
 
 
 
-import { getLeaderboard, formatLastUpdate, formatName } from '../../../services/leaderboardService';
+import { getLeaderboard, formatLastUpdate } from '../../../services/leaderboardService';
+
+// Helper alias for display
+const formatName = formatToTitleCase;
 
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -258,7 +261,6 @@ const LeaderboardMobile = () => {
                                                 className="flex flex-col items-center w-[28%]"
                                             >
                                                 {leaderboardData[1] ? (() => {
-                                                    const rankChange = leaderboardData[1].previousRank ? leaderboardData[1].previousRank - 2 : 0;
                                                     return (
                                                         <>
                                                             <div className="relative mb-4 group">
@@ -302,7 +304,6 @@ const LeaderboardMobile = () => {
                                                 className="flex flex-col items-center w-[38%] -mt-6"
                                             >
                                                 {leaderboardData[0] ? (() => {
-                                                    const rankChange = leaderboardData[0].previousRank ? leaderboardData[0].previousRank - 1 : 0;
                                                     return (
                                                         <>
                                                             <div className="relative mb-4 group">
@@ -349,7 +350,6 @@ const LeaderboardMobile = () => {
                                                 className="flex flex-col items-center w-[28%]"
                                             >
                                                 {leaderboardData[2] ? (() => {
-                                                    const rankChange = leaderboardData[2].previousRank ? leaderboardData[2].previousRank - 3 : 0;
                                                     return (
                                                         <>
                                                             <div className="relative mb-4 group">
