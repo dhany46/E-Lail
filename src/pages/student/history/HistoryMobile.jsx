@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { fetchActivities, saveActivity, getActivityDisplayConfig } from '../../../services/activityService';
 import {
     FaMosque,
     FaBookOpen,
@@ -35,15 +36,8 @@ import {
 } from "react-icons/fa";
 import { MdVerified, MdCampaign, MdNotificationsOff, MdNightsStay, MdNoFood } from "react-icons/md";
 import { BiSolidDonateHeart } from "react-icons/bi";
-import { getActivityConfig, getAllWorshipCategories, AVAILABLE_COLORS } from '../../../utils/worshipConfig';
-import { getAppConfig } from '../../../utils/constants';
-import StudentHeader from '../../../components/student/header/StudentHeader';
-import { useAuth } from '../../../context/auth/AuthContext';
-import { useToast } from '../../../context/ui/ToastContext';
-import { loadAllActivities, updateActivity, getActivityDisplayConfig } from '../../../services/activityService.jsx';
-import { formatToTitleCase } from '../../../utils/textUtils';
 
-
+// Achievement Popup Component
 const AchievementPopup = ({ onClose }) => {
     const [isVisible, setIsVisible] = useState(false);
 
@@ -794,7 +788,7 @@ const HistoryMobile = () => {
     const toast = useToast();
 
     // Load activities for current student only
-    const [activities, setActivities] = useState(() => loadAllActivities(user?.nis));
+    const [activities, setActivities] = useState([]);
 
     const [filter, setFilter] = useState("Semua");
     const [stats, setStats] = useState({ totalPoints: 0, todayPoints: 0 });
@@ -833,35 +827,40 @@ const HistoryMobile = () => {
     };
 
     // Handle saving edited activity
-    const handleSaveEdit = (activityId, formData) => {
-        const success = updateActivity(activityId, formData);
-        if (success) {
-            // Reload activities to reflect changes
-            setActivities(loadAllActivities(user?.nis));
-            toast.success("Laporan berhasil diperbarui! ✨");
+    const handleSaveEdit = async (activityId, formData) => {
+        try {
+            const success = await saveActivity(activityId, formData);
+            if (success) {
+                // Reload activities to reflect changes
+                if (user?.id || user?.nis) {
+                    const latestData = await fetchActivities(user.id || user.nis);
+                    setActivities(latestData);
+                }
+                toast.success("Laporan berhasil diperbarui! ✨");
+            }
+            return success;
+        } catch (error) {
+            console.error("Update failed:", error);
+            toast.error("Gagal memperbarui laporan.");
+            return false;
         }
-        return success;
     };
 
-    // Load activities from localStorage with auto-refresh
+    // Load activities from Supabase
     useEffect(() => {
-        const loadActivities = () => {
-            const loadedActivities = loadAllActivities(user?.nis);
-            setActivities(loadedActivities);
+        const loadActivities = async () => {
+            if (user?.id || user?.nis) {
+                try {
+                    const loadedActivities = await fetchActivities(user.id || user.nis);
+                    setActivities(loadedActivities);
+                } catch (error) {
+                    console.error("Failed to load activities:", error);
+                }
+            }
         };
 
         loadActivities();
-
-        // Listen for storage events (e.g. from other tabs or updates)
-        const handleStorageChange = () => loadActivities();
-        window.addEventListener('storage', handleStorageChange);
-
-        // Also simpler interval check or focus check could be added if needed, 
-        // but for now relying on storage event + initial load.
-        // If the user navigates within the app, the component remounts and loadActivities() runs.
-
-        return () => window.removeEventListener('storage', handleStorageChange);
-    }, []);
+    }, [user]);
 
     // Calculate stats
     useEffect(() => {

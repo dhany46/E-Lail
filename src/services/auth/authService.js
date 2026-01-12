@@ -5,10 +5,10 @@
  * Currently uses localAuthAdapter, can be swapped to supabaseAuthAdapter later.
  */
 
-import { localAuthAdapter } from './localAuthAdapter.js';
+import { supabaseAuthAdapter } from './supabaseAuthAdapter.js';
 
-// Use local adapter for now, swap to Supabase adapter later
-const authAdapter = localAuthAdapter;
+// Use supabase adapter
+const authAdapter = supabaseAuthAdapter;
 
 /**
  * Auth Service - Supabase-compatible API

@@ -1,33 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Filter, CheckCircle2, Clock, Calendar, ChevronRight, User } from 'lucide-react';
-import { loadAllActivities } from '../../../services/activityService.jsx';
+import { fetchAllActivities } from '../../../services/activityService.jsx';
 
 const ActivitiesMobile = () => {
     const [filterStatus, setFilterStatus] = useState('Semua');
     const [logs, setLogs] = useState([]);
 
     useEffect(() => {
-        const activities = loadAllActivities();
-        const mappedLogs = activities.map((act, index) => {
-            // Map student-side status to admin-side status names
-            let status = 'Pending';
-            if (act.status === 'Terverifikasi' || act.status === 'Disetujui') status = 'Verified';
-            else if (act.status === 'Ditolak') status = 'Rejected';
+        const loadLogs = async () => {
+            const activities = await fetchAllActivities();
+            const mappedLogs = activities.map((act, index) => {
+                // Map student-side status to admin-side status names
+                let status = 'Pending';
+                if (act.status === 'Terverifikasi' || act.status === 'Disetujui') status = 'Verified';
+                else if (act.status === 'Ditolak') status = 'Rejected';
 
-            return {
-                id: act.id || index,
-                student: "Siswa",
-                class: 'Umum',
-                activity: act.title,
-                subtitle: act.subtitle,
-                time: act.time,
-                date: act.date,
-                status: status,
-                points: `+${act.points}`,
-                rawActivity: act // Keep original for more details if expanded
-            };
-        });
-        setLogs(mappedLogs);
+                return {
+                    id: act.id || index,
+                    student: "Siswa", // Placeholder
+                    class: 'Umum',
+                    activity: act.title,
+                    subtitle: act.subtitle,
+                    time: act.time,
+                    date: act.date,
+                    status: status,
+                    points: `+${act.points}`,
+                    rawActivity: act // Keep original for more details if expanded
+                };
+            });
+            setLogs(mappedLogs);
+        };
+        loadLogs();
     }, []);
 
     const filteredLogs = filterStatus === 'Semua'

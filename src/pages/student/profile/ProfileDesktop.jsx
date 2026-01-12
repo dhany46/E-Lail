@@ -1,100 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-// Helper function to load all activities from localStorage (same as Dashboard)
-const loadAllActivities = () => {
-    const allActivities = [];
-
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('daily_report_')) {
-            const dateStr = key.replace('daily_report_', '');
-            const data = JSON.parse(localStorage.getItem(key));
-
-            const dateObj = new Date(dateStr);
-            const isToday = dateStr === new Date().toISOString().split('T')[0];
-            const formattedDate = isToday ? 'Hari ini' : dateObj.toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'short'
-            });
-
-            // Process prayers
-            if (data.prayers && Array.isArray(data.prayers)) {
-                data.prayers.forEach((prayer, idx) => {
-                    const isObject = typeof prayer === 'object' && prayer !== null;
-                    const prayerId = isObject ? prayer.id : prayer;
-                    const prayerTime = isObject && prayer.time ? prayer.time : null;
-                    const isCongregation = isObject ? prayer.isCongregation : false;
-
-                    allActivities.push({
-                        id: `${dateStr}-prayer-${idx}`,
-                        rawDate: dateStr,
-                        rawTime: prayerTime || '00:00',
-                        title: `Shalat ${prayerId || 'Wajib'} ${isCongregation ? 'Berjamaah' : 'Sendiri'}`,
-                        time: `${formattedDate}${prayerTime ? `, ${prayerTime} WIB` : ''}`,
-                        status: (isObject && prayer.status) || "Menunggu",
-                        points: isCongregation ? 25 : 10,
-                        icon: "mosque",
-                        color: "bg-primary/10 text-primary"
-                    });
-                });
-            }
-
-            // Process tadarus
-            if (data.tadarus && typeof data.tadarus === 'object') {
-                allActivities.push({
-                    id: `${dateStr}-tadarus`,
-                    rawDate: dateStr,
-                    rawTime: data.tadarus.submittedAt || '23:59',
-                    title: `Membaca Surat ${data.tadarus.surah}`,
-                    time: formattedDate,
-                    status: data.tadarus.status || "Menunggu",
-                    points: 50,
-                    icon: "menu_book",
-                    color: "bg-amber-100 text-amber-600"
-                });
-            }
-
-            // Process additional worships
-            if (data.additional && Array.isArray(data.additional)) {
-                const additionalLabels = {
-                    'dhuha': { label: 'Sholat Dhuha', icon: 'mosque', points: 15 },
-                    'infaq': { label: 'Infaq / Sedekah', icon: 'volunteer_activism', points: 10 },
-                    'help': { label: 'Membantu Orang Tua', icon: 'favorite', points: 25 }
-                };
-                data.additional.forEach((item, idx) => {
-                    const isObject = typeof item === 'object' && item !== null;
-                    const itemId = isObject ? item.id : item;
-                    const itemTime = isObject && item.submittedAt ? item.submittedAt : null;
-
-                    const info = additionalLabels[itemId] || { label: itemId, icon: 'star', points: 10 };
-                    allActivities.push({
-                        id: `${dateStr}-additional-${idx}`,
-                        rawDate: dateStr,
-                        rawTime: itemTime || '23:59',
-                        title: info.label,
-                        time: `${formattedDate}${itemTime ? `, ${itemTime} WIB` : ''}`,
-                        status: (isObject && item.status) || "Menunggu",
-                        points: info.points,
-                        icon: info.icon,
-                        color: "bg-purple-100 text-purple-600"
-                    });
-                });
-            }
-        }
-    }
-
-    // Sort by date and time (newest first)
-    allActivities.sort((a, b) => {
-        const dateCompare = new Date(b.rawDate) - new Date(a.rawDate);
-        if (dateCompare !== 0) return dateCompare;
-        return b.rawTime.localeCompare(a.rawTime);
-    });
-    return allActivities;
-};
+import { fetchActivities } from '../../../services/activityService';
+import { useAuth } from '../../../context/auth/AuthContext';
+import { formatToTitleCase } from '../../../utils/textUtils';
 
 const ProfileDesktop = () => {
     const navigate = useNavigate();
+    const { user } = useAuth(); // Use real user
     const [activities, setActivities] = useState([]);
     const [stats, setStats] = useState({
         totalPoints: 0,
@@ -102,35 +15,45 @@ const ProfileDesktop = () => {
         todayPoints: 0
     });
 
-    // Student info - same as Dashboard
+    // Helper to format student info safely
     const studentInfo = {
-        name: "Ahmad",
-        fullName: "Ahmad Zaki",
-        classRoom: "4B",
-        className: "Kelas 4 Abu Bakar",
-        nis: "12345678",
-        teacher: "Ust. Abdullah"
+        name: user?.name ? formatToTitleCase(user.name.split(' ')[0]) : "Siswa",
+        fullName: user?.name ? formatToTitleCase(user.name) : "Nama Siswa",
+        classRoom: user?.class || "-",
+        className: user?.class || "Kelas -",
+        nis: user?.nis || "-",
+        teacher: "Wali Kelas" // Teacher info not in user object yet, usually in classes data
     };
 
     // Load data on mount
     useEffect(() => {
-        const allActivities = loadAllActivities();
-        setActivities(allActivities);
+        const loadData = async () => {
+            if (user?.id || user?.nis) {
+                try {
+                    const allActivities = await fetchActivities(user.id || user.nis);
+                    setActivities(allActivities);
 
-        // Calculate stats
-        const today = new Date().toISOString().split('T')[0];
-        const verifiedActivities = allActivities.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui');
+                    // Calculate stats
+                    const today = new Date().toISOString().split('T')[0];
+                    const verifiedActivities = allActivities.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui');
 
-        const totalPoints = verifiedActivities.reduce((sum, a) => sum + a.points, 0);
-        const todayActivities = verifiedActivities.filter(a => a.rawDate === today);
-        const todayPoints = todayActivities.reduce((sum, a) => sum + a.points, 0);
+                    const totalPoints = verifiedActivities.reduce((sum, a) => sum + (a.points || 0), 0);
+                    const todayActivities = verifiedActivities.filter(a => a.rawDate === today);
+                    const todayPoints = todayActivities.reduce((sum, a) => sum + (a.points || 0), 0);
 
-        setStats({
-            totalPoints,
-            totalActivities: allActivities.length,
-            todayPoints
-        });
-    }, []);
+                    setStats({
+                        totalPoints,
+                        totalActivities: allActivities.length,
+                        todayPoints
+                    });
+                } catch (err) {
+                    console.error("Failed to load activities", err);
+                }
+            }
+        };
+
+        loadData();
+    }, [user]);
 
     // Calculate level based on points
     const getLevel = (points) => {

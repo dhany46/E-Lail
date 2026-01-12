@@ -8,7 +8,7 @@ import { MdVerified, MdOutlineWbTwilight, MdLightMode, MdSunny, MdNightsStay, Md
 import { useStudentContext } from '../../../context/student/StudentContext';
 import { useToast } from '../../../context/ui/ToastContext';
 import { getPrayers, getSunnahWorships, getAdditionalWorships, getCustomCategories, getAllWorshipCategories } from '../../../utils/worshipConfig';
-import { getActivityInfo } from '../../../services/activityService';
+import { getActivityInfo, submitActivitiesBatch } from '../../../services/activityService';
 import { INPUT_TYPES } from '../../../utils/constants';
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
@@ -625,12 +625,10 @@ const InputMobile = () => {
         if (pendingPath) navigate(pendingPath);
     };
 
-
-    const handleSendReport = () => {
+    const handleSendReport = async () => {
         if (isSubmitting) return;
 
         // Validasi untuk Tadarus
-        // Jika salah satu field diisi, semua harus diisi
         const isPartiallyFilled = form.surah || form.ayatStart || form.ayatEnd;
         const newErrors = {};
 
@@ -640,10 +638,7 @@ const InputMobile = () => {
             if (!form.ayatEnd) newErrors.ayatEnd = "Sampai ayat berapa bacanya? 📖";
         }
 
-        // Validasi untuk Hijrati
-        // Cek jika salah satu field Hijrati diisi
         const isHijratiPartiallyFilled = form.page || form.jilid;
-
         if (isHijratiPartiallyFilled) {
             if (!form.page) newErrors.page = "Halaman berapa bacanya? 📄";
             if (!form.jilid) newErrors.jilid = "Jilid berapa nih? 📚";
@@ -652,14 +647,11 @@ const InputMobile = () => {
         if (Object.keys(newErrors).length > 0) {
             setErrors(newErrors);
             toast.error("Lengkapi data tadarus dulu ya! 🙏");
-
-            // Scroll ke error
             const firstError = document.getElementById('tadarus-form');
             if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
 
-        // Hapus error jika valid
         setErrors({});
 
         if (!isDirty && !isPartiallyFilled) {
@@ -668,150 +660,153 @@ const InputMobile = () => {
         }
 
         setIsSubmitting(true);
-        setTimeout(() => {
-            const now = new Date();
-            const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-            const newPrayers = selectedPrayers.map(id => {
-                const isCongregation = prayerData[id]?.isCongregation !== false;
-                // Get current points from settings and store as snapshot
+
+        try {
+            // --- CONSTRUCT ACTIVITY LIST FOR SUPABASE ---
+            const activitiesToSubmit = [];
+
+            // 1. PRAYERS
+            selectedPrayers.forEach(id => {
                 const info = getActivityInfo(id);
-                return {
-                    id,
-                    time: prayerData[id]?.time || prayers.find(p => p.id === id).defaultTime,
-                    isCongregation,
-                    submittedAt: currentTime,
-                    // Snapshot points at submission time
-                    points: isCongregation ? (info.pointsCongregation || info.points) : info.points
-                };
+                const isCongregation = prayerData[id]?.isCongregation !== false;
+                const time = prayerData[id]?.time || prayers.find(p => p.id === id).defaultTime;
+
+                activitiesToSubmit.push({
+                    id: id,
+                    category: 'Salat Wajib',
+                    title: `Salat ${id} ${isCongregation ? 'Berjamaah' : 'Sendiri'}`,
+                    subtitle: `${isCongregation ? 'Dilakukan berjamaah' : 'Munfarid (Sendiri)'} • ${time}`,
+                    points: isCongregation ? (info.pointsCongregation || info.points) : info.points,
+                    icon: 'mosque'
+                });
             });
-            // Al-Qur'an: surah + ayatStart + ayatEnd harus lengkap
-            // Hijrati: page atau jilid harus ada
-            // Al-Qur'an: Cukup cek surah (validasi lengkap ada di atas)
-            // Hijrati: Cukup cek page ATAU jilid (TAPI karena validasi di atas, user dipaksa isi keduanya)
+
+            // 2. TADARUS (Al-Qur'an or Hijrati)
             const hasAlQuran = !!form.surah;
-            const hasHijrati = !!(form.page && form.jilid); // Strict check untuk saving
+            const hasHijrati = !!(form.page && form.jilid);
 
-            const newTadarus = (hasAlQuran || hasHijrati)
-                ? {
-                    // Al-Qur'an fields (hanya disimpan jika lengkap)
-                    surah: hasAlQuran ? form.surah : null,
-                    ayatStart: hasAlQuran ? form.ayatStart : null,
-                    ayatEnd: hasAlQuran ? form.ayatEnd : null,
-                    // Hijrati fields (disimpan jika ada)
-                    page: hasHijrati ? form.page : null,
-                    jilid: hasHijrati ? form.jilid : null,
-                    submittedAt: currentTime,
-                    // Snapshot points at submission time
-                    points: hasAlQuran ? getActivityInfo('alquran').points : getActivityInfo('hijrati').points
-                } : null;
+            if (hasAlQuran) {
+                activitiesToSubmit.push({
+                    id: 'tadarus-quran',
+                    category: "Tadarus Al-Qur'an",
+                    title: `Tadarus Al-Qur'an`,
+                    subtitle: `Surat ${form.surah} • Ayat ${form.ayatStart} - ${form.ayatEnd}`,
+                    points: getActivityInfo('alquran').points,
+                    icon: 'book'
+                });
+            } else if (hasHijrati) {
+                activitiesToSubmit.push({
+                    id: 'tadarus-hijrati',
+                    category: "Tadarus Al-Qur'an",
+                    title: `Tadarus Iqro`,
+                    subtitle: `Jilid ${form.jilid} • Halaman ${form.page}`,
+                    points: getActivityInfo('hijrati').points,
+                    icon: 'book'
+                });
+            }
 
-            const newLiteracy = (form.literacyTitle && form.literacyPage)
-                ? {
-                    title: form.literacyTitle,
-                    page: form.literacyPage,
-                    submittedAt: currentTime,
-                    // Snapshot points at submission time
-                    points: getActivityInfo('literasi').points
-                } : null;
+            // 3. LITERACY
+            if (form.literacyTitle && form.literacyPage) {
+                activitiesToSubmit.push({
+                    id: 'literacy',
+                    category: "Literasi",
+                    title: "Membaca Buku",
+                    subtitle: `Judul: ${form.literacyTitle} • ${form.literacyPage} Halaman`,
+                    points: getActivityInfo('literasi').points,
+                    icon: 'book_2'
+                });
+            }
 
-            // Gunakan tanggal lokal (bukan UTC dari toISOString) untuk mencocokkan HistoryMobile
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            const today = `${year}-${month}-${day}`;
-            const existingPrayers = alreadySubmitted.prayers.map(prayer => (typeof prayer === 'string' ? { id: prayer, time: '12:00', isCongregation: false } : prayer));
-            // Fix: Include form/text activities that have notes content, even if not "selected" (checked)
+            // 4. ADDITIONAL & CUSTOM
+            // Combine checked items
             const allCustomItems = [
                 ...additionalWorships,
                 ...customCategories.flatMap(c => c.items || [])
             ];
 
-            const formActivityIds = allCustomItems
-                .filter(item => (item.type === 'form' || item.type === 'text') && additionalNotes[item.id]?.trim())
-                .map(item => item.id);
-
-            // Combine checked items and filled forms (using Set to avoid duplicates)
-            const idsToSave = new Set([
-                ...Object.keys(selectedAdditionalWorships).filter(k => selectedAdditionalWorships[k]),
-                ...formActivityIds
-            ]);
-
-            const newAdditional = Array.from(idsToSave).map(id => ({
-                id,
-                submittedAt: currentTime,
-                note: additionalNotes[id] || '',
-                // Snapshot points at submission time
-                points: getActivityInfo(id).points
-            }));
-
-            // Use selectedDate for storage (supports past date input)
-            const targetDate = selectedDate;
-
-            // Use student-specific key: daily_report_DATE_NIS
-            const studentKey = user?.nis ? `daily_report_${targetDate}_${user.nis}` : `daily_report_${targetDate}`;
-
-            // Read latest data from LocalStorage to ensure no race conditions/stale state
-            const currentSavedData = localStorage.getItem(studentKey);
-            const parsedCurrentData = currentSavedData ? JSON.parse(currentSavedData) : alreadySubmitted;
-
-            const existingTadarusArray = Array.isArray(parsedCurrentData.tadarus)
-                ? parsedCurrentData.tadarus
-                : (parsedCurrentData.tadarus ? [parsedCurrentData.tadarus] : []);
-
-            // Only add if there is a new valid entry (newTadarus is not null)
-            const updatedTadarusArray = (newTadarus
-                ? [...existingTadarusArray, newTadarus]
-                : existingTadarusArray).filter(Boolean);
-
-            // Check if this is a late submission (not today)
-            const isLateSubmission = !isSelectedDateToday;
-
-            const newData = {
-                prayers: [...(parsedCurrentData.prayers || existingPrayers), ...newPrayers],
-                tadarus: updatedTadarusArray,
-                literacy: newLiteracy || parsedCurrentData.literacy || alreadySubmitted.literacy,
-                additional: [...(parsedCurrentData.additional || alreadySubmitted.additional), ...newAdditional],
-                notes: form.notes || parsedCurrentData.notes || alreadySubmitted.notes,
-                submittedAt: currentTime,
-                // Add isLate flag if submitting for a past date
-                ...(isLateSubmission && { isLate: true, lateSubmittedOn: getTodayString() })
-            };
-
-            // studentKey defined above
-            localStorage.setItem(studentKey, JSON.stringify(newData));
-
-            // Reset form and states after successful submission
-            setForm({
-                surah: '',
-                ayatStart: '',
-                ayatEnd: '',
-                page: '',
-                jilid: '',
-                literacyTitle: '',
-                literacyPage: '',
-                notes: ''
-            });
-            setSelectedPrayers([]);
-            setSelectedAdditionalWorships({});
-            setAdditionalNotes({});
-
-            // Update state to match new data
-            setAlreadySubmitted({
-                prayers: newData.prayers,
-                tadarus: newData.tadarus,
-                additional: newData.additional,
-                notes: newData.notes
+            // Checked items
+            Object.keys(selectedAdditionalWorships).forEach(id => {
+                if (selectedAdditionalWorships[id]) {
+                    const item = allCustomItems.find(i => i.id === id) || getActivityInfo(id);
+                    activitiesToSubmit.push({
+                        id: item.id,
+                        category: item.category || 'Ibadah Tambahan',
+                        title: item.label || item.title,
+                        subtitle: additionalNotes[id] || item.subtitle || '',
+                        points: item.points || 10,
+                        icon: item.icon
+                    });
+                }
             });
 
+            // Filled Forms (that might not be "checked" explicitly but have content)
+            allCustomItems.forEach(item => {
+                if ((item.type === 'form' || item.type === 'text') && additionalNotes[item.id]?.trim()) {
+                    // Avoid duplicates if already added via "checked" logic
+                    if (!selectedAdditionalWorships[item.id]) {
+                        activitiesToSubmit.push({
+                            id: item.id,
+                            category: item.category || 'Ibadah Tambahan',
+                            title: item.label,
+                            subtitle: additionalNotes[item.id],
+                            points: item.points || 10,
+                            icon: item.icon
+                        });
+                    }
+                }
+            });
+
+            // Note: form.notes is "Catatan Tambahan" generic field
+            if (form.notes.trim()) {
+                activitiesToSubmit.push({
+                    id: 'daily_note',
+                    category: 'Catatan Harian',
+                    title: 'Catatan Siswa',
+                    subtitle: form.notes,
+                    points: 0, // Notes usually don't have points
+                    icon: 'description'
+                });
+            }
+
+            // --- SUBMIT VIA SERVICE ---
+            // Use selectedDate for submission (handles retro-dates)
+            // Ensure we have user ID (from AuthContext)
+            if (user?.id) {
+                await submitActivitiesBatch(user.id, activitiesToSubmit, selectedDate);
+
+                // Show Success
+                setShowSuccessModal(true);
+
+                // Reset Form
+                setForm({
+                    surah: '',
+                    ayatStart: '',
+                    ayatEnd: '',
+                    page: '',
+                    jilid: '',
+                    literacyTitle: '',
+                    literacyPage: '',
+                    notes: ''
+                });
+                setSelectedPrayers([]);
+                setSelectedAdditionalWorships({});
+                setAdditionalNotes({});
+
+                // Navigate after delay
+                setTimeout(() => {
+                    navigate('/student/dashboard');
+                }, 2000);
+            } else {
+                toast.error("Data user tidak ditemukan. Silakan login ulang.");
+            }
+
+        } catch (error) {
+            console.error("Submission failed:", error);
+            toast.error("Gagal mengirim laporan. Coba lagi ya!");
+        } finally {
             setIsSubmitting(false);
-            setShowSuccessModal(true);
-            setNavigationBlocker(null);
-            setTimeout(() => navigate('/student/history'), 3000);
-        }, 1500);
+        }
     };
-
-
-
 
     return (
         <div className="h-screen overflow-y-auto scrollbar-hide scroll-smooth bg-[#EEF7FF] font-sans relative pb-32 notranslate" translate="no">

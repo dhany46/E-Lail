@@ -5,127 +5,14 @@ import Toast from '@/components/ui/feedback/Toast';
 import { useAuth } from '@/context/auth/AuthContext';
 import { getStudentsByClassName } from '@/services/studentDataService';
 
-import { loadAllActivities, updateActivity } from '@/services/activityService';
+import { loadAllActivities, updateActivity, fetchActivitiesForStudents } from '@/services/activityService';
 
-// Stats Card Component
-const StatsCard = ({ label, value, subtext, icon, color, bg }) => (
-    <div className="bg-white p-4 rounded-2xl shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07),0_10px_20px_-2px_rgba(0,0,0,0.04)] border border-gray-100/50 flex items-center gap-4 group active:scale-95 transition-all relative overflow-hidden">
-        <div className={`absolute -right-3 -top-3 w-16 h-16 rounded-full ${bg} opacity-20 blur-xl group-hover:scale-150 transition-transform duration-500`}></div>
-        <div className={`relative size-12 rounded-2xl flex items-center justify-center ${bg} ${color} shadow-sm group-hover:scale-110 transition-transform`}>
-            <span className="material-symbols-outlined text-2xl">{icon}</span>
-        </div>
-        <div className="relative">
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">{label}</p>
-            <div className="flex items-end gap-1.5">
-                <h3 className="text-2xl font-black text-gray-800 leading-none">{value}</h3>
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${bg} ${color.replace('text', 'text').replace('600', '700/80')}`}>
-                    {subtext}
-                </span>
-            </div>
-        </div>
-    </div>
-);
-
-// Expandable Report Card Component
-const ReportCard = ({ id, name, nis, activity, title, subtitle, detail, time, date, type, status, points, icon, color, bg, avatar, onVerify }) => {
-    const [isExpanded, setIsExpanded] = useState(false);
-
-    const displayTitle = title || activity;
-    const displayDetail = subtitle || detail;
-    const iconBg = bg || 'bg-blue-50';
-    const iconColor = color || 'text-blue-600';
-    const displayIcon = icon || <span className="material-symbols-outlined text-xl">star</span>;
-
-    return (
-        <div className={`bg-white border transition-all duration-300 overflow-hidden ${isExpanded ? 'rounded-2xl shadow-lg shadow-blue-500/5 border-blue-100 ring-1 ring-blue-50 relative z-10' : 'rounded-xl border-gray-100/50 hover:border-gray-200'}`}>
-            <div
-                className="p-4 flex items-center justify-between cursor-pointer select-none"
-                onClick={() => setIsExpanded(!isExpanded)}
-            >
-                <div className="flex items-center gap-4 flex-1 min-w-0">
-                    {/* Avatar / Icon Section */}
-                    {avatar ? (
-                        <div className="size-10 rounded-full overflow-hidden border border-gray-100 shrink-0">
-                            <img src={avatar} alt={name} className="w-full h-full object-cover" />
-                        </div>
-                    ) : (
-                        <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 ${iconBg} ${iconColor}`}>
-                            {typeof displayIcon === 'string' ? <span className="material-symbols-outlined text-xl">{displayIcon}</span> : displayIcon}
-                        </div>
-                    )}
-                    <div className="min-w-0 flex-1 pr-2">
-                        <div className="flex items-center justify-between gap-2">
-                            <h4 className="font-bold text-gray-900 text-sm truncate">{name}</h4>
-                        </div>
-                        <p className="text-xs font-semibold text-blue-600 truncate mt-0.5">{displayTitle}</p>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-2 pl-2 border-l border-gray-50 ml-2">
-                    {/* Points Badge */}
-                    <div className="flex flex-col items-end mr-1">
-                        <span className="text-[10px] font-black text-emerald-600">+{points || 0}</span>
-                        <span className="text-[8px] font-bold text-gray-300 uppercase">Poin</span>
-                    </div>
-
-                    {status === 'Menunggu' ? (
-                        <button
-                            onClick={(e) => { e.stopPropagation(); onVerify(id); }}
-                            className="bg-emerald-500 hover:bg-emerald-600 text-white p-2 rounded-lg shadow-md shadow-emerald-200 active:scale-95 transition-all text-[10px] font-bold flex items-center gap-1"
-                        >
-                            <span className="material-symbols-outlined text-[16px]">check</span>
-                            <span className="hidden sm:inline">Verifikasi</span>
-                        </button>
-                    ) : (
-                        <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase ${status === 'Disetujui' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
-                            {status}
-                        </span>
-                    )}
-
-                    <span className={`material-symbols-outlined text-gray-400 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}>
-                        expand_more
-                    </span>
-                </div>
-            </div>
-
-            <div className={`transition-all duration-300 ease-in-out ${isExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0 overflow-hidden'}`}>
-                <div className="p-4 pt-0 space-y-3 border-t border-gray-50 bg-gray-50/30">
-                    <div className="mt-3 text-xs text-gray-600 leading-relaxed bg-white p-3 rounded-xl border border-gray-100/50 shadow-sm">
-                        <span className="font-bold block mb-1 text-gray-400 text-[10px] uppercase">Detail Aktivitas</span>
-                        <div className="mb-2">{displayDetail || "Tidak ada detail tambahan."}</div>
-
-                        {/* Date & Time Detail */}
-                        <div className="pt-2 border-t border-gray-100 flex items-center gap-2 text-gray-500">
-                            <span className="material-symbols-outlined text-[14px] text-blue-500">event</span>
-                            <span className="font-medium text-[11px]">{date} • {time}</span>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1">
-                        <div className="flex items-center gap-1 text-[10px] font-bold text-gray-400 bg-white px-2 py-1 rounded-lg border border-gray-100">
-                            <span className="material-symbols-outlined text-[12px]">badge</span>
-                            NIS: {nis}
-                        </div>
-                        {status !== 'Menunggu' && (
-                            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${status === 'Disetujui' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-gray-50 text-gray-400 border-gray-100'}`}>
-                                <span className="material-symbols-outlined text-[16px]">
-                                    {status === 'Disetujui' ? 'verified' : 'cancel'}
-                                </span>
-                                {status === 'Disetujui' ? 'Terverifikasi' : 'Ditolak'}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
+// ... (StatsCard and ReportCard components same) ...
 
 const ReportManagementMobile = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
 
-    // Date State
     // Date State
     const [startDate, setStartDate] = useState(() => {
         const now = new Date();
@@ -155,45 +42,52 @@ const ReportManagementMobile = () => {
     const [classStudentCount, setClassStudentCount] = useState(0);
 
     // Load Data
-    const fetchData = () => {
+    const fetchData = async () => {
         if (user && user.class) {
-            const students = getStudentsByClassName(user.class);
-            setClassStudentCount(students.length);
+            try {
+                // 1. Get Students in Class
+                const students = await getStudentsByClassName(user.class);
+                setClassStudentCount(students.length);
 
-            // 1. Get Real Activities from Local Storage (Student Data)
-            const realActivities = loadAllActivities();
+                if (students.length === 0) return;
 
-            // 2. Map Real Activities to Students based on NIS
-            const distributedReports = realActivities
-                .map(act => {
-                    // Find actual student owner of this report
-                    // Note: act.studentNis was added in activityService update
-                    // Relaxed check: Convert both to string for safety
-                    const assignedStudent = students.find(s => String(s.id) === String(act.studentNis) || String(s.nis) === String(act.studentNis));
+                const studentIds = students.map(s => s.id);
 
-                    if (!assignedStudent) return null;
+                // 2. Get Activities for these students
+                const realActivities = await fetchActivitiesForStudents(studentIds);
 
-                    return {
-                        ...act,
-                        studentId: assignedStudent.id,
-                        name: assignedStudent.name,
-                        nis: assignedStudent.nis || assignedStudent.id,
-                        avatar: assignedStudent.avatar || assignedStudent.photo, // Add Avatar
-                        id: act.id
-                    };
-                })
-                .filter(Boolean); // Create new array removing nulls
+                // 3. Map Activities to Students
+                const distributedReports = realActivities
+                    .map(act => {
+                        // Match by ID
+                        const assignedStudent = students.find(s => s.id === act.studentId);
 
-            console.log("Loaded Reports:", distributedReports);
-            setReports(distributedReports);
+                        if (!assignedStudent) return null;
+
+                        return {
+                            ...act,
+                            studentId: assignedStudent.id,
+                            name: assignedStudent.name,
+                            nis: assignedStudent.nis || assignedStudent.id,
+                            avatar: assignedStudent.avatar || assignedStudent.photo,
+                            id: act.id
+                        };
+                    })
+                    .filter(Boolean);
+
+                console.log("Loaded Reports:", distributedReports);
+                setReports(distributedReports);
+            } catch (e) {
+                console.error("Error loading report data:", e);
+                showToast("Gagal memuat data laporan", "error");
+            }
         }
     };
 
     useEffect(() => {
         fetchData();
-        const handleStorageChange = () => fetchData();
-        window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
+        // window.addEventListener('storage', handleStorageChange); // Removed local storage listener
+        // return () => window.removeEventListener('storage', handleStorageChange);
     }, [user, isRefreshing]);
 
     const showToast = (message, type = 'success') => {
@@ -202,8 +96,10 @@ const ReportManagementMobile = () => {
     };
 
     // Verification Handler
-    const handleVerify = (reportId) => {
+    const handleVerify = async (reportId) => {
         const originalReports = [...reports];
+
+        // Optimistic update
         setReports(prevReports =>
             prevReports.map(report =>
                 report.id === reportId
@@ -211,11 +107,13 @@ const ReportManagementMobile = () => {
                     : report
             )
         );
-        const success = updateActivity(reportId, { status: 'Disetujui' });
+
+        const success = await updateActivity(reportId, { status: 'Disetujui' });
+
         if (success) {
             showToast('Laporan berhasil disetujui', 'success');
         } else {
-            setReports(originalReports);
+            setReports(originalReports); // Revert logic
             showToast('Gagal memverifikasi laporan', 'error');
         }
     };

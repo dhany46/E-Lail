@@ -1,199 +1,114 @@
 /**
- * Student & Class Data Service
- * Manages class and student data in localStorage
+ * Student & Class Data Service (Supabase Version)
+ * Manages class and student data via Supabase
  */
 
-// Helper to generate initials avatar URL (using UI Avatars service)
+import { supabase } from '../lib/supabaseClient';
+
+// Helper to generate initials avatar URL
 const getInitialsAvatar = (name) => {
     const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
     return `https://ui-avatars.com/api/?name=${encodeURIComponent(initials)}&background=random&color=fff&bold=true&size=128`;
 };
 
-// Indonesian first and last names for random generation
-const FIRST_NAMES = [
-    'Muhammad', 'Ahmad', 'Abdul', 'Andi', 'Budi', 'Dimas', 'Rizky', 'Fajar', 'Gilang', 'Hendra',
-    'Siti', 'Dewi', 'Putri', 'Aisyah', 'Fatimah', 'Nurul', 'Rina', 'Sarah', 'Nadia', 'Wulan',
-    'Raden', 'Bagus', 'Eko', 'Joko', 'Umar'
-];
-
-const LAST_NAMES = [
-    'Santoso', 'Wijaya', 'Pratama', 'Ramadhan', 'Setiawan', 'Hidayat', 'Rahman', 'Putra', 'Kusuma', 'Hartono',
-    'Lestari', 'Wati', 'Sari', 'Amelia', 'Zahra', 'Safitri', 'Marlina', 'Susanti', 'Nurhaliza', 'Anggraini'
-];
-
-// Generate random name
-const generateRandomName = () => {
-    const firstName = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
-    const lastName = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
-    return `${firstName} ${lastName}`;
-};
-
-// Generate random points
-const generateRandomPoints = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
-
-// Class definitions
-// Class definitions - Empty by default for production
-const CLASS_DEFINITIONS = [];
-
-// Admin demo data - Empty by default for production
-const ADMIN_DEMO_CLASSES = [];
-
-const ADMIN_DEMO_STUDENTS = [];
-
-// Generate students for a class
-const generateStudentsForClass = (classInfo, startId) => {
-    const students = [];
-    for (let i = 0; i < classInfo.studentCount; i++) {
-        const name = generateRandomName();
-        students.push({
-            id: startId + i,
-            nis: String(startId + i),
-            name: name,
-            class: classInfo.name,
-            classId: classInfo.id,
-            weeklyPoints: generateRandomPoints(50, 400),
-            semesterPoints: generateRandomPoints(1000, 10000),
-            previousRank: generateRandomPoints(1, classInfo.studentCount),
-            streak: generateRandomPoints(0, 14),
-            avatar: getInitialsAvatar(name),
-        });
-    }
-    return students;
-};
-
-// Seed all data to localStorage
+// Seed all data (Disabled for Supabase - Managed via Migration)
 export const seedClassAndStudentData = () => {
-    // Generate classes
-    const classes = CLASS_DEFINITIONS.map(c => ({
-        id: c.id,
-        name: c.name,
-        studentCount: c.studentCount,
-    }));
-
-    // Generate all students
-    let allStudents = [];
-    let currentId = 1;
-    CLASS_DEFINITIONS.forEach(classInfo => {
-        const students = generateStudentsForClass(classInfo, currentId);
-        allStudents = [...allStudents, ...students];
-        currentId += classInfo.studentCount;
-    });
-
-    // Save to localStorage
-    localStorage.setItem('classes_data', JSON.stringify(classes));
-    localStorage.setItem('students_data', JSON.stringify(allStudents));
-    localStorage.setItem('lail_data_seeded', 'true');
-    localStorage.setItem('lail_data_version', '1');
-
-    console.log('✅ Data seeded successfully!');
-    console.log(`   - ${classes.length} classes`);
-    console.log(`   - ${allStudents.length} students`);
-
-    return { classes, students: allStudents };
+    console.log('Seeding disabled in Supabase mode. Use Migration Service.');
+    return { classes: [], students: [] };
 };
 
 export const seedAdminDemoData = () => {
-    const classes = ADMIN_DEMO_CLASSES.map(cls => ({ ...cls }));
-    const students = ADMIN_DEMO_STUDENTS.map((student, index) => ({
-        id: 1001 + index,
-        ...student,
-        photo: '',
-        points: typeof student.weeklyPoints === 'number' ? student.weeklyPoints : 0,
-        initials: student.name.substring(0, 2).toUpperCase()
-    }));
-
-    localStorage.setItem('classes_data', JSON.stringify(classes));
-    localStorage.setItem('students_data', JSON.stringify(students));
-    localStorage.setItem('lail_data_seeded', 'true');
-    localStorage.setItem('lail_data_version', 'admin-demo-1');
-
-    return { classes, students };
+    console.log('Admin Demo Seeding disabled in Supabase mode.');
+    return { classes: [], students: [] };
 };
 
-const hasSeedArray = (key) => {
-    const raw = localStorage.getItem(key);
-    if (!raw) return false;
+export const ensureAdminDemoDataSeeded = () => { };
+export const ensureDataSeeded = async () => {
+    // Just return current data
+    return { classes: await getClasses(), students: await getStudents() };
+};
+
+export const isDataSeeded = () => true;
+export const clearSeededData = () => { };
+export const enableAutoSeeding = () => { };
+
+// Get classes from Supabase
+export const getClasses = async () => {
     try {
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) && parsed.length > 0;
+        const { data, error } = await supabase
+            .from('classes')
+            .select('*')
+            .order('name');
+
+        if (error) {
+            console.error('Error fetching classes:', error);
+            return [];
+        }
+        return data || [];
     } catch (e) {
-        return false;
+        console.error('Exception fetching classes:', e);
+        return [];
     }
 };
 
-export const ensureAdminDemoDataSeeded = () => {
-    // If user has explicitly cleared data, do not auto-re-seed
-    if (localStorage.getItem('lail_manual_clear') === 'true') return;
+// Get students from Supabase
+export const getStudents = async (classId = null) => {
+    try {
+        let query = supabase
+            .from('users')
+            .select(`
+                *,
+                classes (
+                    name
+                )
+            `)
+            .eq('role', 'student');
 
-    if (hasSeedArray('classes_data') && hasSeedArray('students_data')) return;
-    seedAdminDemoData();
-};
+        if (classId) {
+            query = query.eq('class_id', classId);
+        }
 
-// Get classes from localStorage
-export const getClasses = () => {
-    const data = localStorage.getItem('classes_data');
-    return data ? JSON.parse(data) : [];
-};
+        const { data, error } = await query;
 
-// Get students from localStorage
-export const getStudents = (classId = null) => {
-    const data = localStorage.getItem('students_data');
-    if (!data) return [];
+        if (error) {
+            console.error('Error fetching students:', error);
+            return [];
+        }
 
-    const students = JSON.parse(data);
-    if (classId) {
-        return students.filter(s => s.classId === classId);
+        // Transform to match expected frontend format
+        return (data || []).map(student => ({
+            id: student.id,
+            nis: student.nis,
+            name: student.name,
+            class: student.classes?.name || '-',
+            classId: student.class_id,
+            weeklyPoints: student.weekly_points || 0, // Assuming column exists or defaulting
+            semesterPoints: student.total_points || 0,
+            previousRank: 0, // Calculation complex in SQL, ignoring for now
+            streak: student.streak || 0,
+            avatar: student.photo_url || getInitialsAvatar(student.name),
+            points: student.weekly_points || 0
+        }));
+    } catch (e) {
+        console.error('Exception fetching students:', e);
+        return [];
     }
-    return students;
 };
 
 // Get students by class name
-export const getStudentsByClassName = (className) => {
-    const data = localStorage.getItem('students_data');
-    if (!data) return [];
+export const getStudentsByClassName = async (className) => {
+    // First get class ID
+    try {
+        const { data: classData } = await supabase
+            .from('classes')
+            .select('id')
+            .eq('name', className)
+            .single();
 
-    const students = JSON.parse(data);
-    return students.filter(s => String(s.class).trim().toLowerCase() === String(className).trim().toLowerCase());
-};
+        if (!classData) return [];
 
-// Check if data is seeded
-export const isDataSeeded = () => {
-    return localStorage.getItem('lail_data_seeded') === 'true';
-};
-
-// Clear all seeded data
-export const clearSeededData = () => {
-    localStorage.removeItem('classes_data');
-    localStorage.removeItem('students_data');
-    localStorage.removeItem('lail_data_seeded');
-    localStorage.removeItem('lail_data_version');
-    localStorage.setItem('lail_manual_clear', 'true');
-    console.log('🗑️ Seeded data cleared and auto-seeding disabled');
-};
-
-// Function to re-enable auto-seeding if the user wants to start over with demo data
-export const enableAutoSeeding = () => {
-    localStorage.removeItem('lail_manual_clear');
-    console.log('🔄 Auto-seeding re-enabled');
-};
-
-// Auto-seed if not already done AND no existing data
-export const ensureDataSeeded = () => {
-    // If user has explicitly cleared data, do not auto-re-seed
-    if (localStorage.getItem('lail_manual_clear') === 'true') {
-        return { classes: getClasses(), students: getStudents() };
+        return getStudents(classData.id);
+    } catch (e) {
+        return [];
     }
-
-    // If data already exists (manually added by admin), don't overwrite
-    if (hasSeedArray('students_data') || hasSeedArray('classes_data')) {
-        return { classes: getClasses(), students: getStudents() };
-    }
-
-    // Only seed if no data exists at all
-    if (!isDataSeeded()) {
-        return seedClassAndStudentData();
-    }
-
-    return { classes: getClasses(), students: getStudents() };
 };
-

@@ -1,34 +1,44 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FaUserGraduate, FaSchool, FaBookOpen, FaArrowRight } from "react-icons/fa";
-import { loadAllActivities } from '../../../services/activityService.jsx';
+import { fetchAllActivities } from '../../../services/activityService.jsx';
 
 const DashboardMobile = () => {
     const [recentLogs, setRecentLogs] = useState([]);
-
-    useEffect(() => {
-        const activities = loadAllActivities();
-        // Limit to 5 most recent for the dashboard feed
-        setRecentLogs(activities.slice(0, 5).map((act, index) => ({
-            id: act.id || index,
-            name: "Siswa", // Since we don't have student names in localStorage yet, using placeholder or info from context if available
-            action: act.title,
-            time: act.time,
-            class: "Umum",
-            color: act.bg || 'bg-blue-500',
-            textColor: act.color || 'text-white'
-        })));
-    }, []);
-
-    // Dummy Data for Logic (keeping generic stats for now)
-    const stats = {
+    const [stats, setStats] = useState({
         totalStudents: 450,
         studentGrowth: 12,
         totalTeachers: 24,
         activeClasses: 12,
         todayAttendance: 85,
-        pendingReports: recentLogs.length // Using real count for pending if applicable
-    };
+        pendingReports: 0
+    });
+
+    useEffect(() => {
+        const loadDashboardData = async () => {
+            const activities = await fetchAllActivities();
+
+            // Limit to 5 most recent for the dashboard feed
+            setRecentLogs(activities.slice(0, 5).map((act, index) => ({
+                id: act.id || index,
+                name: "Siswa", // Placeholder since we don't have joined user data yet
+                action: act.title,
+                time: act.time,
+                class: "Umum",
+                color: act.bg || 'bg-blue-500',
+                textColor: act.color || 'text-white'
+            })));
+
+            // Calculate pending reports from fetched data
+            const pendingCount = activities.filter(a => a.status === 'Menunggu').length;
+            setStats(prev => ({ ...prev, pendingReports: pendingCount }));
+        };
+
+        loadDashboardData();
+    }, []);
+
+    // Dummy Data for Logic (keeping generic stats for now, pendingReports overwritten by effect)
+    // const stats = ... (Removed, using state)
 
     return (
         <div className="min-h-[100dvh] bg-gradient-to-br from-slate-50 via-slate-50 to-indigo-50/50 font-sans pb-28 scrollbar-hide">

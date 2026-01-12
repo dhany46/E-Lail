@@ -6,7 +6,8 @@ import PwaLoading from '@/components/ui/common/PwaLoading';
 
 // Helper function to load all activities from localStorage
 // Keeping this here for shared access
-import { loadAllActivities } from '@/services/activityService.jsx';
+// Use fetchActivities from Supabase service
+import { fetchActivities } from '@/services/activityService.jsx';
 
 const StudentDashboardDesktop = lazy(() => import('./DashboardDesktop'));
 const StudentDashboardMobile = lazy(() => import('./DashboardMobile'));
@@ -25,8 +26,20 @@ const Dashboard = () => {
 
     // Load data for current student
     useEffect(() => {
-        const allLoadedActivities = loadAllActivities(user?.nis);
-        setActivities(allLoadedActivities);
+        const loadData = async () => {
+            if (user?.id || user?.nis) {
+                try {
+                    // Prefer ID, fallback to NIS
+                    const allLoadedActivities = await fetchActivities(user.id || user.nis);
+                    setActivities(allLoadedActivities);
+                } catch (error) {
+                    console.error("Failed to load activities:", error);
+                }
+            } else {
+                setActivities([]);
+            }
+        };
+        loadData();
     }, [user]);
 
     // Calculate stats (Semester Based)
