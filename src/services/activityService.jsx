@@ -413,6 +413,7 @@ export const updateActivity = (activityId, updatedData) => {
                 // Update prayer data
                 if (updatedData.time !== undefined) data.prayers[idx].time = updatedData.time;
                 if (updatedData.isCongregation !== undefined) data.prayers[idx].isCongregation = updatedData.isCongregation;
+                if (updatedData.status !== undefined) data.prayers[idx].status = updatedData.status;
             }
         } else if (type === 'tadarus') {
             const subtype = parts[4]; // quran or hijrati
@@ -424,6 +425,8 @@ export const updateActivity = (activityId, updatedData) => {
                 : (data.tadarus ? [data.tadarus] : []);
 
             if (tadarusList[idx]) {
+                if (updatedData.status !== undefined) tadarusList[idx].status = updatedData.status;
+
                 if (subtype === 'quran') {
                     // Update Al-Qur'an fields
                     if (updatedData.surah !== undefined) tadarusList[idx].surah = updatedData.surah;
@@ -441,16 +444,19 @@ export const updateActivity = (activityId, updatedData) => {
             if (data.additional && data.additional[idx]) {
                 // Update additional worship note
                 if (updatedData.note !== undefined) data.additional[idx].note = updatedData.note;
+                if (updatedData.status !== undefined) data.additional[idx].status = updatedData.status;
             }
         } else if (type === 'literacy') {
             if (data.literacy) {
                 // Update literacy fields
                 if (updatedData.title !== undefined) data.literacy.title = updatedData.title;
                 if (updatedData.page !== undefined) data.literacy.page = updatedData.page;
+                if (updatedData.status !== undefined) data.literacy.status = updatedData.status;
             }
         } else if (type === 'note') {
             // Update general notes
             if (updatedData.notes !== undefined) data.notes = updatedData.notes;
+            if (updatedData.status !== undefined) data.noteStatus = updatedData.status; // Correct field for note status
         }
 
         // Save updated data back to localStorage
