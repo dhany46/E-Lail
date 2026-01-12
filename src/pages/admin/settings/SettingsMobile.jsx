@@ -2,15 +2,38 @@ import React, { useState } from 'react';
 import { Settings, Shield, Award, Target, Bell, Info, LogOut, ChevronRight, Star, BookOpen, Trash2, Book, Mail, Phone, Sparkles, User, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/auth/AuthContext';
+import { CloudUpload } from 'lucide-react';
+import { migrateDataToSupabase } from '../../../services/migrationService';
 
 const SettingsMobile = () => {
     const navigate = useNavigate();
     const { logout } = useAuth();
     const [showAboutModal, setShowAboutModal] = useState(false);
+    const [showMigrationModal, setShowMigrationModal] = useState(false);
+    const [migrationProgress, setMigrationProgress] = useState({ message: '', percent: 0 });
+    const [isMigrating, setIsMigrating] = useState(false);
 
     const handleLogout = () => {
         logout();
         navigate('/');
+    };
+
+    const handleMigration = async () => {
+        if (!window.confirm('Pastikan Anda sudah menjalankan SQL Schema di Supabase Dashboard.\n\nLanjutkan migrasi?')) return;
+
+        setIsMigrating(true);
+        try {
+            const result = await migrateDataToSupabase((msg, pct) => {
+                setMigrationProgress({ message: msg, percent: pct });
+            });
+            alert(`✅ Migrasi Sukses!\n${result.count} aktivitas berhasil diupload.`);
+            setShowMigrationModal(false);
+        } catch (error) {
+            alert(`❌ Migrasi Gagal: ${error.message}`);
+        } finally {
+            setIsMigrating(false);
+            setMigrationProgress({ message: '', percent: 0 });
+        }
     };
 
     const SettingGroup = ({ title, children }) => (
@@ -85,9 +108,17 @@ const SettingsMobile = () => {
                     sublabel="2025/2026 Ganjil"
                     color="bg-rose-500"
                 />
+                <SettingItem
+                    icon={require('lucide-react').CloudUpload}
+                    label="Migrasi ke Cloud"
+                    sublabel="Upload data ke Supabase"
+                    color="bg-sky-500"
+                    onClick={() => setShowMigrationModal(true)}
+                />
             </SettingGroup>
 
             <SettingGroup title="Lainnya">
+
                 <SettingItem
                     icon={Info}
                     label="Tentang Aplikasi"
@@ -147,7 +178,7 @@ const SettingsMobile = () => {
                     }}
                 >
                     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden relative border border-white/50 ring-1 ring-slate-100" style={{ animation: 'popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
-                        {/* Header */}
+                        {/* About Modal Content (Existing) */}
                         <div className="bg-blue-600 p-4 text-center relative overflow-hidden">
                             <div className="absolute top-0 left-0 w-32 h-32 bg-blue-500 rounded-full mix-blend-screen filter blur-3xl opacity-30 -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
                             <div className="absolute bottom-0 right-0 w-32 h-32 bg-indigo-400 rounded-full mix-blend-screen filter blur-3xl opacity-30 translate-x-1/2 translate-y-1/2 pointer-events-none"></div>
@@ -252,6 +283,51 @@ const SettingsMobile = () => {
                                 Tutup
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Migration Modal */}
+            {showMigrationModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 relative">
+                        {!isMigrating ? (
+                            <>
+                                <h3 className="text-lg font-bold text-slate-800 mb-2">Migrasi ke Cloud</h3>
+                                <p className="text-sm text-slate-500 mb-6">
+                                    Proses ini akan mengupload semua data Siswa, Guru, Kelas, dan Laporan dari penyimpanan lokal ke server Supabase.
+                                    <br /><br />
+                                    Pastikan internet Anda stabil.
+                                </p>
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={() => setShowMigrationModal(false)}
+                                        className="flex-1 py-2 rounded-lg font-bold text-sm bg-slate-100 text-slate-600"
+                                    >
+                                        Batal
+                                    </button>
+                                    <button
+                                        onClick={handleMigration}
+                                        className="flex-1 py-2 rounded-lg font-bold text-sm bg-sky-500 text-white shadow-lg shadow-sky-200"
+                                    >
+                                        Mulai Migrasi
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            <div className="text-center py-4">
+                                <div className="w-16 h-16 border-4 border-sky-100 border-t-sky-500 rounded-full animate-spin mx-auto mb-4"></div>
+                                <h4 className="font-bold text-slate-800 mb-1">Sedang Memproses...</h4>
+                                <p className="text-xs text-sky-600 font-medium mb-3">{migrationProgress.message}</p>
+
+                                <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                    <div
+                                        className="bg-sky-500 h-full transition-all duration-300"
+                                        style={{ width: `${migrationProgress.percent}%` }}
+                                    ></div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
