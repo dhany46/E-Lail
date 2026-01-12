@@ -149,13 +149,13 @@ const ReportManagementMobile = () => {
         setCurrentPage(pageNumber);
     };
 
-    const handleExportRecap = () => {
+    const handleExportRecap = async () => {
         if (!user.class) {
             showToast("Anda tidak memiliki kelas untuk diexport", "error");
             return;
         }
 
-        const students = getStudentsByClassName(user.class);
+        const students = await getStudentsByClassName(user.class);
         const excelData = students.map((s, index) => {
             const studentReports = reports.filter(r => r.name === s.name);
             const totalPoints = studentReports.reduce((sum, r) => sum + (r.points || 0), 0);

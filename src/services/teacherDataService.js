@@ -1,24 +1,46 @@
 /**
- * Teacher Data Service
- * Manages teacher data in localStorage
+ * Teacher Data Service (Supabase Version)
+ * Manages teacher data via Supabase
  */
 
-const DEFAULT_TEACHERS = [];
+import { supabase } from '../lib/supabaseClient';
 
-export const getTeachers = () => {
-    const data = localStorage.getItem('teachers_data');
-    return data ? JSON.parse(data) : [];
+export const getTeachers = async () => {
+    try {
+        const { data, error } = await supabase
+            .from('users')
+            .select(`
+                *,
+                classes (
+                    name
+                )
+            `)
+            .eq('role', 'guru');
+
+        if (error) {
+            console.error('Error fetching teachers:', error);
+            return [];
+        }
+
+        return (data || []).map(teacher => ({
+            id: teacher.id,
+            name: teacher.name,
+            email: teacher.email,
+            role: 'guru',
+            class: teacher.classes?.name || teacher.className || '-',
+            avatar: teacher.photo_url || null,
+            initials: teacher.name?.substring(0, 2).toUpperCase()
+        }));
+    } catch (e) {
+        console.error('Exception fetching teachers:', e);
+        return [];
+    }
 };
 
-export const saveTeachers = (teachers) => {
-    localStorage.setItem('teachers_data', JSON.stringify(teachers));
+export const saveTeachers = async (teachers) => {
+    console.warn('saveTeachers not fully supported for bulk in Supabase Service. Use Supabase UI or Admin API.');
 };
 
 export const ensureTeacherDataSeeded = () => {
-    const existingDate = localStorage.getItem('teachers_data');
-    if (!existingDate) {
-        saveTeachers(DEFAULT_TEACHERS);
-        return DEFAULT_TEACHERS;
-    }
-    return JSON.parse(existingDate);
+    // Migration handled via migrationService
 };

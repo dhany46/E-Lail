@@ -139,6 +139,39 @@ export const migrateDataToSupabase = async (onProgress) => {
             classMap.set(cls.id, classId);
         }
 
+        // --- MIGRATE TEACHERS ---
+        onProgress(`Mengupload Guru/Wali Kelas...`, 20);
+        const teachersStr = localStorage.getItem('teachers_data');
+        const teachers = teachersStr ? JSON.parse(teachersStr) : [];
+
+        for (const teacher of teachers) {
+            // Check if exists by email
+            const { data: existing } = await supabase
+                .from('users')
+                .select('id')
+                .eq('email', teacher.email)
+                .single();
+
+            if (!existing) {
+                const classUuid = teacher.class ? classMap.get(teacher.class) : null;
+                // If it's a name, we might need to find the UUID by name
+                let finalClassUuid = classUuid;
+                if (!finalClassUuid && teacher.class) {
+                    const { data: clsData } = await supabase.from('classes').select('id').eq('name', teacher.class).single();
+                    finalClassUuid = clsData?.id;
+                }
+
+                await supabase.from('users').insert({
+                    name: teacher.name,
+                    email: teacher.email,
+                    role: 'guru',
+                    class_id: finalClassUuid,
+                    photo_url: teacher.photo || teacher.avatar || null,
+                    password: teacher.password || 'guru123' // Default password for migration
+                });
+            }
+        }
+
         // --- MIGRATE USERS (Students) ---
         onProgress(`Mengupload ${students.length} Siswa...`, 30);
         const userMap = new Map(); // legacyId (or NIS) -> uuid
