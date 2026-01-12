@@ -27,12 +27,12 @@ export default defineConfig({
         orientation: 'portrait',
         icons: [
           {
-            src: 'Logo.png',
+            src: 'logo.png',
             sizes: '192x192',
             type: 'image/png'
           },
           {
-            src: 'Logo.png',
+            src: 'logo.png',
             sizes: '512x512',
             type: 'image/png'
           }
