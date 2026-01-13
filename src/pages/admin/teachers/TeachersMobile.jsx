@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Plus, Trash2, ChevronDown, ChevronUp, Mail, Shield, GraduationCap, Pencil, Hash } from 'lucide-react';
 import AdminTeacherForm from './AdminTeacherForm';
-import { getTeachers } from '../../../services/teacherDataService';
+import { getTeachers, addTeacher, updateTeacher, deleteTeacher } from '../../../services/teacherDataService';
 
 const TeachersMobile = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -13,20 +13,21 @@ const TeachersMobile = () => {
     const [teachers, setTeachers] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
 
+    const loadTeachersData = async () => {
+        setIsLoading(true);
+        try {
+            const loadedTeachers = await getTeachers();
+            setTeachers(loadedTeachers || []);
+        } catch (error) {
+            console.error('Failed to load teachers:', error);
+            setTeachers([]);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     useEffect(() => {
-        const loadTeachers = async () => {
-            setIsLoading(true);
-            try {
-                const loadedTeachers = await getTeachers();
-                setTeachers(loadedTeachers || []);
-            } catch (error) {
-                console.error('Failed to load teachers:', error);
-                setTeachers([]);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        loadTeachers();
+        loadTeachersData();
     }, []);
 
     const handleAdd = () => {
@@ -39,44 +40,45 @@ const TeachersMobile = () => {
         setIsFormOpen(true);
     };
 
-    const handleSave = (formData) => {
-        if (selectedTeacher) {
-            setTeachers(teachers.map(t => t.id === selectedTeacher.id ? { ...t, ...formData } : t));
-        } else {
-            const colors = ['from-emerald-400 to-emerald-600', 'from-rose-400 to-rose-600', 'from-blue-400 to-blue-600', 'from-amber-400 to-amber-600', 'from-indigo-400 to-indigo-600', 'from-purple-400 to-purple-600'];
-            const randomColor = colors[Math.floor(Math.random() * colors.length)];
-            setTeachers([{ ...formData, id: Date.now(), color: randomColor }, ...teachers]);
+    const handleSave = async (formData) => {
+        try {
+            if (selectedTeacher) {
+                // Update existing teacher
+                const result = await updateTeacher(selectedTeacher.id, formData);
+                if (result.success) {
+                    await loadTeachersData(); // Reload data
+                } else {
+                    alert('Gagal menyimpan: ' + result.error);
+                }
+            } else {
+                // Add new teacher
+                const result = await addTeacher(formData);
+                if (result.success) {
+                    await loadTeachersData(); // Reload data
+                } else {
+                    alert('Gagal menambah guru: ' + result.error);
+                }
+            }
+        } catch (error) {
+            console.error('Save failed:', error);
+            alert('Terjadi kesalahan saat menyimpan');
         }
     };
 
-    const handleDelete = (id) => {
+    const handleDelete = async (id) => {
         if (window.confirm('Hapus data guru ini?')) {
-            // Update classes to remove teacher reference (referential integrity)
             try {
-                const savedClasses = localStorage.getItem('classes_data');
-                if (savedClasses) {
-                    const classes = JSON.parse(savedClasses);
-                    const updatedClasses = classes.map(cls => {
-                        let updated = { ...cls };
-                        if (cls.teacherId === id) {
-                            updated.teacherId = null;
-                            updated.teacher = 'Belum ada wali';
-                        }
-                        if (cls.guruKelasId === id) {
-                            updated.guruKelasId = null;
-                            updated.guruKelas = '';
-                        }
-                        return updated;
-                    });
-                    localStorage.setItem('classes_data', JSON.stringify(updatedClasses));
-                    window.dispatchEvent(new Event('storage'));
+                const result = await deleteTeacher(id);
+                if (result.success) {
+                    setTeachers(teachers.filter(t => t.id !== id));
+                    setExpandedId(null);
+                } else {
+                    alert('Gagal menghapus: ' + result.error);
                 }
-            } catch (e) {
-                console.error('Failed to update class references:', e);
+            } catch (error) {
+                console.error('Delete failed:', error);
+                alert('Terjadi kesalahan saat menghapus');
             }
-
-            setTeachers(teachers.filter(t => t.id !== id));
-            setExpandedId(null);
         }
     };
 

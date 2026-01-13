@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Plus, Users, X, School, ChevronDown, ChevronUp, Pencil, Trash2, UserCheck, GraduationCap, AlertTriangle, BookOpen } from 'lucide-react';
+import { getClasses, addClass, updateClass, deleteClass, getStudents } from '../../../services/studentDataService';
+import { getTeachers } from '../../../services/teacherDataService';
 
 const ClassesMobile = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -29,42 +31,36 @@ const ClassesMobile = () => {
 
     const [classes, setClasses] = useState([]);
     const [teachers, setTeachers] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
 
-    // Load data from localStorage on mount
-    useEffect(() => {
-        // Load classes
-        const savedClasses = localStorage.getItem('classes_data');
-        if (savedClasses) {
-            try {
-                const parsed = JSON.parse(savedClasses);
-                if (Array.isArray(parsed)) {
-                    setClasses(parsed);
-                }
-            } catch (e) {
-                console.error('Failed to load classes:', e);
-            }
+    // Load data from Supabase on mount
+    const loadData = async () => {
+        setIsLoading(true);
+        try {
+            const [loadedClasses, loadedTeachers, loadedStudents] = await Promise.all([
+                getClasses(),
+                getTeachers(),
+                getStudents()
+            ]);
+
+            // Add student count to each class
+            const classesWithCount = loadedClasses.map(cls => ({
+                ...cls,
+                students: loadedStudents.filter(s => s.classId === cls.id).length
+            }));
+
+            setClasses(classesWithCount);
+            setTeachers(loadedTeachers);
+        } catch (e) {
+            console.error('Failed to load data:', e);
+        } finally {
+            setIsLoading(false);
         }
-
-        // Load teachers for dropdown
-        const savedTeachers = localStorage.getItem('teachers_data');
-        if (savedTeachers) {
-            try {
-                const parsed = JSON.parse(savedTeachers);
-                if (Array.isArray(parsed)) {
-                    setTeachers(parsed);
-                }
-            } catch (e) {
-                console.error('Failed to load teachers:', e);
-            }
-        }
-    }, []);
-
-    // Helper function to save classes to localStorage
-    const saveClasses = (newClasses) => {
-        setClasses(newClasses);
-        localStorage.setItem('classes_data', JSON.stringify(newClasses));
-        window.dispatchEvent(new Event('storage'));
     };
+
+    useEffect(() => {
+        loadData();
+    }, []);
 
     const filteredClasses = classes.filter(c =>
         c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -136,104 +132,64 @@ const ClassesMobile = () => {
     };
 
     const handleDeleteClass = (cls) => {
-        // Check if class has students assigned
-        try {
-            const savedStudents = localStorage.getItem('students_data');
-            let studentCount = 0;
-            if (savedStudents) {
-                const students = JSON.parse(savedStudents);
-                studentCount = students.filter(s => s.class === cls.name).length;
-            }
-            setDeleteModal({ isOpen: true, classId: cls.id, className: cls.name, studentCount });
-        } catch (e) {
-            setDeleteModal({ isOpen: true, classId: cls.id, className: cls.name, studentCount: 0 });
-        }
+        // Show delete confirmation with student count from loaded data
+        const studentCount = cls.students || 0;
+        setDeleteModal({ isOpen: true, classId: cls.id, className: cls.name, studentCount });
     };
 
-    const confirmDelete = () => {
-        const className = deleteModal.className;
-
-        // Reset student class assignments if any
+    const confirmDelete = async () => {
         try {
-            const savedStudents = localStorage.getItem('students_data');
-            if (savedStudents) {
-                const students = JSON.parse(savedStudents);
-                const updatedStudents = students.map(s =>
-                    s.class === className ? { ...s, class: '' } : s
-                );
-                localStorage.setItem('students_data', JSON.stringify(updatedStudents));
-                window.dispatchEvent(new Event('storage'));
+            const result = await deleteClass(deleteModal.classId);
+            if (result.success) {
+                setClasses(classes.filter(c => c.id !== deleteModal.classId));
+                setExpandedId(null);
+            } else {
+                alert('Gagal menghapus kelas: ' + result.error);
             }
         } catch (e) {
-            console.error('Failed to reset student class assignments:', e);
+            console.error('Failed to delete class:', e);
+            alert('Terjadi kesalahan saat menghapus kelas');
         }
-
-        // Reset teacher class assignments
-        try {
-            const savedTeachers = localStorage.getItem('teachers_data');
-            if (savedTeachers) {
-                const teachers = JSON.parse(savedTeachers);
-                const updatedTeachers = teachers.map(t =>
-                    t.class === className ? { ...t, class: '' } : t
-                );
-                localStorage.setItem('teachers_data', JSON.stringify(updatedTeachers));
-                window.dispatchEvent(new Event('storage'));
-            }
-        } catch (e) {
-            console.error('Failed to reset teacher class assignments:', e);
-        }
-
-        const newClasses = classes.filter(c => c.id !== deleteModal.classId);
-        saveClasses(newClasses);
-        setExpandedId(null);
         setDeleteModal({ isOpen: false, classId: null, className: '', studentCount: 0 });
     };
 
-    const handleAddClass = (e) => {
+    const handleAddClass = async (e) => {
         e.preventDefault();
         if (!newClass.name) {
             alert('Mohon masukkan nama kelas');
             return;
         }
 
-        if (editingClass) {
-            // Edit mode
-            const updatedClasses = classes.map(c =>
-                c.id === editingClass.id
-                    ? {
-                        ...c,
-                        name: newClass.name,
-                        level: newClass.level,
-                        teacher: newClass.teacher || 'Belum ada wali',
-                        teacherId: newClass.teacherId,
-                        guruKelas: newClass.guruKelas || '',
-                        guruKelasId: newClass.guruKelasId
-                    }
-                    : c
-            );
-            saveClasses(updatedClasses);
-            setEditingClass(null);
-        } else {
-            // Add mode
-            const newId = Date.now();
-            const colors = ['from-blue-500 to-indigo-600', 'from-violet-500 to-purple-600', 'from-cyan-500 to-blue-600', 'from-emerald-500 to-teal-600', 'from-rose-500 to-pink-600'];
-            const randomColor = colors[Math.floor(Math.random() * colors.length)];
-
-            const newClasses = [
-                {
-                    id: newId,
+        try {
+            if (editingClass) {
+                // Edit mode
+                const result = await updateClass(editingClass.id, {
                     name: newClass.name,
                     level: newClass.level,
-                    students: 0,
-                    teacher: newClass.teacher || 'Belum ada wali',
-                    teacherId: newClass.teacherId,
-                    guruKelas: newClass.guruKelas || '',
-                    guruKelasId: newClass.guruKelasId,
-                    color: randomColor
-                },
-                ...classes
-            ];
-            saveClasses(newClasses);
+                    teacherId: newClass.teacherId
+                });
+                if (result.success) {
+                    await loadData(); // Reload all data
+                } else {
+                    alert('Gagal menyimpan: ' + result.error);
+                }
+                setEditingClass(null);
+            } else {
+                // Add mode
+                const result = await addClass({
+                    name: newClass.name,
+                    level: newClass.level,
+                    teacherId: newClass.teacherId
+                });
+                if (result.success) {
+                    await loadData(); // Reload all data
+                } else {
+                    alert('Gagal menambah kelas: ' + result.error);
+                }
+            }
+        } catch (e) {
+            console.error('Failed to save class:', e);
+            alert('Terjadi kesalahan saat menyimpan');
         }
 
         setNewClass({ name: '', level: '', teacher: '', teacherId: null, guruKelas: '', guruKelasId: null });

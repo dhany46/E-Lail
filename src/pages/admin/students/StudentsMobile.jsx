@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, Plus, MoreVertical, Star, ChevronDown, ChevronUp, X, Mail, ShieldCheck, Pencil, Trash2, Save, User, Users, School, MapPin, Calendar, Phone, ChevronLeft, ChevronRight, Check, Camera, ImagePlus, ZoomIn, ZoomOut, Move, RotateCcw } from 'lucide-react';
 import { FaWhatsapp } from "react-icons/fa";
 import { formatToTitleCase } from '../../../utils/textUtils';
+import { getStudents, getClasses, addStudent, updateStudent, deleteStudent } from '../../../services/studentDataService';
 
 // --- Custom Date Picker Component ---
 const CustomDatePicker = ({ isOpen, onClose, onSelect, initialDate }) => {
@@ -418,53 +419,27 @@ const StudentsMobile = () => {
     // Initial Data - Empty by default
     const [students, setStudents] = useState([]);
     const [classes, setClasses] = useState([]);
-    const [isInitialLoad, setIsInitialLoad] = useState(true);
+    const [isLoading, setIsLoading] = useState(true);
 
-    // Ref to track if initial data has been loaded (guards against saving empty array)
-    const hasLoadedDataRef = React.useRef(false);
-
-    // Load from localStorage
-    React.useEffect(() => {
-        const saved = localStorage.getItem('students_data');
-        if (saved) {
-            try {
-                const parsed = JSON.parse(saved);
-                if (Array.isArray(parsed)) setStudents(parsed);
-            } catch (e) { console.error(e); }
+    // Load from Supabase
+    const loadData = async () => {
+        setIsLoading(true);
+        try {
+            const [loadedStudents, loadedClasses] = await Promise.all([
+                getStudents(),
+                getClasses()
+            ]);
+            setStudents(loadedStudents || []);
+            setClasses(loadedClasses || []);
+        } catch (e) {
+            console.error('Failed to load data:', e);
+        } finally {
+            setIsLoading(false);
         }
+    };
 
-        // Load classes data
-        const savedClasses = localStorage.getItem('classes_data');
-        if (savedClasses) {
-            try {
-                const parsedClasses = JSON.parse(savedClasses);
-                if (Array.isArray(parsedClasses)) setClasses(parsedClasses);
-            } catch (e) { console.error(e); }
-        }
-
-        setIsInitialLoad(false);
-
-        // Listen for storage changes from other tabs/windows
-        const handleStorageChange = (e) => {
-            if (e.key === 'students_data' && e.newValue) {
-                try {
-                    const updated = JSON.parse(e.newValue);
-                    if (Array.isArray(updated)) setStudents(updated);
-                } catch (err) {
-                    console.error('Failed to parse updated students_data:', err);
-                }
-            } else if (e.key === 'classes_data' && e.newValue) {
-                try {
-                    const updated = JSON.parse(e.newValue);
-                    if (Array.isArray(updated)) setClasses(updated);
-                } catch (err) {
-                    console.error('Failed to parse updated classes_data:', err);
-                }
-            }
-        };
-
-        window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
+    useEffect(() => {
+        loadData();
     }, []);
 
     // Save to localStorage - with guard to prevent saving empty array during initial load
@@ -504,7 +479,7 @@ const StudentsMobile = () => {
         }
     }, [students, isInitialLoad]);
 
-    const handleAddStudent = (e) => {
+    const handleAddStudent = async (e) => {
         e.preventDefault();
         if (!newStudent.name || !newStudent.nis || !newStudent.class) {
             alert('Mohon lengkapi data siswa');
@@ -520,36 +495,52 @@ const StudentsMobile = () => {
             return;
         }
 
-        if (editingStudent) {
-            const formattedName = formatToTitleCase(newStudent.name);
-            setStudents(prev => prev.map(s => s.id === editingStudent.id ? {
-                ...s,
-                nis: newStudent.nis,
-                name: formattedName,
-                class: newStudent.class,
-                gender: newStudent.gender || 'Laki-laki',
-                birthPlace: formatToTitleCase(newStudent.birthPlace),
-                birthDate: newStudent.birthDate,
-                parentPhone: newStudent.parentPhone,
-                photo: newStudent.photo || s.photo,
-                initials: formattedName.substring(0, 2).toUpperCase()
-            } : s));
-            setEditingStudent(null);
-        } else {
-            const colors = ['from-emerald-400 to-emerald-600', 'from-rose-400 to-rose-600', 'from-blue-400 to-blue-600', 'from-amber-400 to-amber-600', 'from-indigo-400 to-indigo-600', 'from-purple-400 to-purple-600', 'from-cyan-400 to-cyan-600'];
-            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+        // Find classId from class name
+        const selectedClass = classes.find(c => c.name === newStudent.class);
+        const classId = selectedClass?.id || null;
 
-            const formattedName = formatToTitleCase(newStudent.name);
-            setStudents([{
-                id: Date.now(),
-                ...newStudent,
-                name: formattedName,
-                birthPlace: formatToTitleCase(newStudent.birthPlace),
-                points: 0,
-                initials: formattedName.substring(0, 2).toUpperCase(),
-                color: randomColor
-            }, ...students]);
+        try {
+            if (editingStudent) {
+                // Update existing
+                const result = await updateStudent(editingStudent.id, {
+                    nis: newStudent.nis,
+                    name: formatToTitleCase(newStudent.name),
+                    classId: classId,
+                    gender: newStudent.gender || 'Laki-laki',
+                    birthPlace: formatToTitleCase(newStudent.birthPlace),
+                    birthDate: newStudent.birthDate,
+                    parentPhone: newStudent.parentPhone,
+                    photo: newStudent.photo
+                });
+                if (result.success) {
+                    await loadData();
+                } else {
+                    alert('Gagal menyimpan: ' + result.error);
+                }
+                setEditingStudent(null);
+            } else {
+                // Add new
+                const result = await addStudent({
+                    nis: newStudent.nis,
+                    name: formatToTitleCase(newStudent.name),
+                    classId: classId,
+                    gender: newStudent.gender || 'Laki-laki',
+                    birthPlace: formatToTitleCase(newStudent.birthPlace),
+                    birthDate: newStudent.birthDate,
+                    parentPhone: newStudent.parentPhone,
+                    photo: newStudent.photo
+                });
+                if (result.success) {
+                    await loadData();
+                } else {
+                    alert('Gagal menambah siswa: ' + result.error);
+                }
+            }
+        } catch (error) {
+            console.error('Save failed:', error);
+            alert('Terjadi kesalahan saat menyimpan');
         }
+
         setIsModalOpen(false);
         setNewStudent({ nis: '', name: '', class: '', gender: 'Laki-laki', birthPlace: '', birthDate: '', parentPhone: '', photo: '' });
     };
@@ -596,13 +587,20 @@ const StudentsMobile = () => {
         setShowConfirmModal(true);
     };
 
-    const handleConfirmDelete = () => {
-        if (deleteConfig.type === 'all') {
-            setStudents([]);
-            localStorage.removeItem('students_data');
-        } else if (deleteConfig.type === 'single') {
-            setStudents(prev => prev.filter(s => s.id !== deleteConfig.id));
-            setExpandedId(null);
+    const handleConfirmDelete = async () => {
+        try {
+            if (deleteConfig.type === 'single' && deleteConfig.id) {
+                const result = await deleteStudent(deleteConfig.id);
+                if (result.success) {
+                    setStudents(prev => prev.filter(s => s.id !== deleteConfig.id));
+                    setExpandedId(null);
+                } else {
+                    alert('Gagal menghapus: ' + result.error);
+                }
+            }
+        } catch (error) {
+            console.error('Delete failed:', error);
+            alert('Terjadi kesalahan saat menghapus');
         }
         setShowConfirmModal(false);
     };
