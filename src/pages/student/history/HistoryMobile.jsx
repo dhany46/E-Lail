@@ -2,6 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { fetchActivities, saveActivity, getActivityDisplayConfig } from '../../../services/activityService';
+import { useAuth } from '../../../context/auth/AuthContext';
+import { useToast } from '../../../context/ui/ToastContext';
+import { getAppConfig } from '../../../utils/constants';
+import { formatToTitleCase } from '../../../utils/textUtils';
 import {
     FaMosque,
     FaBookOpen,

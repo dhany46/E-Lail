@@ -39,11 +39,14 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     return <Navigate to="/" state={{ from: location }} replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
+  const userRole = user.role?.toLowerCase();
+  const normalizedAllowedRoles = allowedRoles?.map(r => r.toLowerCase());
+
+  if (normalizedAllowedRoles && !normalizedAllowedRoles.includes(userRole)) {
     // Redirect to appropriate dashboard based on role if trying to access unauthorized route
-    if (user.role === 'Admin') return <Navigate to="/admin/dashboard" replace />;
-    if (user.role === 'Guru') return <Navigate to="/teacher/dashboard" replace />;
-    if (user.role === 'Siswa') return <Navigate to="/student/dashboard" replace />;
+    if (userRole === 'admin') return <Navigate to="/admin/dashboard" replace />;
+    if (userRole === 'guru') return <Navigate to="/teacher/dashboard" replace />;
+    if (userRole === 'siswa' || userRole === 'student') return <Navigate to="/student/dashboard" replace />;
     return <Navigate to="/" replace />;
   }
 
@@ -58,13 +61,15 @@ const HomeRedirect = () => {
     return <Navigate to="/login" replace />;
   }
 
-  // Redirect based on role
-  switch (user.role) {
-    case 'Admin':
+  // Redirect based on role (case-insensitive)
+  const role = user.role?.toLowerCase();
+  switch (role) {
+    case 'admin':
       return <Navigate to="/admin/dashboard" replace />;
-    case 'Guru':
+    case 'guru':
       return <Navigate to="/teacher/dashboard" replace />;
-    case 'Siswa':
+    case 'siswa':
+    case 'student':
       return <Navigate to="/student/dashboard" replace />;
     default:
       return <Navigate to="/login" replace />;
