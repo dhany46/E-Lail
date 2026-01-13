@@ -22,10 +22,22 @@ export const getClasses = async () => {
     return data || [];
 };
 
-export const addClass = async (name) => {
+export const addClass = async (classData) => {
+    // Determine level if not provided (fallback)
+    let level = classData.level;
+
+    // If level is NOT provided, try to extract from name (e.g. "4A" -> "4")
+    if (!level && classData.name) {
+        const match = classData.name.match(/\d+/);
+        level = match ? match[0] : 'Lainnya';
+    }
+
     const { data, error } = await supabase
         .from('classes')
-        .insert({ name })
+        .insert({
+            name: classData.name,
+            level: level
+        })
         .select()
         .single();
 
@@ -36,10 +48,18 @@ export const addClass = async (name) => {
     return { success: true, data };
 };
 
-export const updateClass = async (id, name) => {
+export const updateClass = async (id, classData) => {
+    const updatePayload = {
+        name: classData.name
+    };
+
+    if (classData.level) {
+        updatePayload.level = classData.level;
+    }
+
     const { data, error } = await supabase
         .from('classes')
-        .update({ name })
+        .update(updatePayload)
         .eq('id', id)
         .select()
         .single();
@@ -88,7 +108,11 @@ export const getStudents = async () => {
         name: s.name,
         class: s.classes?.name || '-',
         classId: s.class_id,
-        gender: s.gender
+        gender: s.gender,
+        birthPlace: s.birth_place,
+        birthDate: s.birth_date,
+        parentPhone: s.parent_phone,
+        photo: s.photo_url
     }));
 };
 
@@ -99,7 +123,11 @@ export const addStudent = async (studentData) => {
             nis: studentData.nis,
             name: studentData.name,
             class_id: studentData.classId,
-            gender: studentData.gender || 'Laki-laki'
+            gender: studentData.gender || 'Laki-laki',
+            birth_place: studentData.birthPlace,
+            birth_date: studentData.birthDate || null,
+            parent_phone: studentData.parentPhone,
+            photo_url: studentData.photo
         })
         .select()
         .single();
@@ -112,14 +140,21 @@ export const addStudent = async (studentData) => {
 };
 
 export const updateStudent = async (id, studentData) => {
+    const updates = {};
+    if (studentData.nis !== undefined) updates.nis = studentData.nis;
+    if (studentData.name !== undefined) updates.name = studentData.name;
+    if (studentData.classId !== undefined) updates.class_id = studentData.classId;
+    if (studentData.gender !== undefined) updates.gender = studentData.gender;
+    if (studentData.birthPlace !== undefined) updates.birth_place = studentData.birthPlace;
+    if (studentData.birthDate !== undefined) updates.birth_date = studentData.birthDate;
+    if (studentData.parentPhone !== undefined) updates.parent_phone = studentData.parentPhone;
+    if (studentData.photo !== undefined) updates.photo_url = studentData.photo;
+
+    if (Object.keys(updates).length === 0) return { success: true };
+
     const { data, error } = await supabase
         .from('students')
-        .update({
-            nis: studentData.nis,
-            name: studentData.name,
-            class_id: studentData.classId,
-            gender: studentData.gender
-        })
+        .update(updates)
         .eq('id', id)
         .select()
         .single();

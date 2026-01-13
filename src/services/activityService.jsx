@@ -136,7 +136,7 @@ export const fetchActivities = async (studentIdentifier) => {
     if (!isUuid) {
         // Assume NIS, resolve to UUID
         const { data: userData, error: userError } = await supabase
-            .from('users')
+            .from('students')
             .select('id')
             .eq('nis', studentIdentifier)
             .single();

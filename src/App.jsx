@@ -53,28 +53,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   return children;
 };
 
-// Home Redirect Component
-const HomeRedirect = () => {
-  const { user } = useAuth();
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  // Redirect based on role (case-insensitive)
-  const role = user.role?.toLowerCase();
-  switch (role) {
-    case 'admin':
-      return <Navigate to="/admin/dashboard" replace />;
-    case 'guru':
-      return <Navigate to="/teacher/dashboard" replace />;
-    case 'siswa':
-    case 'student':
-      return <Navigate to="/student/dashboard" replace />;
-    default:
-      return <Navigate to="/login" replace />;
-  }
-};
 
 
 function App() {
@@ -122,7 +101,8 @@ function App() {
             </Route>
 
             {/* Default Redirect */}
-            <Route path="/" element={<HomeRedirect />} />
+            {/* Default Redirect to Login */}
+            <Route path="/" element={<Navigate to="/login" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <PWAInstallPrompt />

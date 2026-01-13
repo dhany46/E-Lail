@@ -126,27 +126,27 @@ export const AuthProvider = ({ children }) => {
     /**
      * Update user photo
      */
-    const updateUserPhoto = async (photoBase64) => {
+    const updateUserPhoto = async (photoUrl) => {
         if (!user) return;
 
-        const { data, error } = await auth.updateUser({ data: { photo: photoBase64 } });
+        // Update local state
+        const updatedUser = { ...user, photo: photoUrl };
+        setUser(updatedUser);
 
-        if (!error && data.user) {
-            setUser(data.user);
-
-            // Also update in students_data if exists
-            const studentsData = localStorage.getItem('students_data');
-            if (studentsData) {
-                try {
-                    const students = JSON.parse(studentsData);
-                    const updatedStudents = students.map(s =>
-                        s.nis === user.nis ? { ...s, photo: photoBase64 } : s
-                    );
-                    localStorage.setItem('students_data', JSON.stringify(updatedStudents));
-                } catch (e) {
-                    console.error('Failed to update student photo in students_data', e);
+        // Update session in localStorage to persist across reloads
+        try {
+            const sessionStr = localStorage.getItem('auth_session');
+            if (sessionStr) {
+                const session = JSON.parse(sessionStr);
+                if (session.user) {
+                    session.user.photo = photoUrl;
+                    // Also update photo_url if that's what we use in session
+                    if (session.user.photo_url) session.user.photo_url = photoUrl;
+                    localStorage.setItem('auth_session', JSON.stringify(session));
                 }
             }
+        } catch (e) {
+            console.error("Failed to update local session", e);
         }
     };
 

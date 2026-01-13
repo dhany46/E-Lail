@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Search, Plus, Trash2, ChevronDown, ChevronUp, Mail, Shield, GraduationCap, Pencil, Hash } from 'lucide-react';
 import AdminTeacherForm from './AdminTeacherForm';
 import { getTeachers, addTeacher, updateTeacher, deleteTeacher } from '../../../services/teacherDataService';
+import { getClasses } from '../../../services/studentDataService';
+import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
 
 const TeachersMobile = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -42,19 +44,48 @@ const TeachersMobile = () => {
 
     const handleSave = async (formData) => {
         try {
+            // 1. Class Assignment is handled in Classes page.
+            // We do NOT update classId here to avoid overwriting or conflict.
+
+            // 2. Handle Photo Upload
+            let finalPhotoUrl = formData.photo;
+            if (formData.photo && formData.photo.startsWith('data:image')) {
+                try {
+                    finalPhotoUrl = await uploadStudentPhoto(formData.photo, formData.niy || 'teacher');
+                } catch (uploadError) {
+                    console.error("Teacher photo upload failed:", uploadError);
+                    alert("Gagal mengupload foto. Data disimpan tanpa foto baru.");
+                    finalPhotoUrl = selectedTeacher ? selectedTeacher.photo : ''; // Fallback
+                }
+            }
+
+            // 3. Prepare Payload
+            const payload = {
+                name: formData.name,
+                email: formData.email,
+                niy: formData.niy,
+                role: formData.role,
+                role: formData.role,
+                // classId: classId, // Removed to separate concerns
+                photo: finalPhotoUrl
+            };
+
+            // 4. Save to DB
             if (selectedTeacher) {
-                // Update existing teacher
-                const result = await updateTeacher(selectedTeacher.id, formData);
+                const result = await updateTeacher(selectedTeacher.id, payload);
                 if (result.success) {
-                    await loadTeachersData(); // Reload data
+                    await loadTeachersData();
+                    // Auto delete old photo
+                    if (selectedTeacher.photo && finalPhotoUrl !== selectedTeacher.photo) {
+                        try { await deleteStudentPhoto(selectedTeacher.photo); } catch (e) { console.error(e); }
+                    }
                 } else {
                     alert('Gagal menyimpan: ' + result.error);
                 }
             } else {
-                // Add new teacher
-                const result = await addTeacher(formData);
+                const result = await addTeacher(payload);
                 if (result.success) {
-                    await loadTeachersData(); // Reload data
+                    await loadTeachersData();
                 } else {
                     alert('Gagal menambah guru: ' + result.error);
                 }
@@ -63,13 +94,22 @@ const TeachersMobile = () => {
             console.error('Save failed:', error);
             alert('Terjadi kesalahan saat menyimpan');
         }
+        setIsFormOpen(false);
     };
+
 
     const handleDelete = async (id) => {
         if (window.confirm('Hapus data guru ini?')) {
             try {
+                const teacher = teachers.find(t => t.id === id);
+
                 const result = await deleteTeacher(id);
                 if (result.success) {
+                    // Cleanup photo
+                    if (teacher && teacher.photo) {
+                        try { await deleteStudentPhoto(teacher.photo); } catch (e) { console.error(e); }
+                    }
+
                     setTeachers(teachers.filter(t => t.id !== id));
                     setExpandedId(null);
                 } else {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Plus, Users, X, School, ChevronDown, ChevronUp, Pencil, Trash2, UserCheck, GraduationCap, AlertTriangle, BookOpen } from 'lucide-react';
 import { getClasses, addClass, updateClass, deleteClass, getStudents } from '../../../services/studentDataService';
-import { getTeachers } from '../../../services/teacherDataService';
+import { getTeachers, updateTeacher } from '../../../services/teacherDataService';
 
 const ClassesMobile = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -43,13 +43,28 @@ const ClassesMobile = () => {
                 getStudents()
             ]);
 
-            // Add student count to each class
-            const classesWithCount = loadedClasses.map(cls => ({
-                ...cls,
-                students: loadedStudents.filter(s => s.classId === cls.id).length
-            }));
+            // Map teachers to classes
+            // We need to find picking teachers who have classId == cls.id AND role == 'Wali Kelas' / 'Guru Kelas'
+            const classesWithDetails = loadedClasses.map(cls => {
+                const studentsCount = loadedStudents.filter(s => s.classId === cls.id).length;
 
-            setClasses(classesWithCount);
+                // Find Wali Kelas
+                const wali = loadedTeachers.find(t => t.classId === cls.id && t.role === 'Wali Kelas');
+
+                // Find Guru Kelas
+                const guru = loadedTeachers.find(t => t.classId === cls.id && t.role === 'Guru Kelas');
+
+                return {
+                    ...cls,
+                    students: studentsCount,
+                    teacher: wali ? wali.name : 'Belum ada wali',
+                    teacherId: wali ? wali.id : null,
+                    guruKelas: guru ? guru.name : '',
+                    guruKelasId: guru ? guru.id : null
+                };
+            });
+
+            setClasses(classesWithDetails);
             setTeachers(loadedTeachers);
         } catch (e) {
             console.error('Failed to load data:', e);
@@ -160,27 +175,64 @@ const ClassesMobile = () => {
         }
 
         try {
+            let targetClassId = null;
+
             if (editingClass) {
-                // Edit mode - updateClass(id, name)
-                const result = await updateClass(editingClass.id, newClass.name);
-                if (result.success) {
-                    await loadData();
-                } else {
-                    alert('Gagal menyimpan: ' + result.error);
+                // UPDATE CLASS
+                targetClassId = editingClass.id;
+                const result = await updateClass(editingClass.id, {
+                    name: newClass.name,
+                    level: newClass.level
+                });
+
+                if (!result.success) {
+                    throw new Error(result.error);
                 }
-                setEditingClass(null);
             } else {
-                // Add mode - addClass(name)
-                const result = await addClass(newClass.name);
-                if (result.success) {
-                    await loadData();
-                } else {
-                    alert('Gagal menambah kelas: ' + result.error);
+                // ADD CLASS
+                const result = await addClass({
+                    name: newClass.name,
+                    level: newClass.level
+                });
+                if (!result.success) {
+                    throw new Error(result.error);
+                }
+                targetClassId = result.data.id;
+            }
+
+            // --- Handle Teacher Assignments ---
+            // 1. Wali Kelas
+            const oldWaliId = editingClass ? editingClass.teacherId : null;
+            const newWaliId = newClass.teacherId;
+
+            // If changed
+            if (oldWaliId !== newWaliId) {
+                // Unset old
+                if (oldWaliId) {
+                    await updateTeacher(oldWaliId, { classId: null });
+                }
+                // Set new
+                if (newWaliId) {
+                    await updateTeacher(newWaliId, { classId: targetClassId });
                 }
             }
+
+            // 2. Guru Kelas
+            const oldGuruId = editingClass ? editingClass.guruKelasId : null;
+            const newGuruId = newClass.guruKelasId;
+
+            if (oldGuruId !== newGuruId) {
+                if (oldGuruId) await updateTeacher(oldGuruId, { classId: null });
+                if (newGuruId) await updateTeacher(newGuruId, { classId: targetClassId });
+            }
+
+            // Refresh Data
+            await loadData();
+            setEditingClass(null);
+
         } catch (e) {
             console.error('Failed to save class:', e);
-            alert('Terjadi kesalahan saat menyimpan');
+            alert('Terjadi kesalahan saat menyimpan: ' + e.message);
         }
 
         setNewClass({ name: '', level: '', teacher: '', teacherId: null, guruKelas: '', guruKelasId: null });

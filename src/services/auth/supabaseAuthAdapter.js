@@ -1,78 +1,60 @@
-import { supabase } from '../../lib/supabaseClient';
-
 /**
- * Supabase Auth Adapter
- * 
- * Implements auth interface using Supabase 'users' table.
+ * Clean Supabase Auth Adapter
+ * Connects directly to 'teachers' and 'students' tables.
+ * Uses simple session management via localStorage.
  */
+
+import { supabase } from '../../lib/supabaseClient';
 
 // Subscribers for auth state changes
 let authSubscribers = [];
 
-// Helper to notify subscribers
+// Notify subscribers
 const notifyAuthChange = (event, session) => {
-    authSubscribers.forEach(callback => {
-        try {
-            callback(event, session);
-        } catch (e) {
-            console.error('[Auth] Subscriber error:', e);
-        }
+    authSubscribers.forEach(cb => {
+        try { cb(event, session); } catch (e) { console.error(e); }
     });
 };
 
-/**
- * Save session to localStorage (for persistence across refreshes)
- * We still use localStorage for the *session token*, but the source of truth is Supabase
- */
+// Session Management
 const saveSession = (session) => {
-    if (session) {
-        localStorage.setItem('auth_session', JSON.stringify(session));
-    } else {
-        localStorage.removeItem('auth_session');
-    }
+    if (session) localStorage.setItem('auth_session', JSON.stringify(session));
+    else localStorage.removeItem('auth_session');
 };
 
 const getStoredSession = () => {
     try {
         const session = localStorage.getItem('auth_session');
         return session ? JSON.parse(session) : null;
-    } catch (e) {
-        return null;
-    }
+    } catch { return null; }
 };
 
 export const supabaseAuthAdapter = {
     initialize: () => {
-        // Check if session exists on load
         const session = getStoredSession();
-        if (session) {
-            // Optionally verify token validity here if needed
-            notifyAuthChange('INITIAL_SESSION', session);
-        }
+        if (session) notifyAuthChange('INITIAL_SESSION', session);
     },
 
     signInWithEmail: async ({ email }) => {
         try {
-            // Query profiles table which has email column
+            // Check 'teachers' table
             const { data, error } = await supabase
-                .from('profiles')
+                .from('teachers')
                 .select('*')
                 .eq('email', email)
                 .single();
 
             if (error || !data) {
-                console.error("Supabase login error:", error);
                 return { data: { user: null }, error: new Error('Email tidak ditemukan.') };
             }
 
-            const user = {
-                ...data,
-                role: data.role || 'admin' // Default role if not set
-            };
+            // Simple role logic
+            const role = email.toLowerCase() === 'admin@admin.com' ? 'Admin' : 'Guru';
 
+            const user = { ...data, role };
             const session = {
                 user,
-                access_token: `sb_${Date.now()}_${user.id}`,
+                access_token: `simple_${Date.now()}_${user.id}`,
                 expires_at: Date.now() + (24 * 60 * 60 * 1000)
             };
 
@@ -85,26 +67,23 @@ export const supabaseAuthAdapter = {
         }
     },
 
-
     signInWithNIS: async ({ nis }) => {
         try {
+            // Check 'students' table
             const { data, error } = await supabase
-                .from('users')
+                .from('students')
                 .select('*')
                 .eq('nis', nis)
                 .single();
 
             if (error || !data) {
-                return {
-                    data: { user: null },
-                    error: new Error(`NIS "${nis}" tidak ditemukan di database.`)
-                };
+                return { data: { user: null }, error: new Error('NIS tidak ditemukan.') };
             }
 
-            const user = data;
+            const user = { ...data, photo: data.photo_url || data.photo, role: 'Siswa' };
             const session = {
                 user,
-                access_token: `sb_${Date.now()}_${user.id}`,
+                access_token: `simple_${Date.now()}_${user.id}`,
                 expires_at: Date.now() + (24 * 60 * 60 * 1000)
             };
 
@@ -122,67 +101,18 @@ export const supabaseAuthAdapter = {
         return { error: null };
     },
 
-    getSession: () => {
-        const session = getStoredSession();
-        return { data: { session }, error: null };
-    },
+    getSession: () => ({ data: { session: getStoredSession() }, error: null }),
 
-    getUser: () => {
-        const session = getStoredSession();
-        return { data: { user: session?.user || null }, error: null };
-    },
+    getUser: () => ({ data: { user: getStoredSession()?.user || null }, error: null }),
 
     onAuthStateChange: (callback) => {
         authSubscribers.push(callback);
         const session = getStoredSession();
-        if (session) {
-            callback('INITIAL_SESSION', session);
-        }
-        return {
-            data: {
-                subscription: {
-                    unsubscribe: () => {
-                        authSubscribers = authSubscribers.filter(cb => cb !== callback);
-                    }
-                }
-            }
-        };
+        if (session) callback('INITIAL_SESSION', session);
+        return { data: { subscription: { unsubscribe: () => { authSubscribers = authSubscribers.filter(cb => cb !== callback); } } } };
     },
 
-    updateUser: async ({ data: updates }) => {
-        // Updates user in Supabase
-        const session = getStoredSession();
-        if (!session || !session.user) return { error: new Error("No session") };
-
-        const userId = session.user.id;
-
-        // Map frontend fields to DB columns if needed
-        // e.g. photo -> photo_url
-        const dbUpdates = {};
-        if (updates.photo) dbUpdates.photo_url = updates.photo;
-        // Add other fields as necessary
-
-        const { data, error } = await supabase
-            .from('users')
-            .update(dbUpdates)
-            .eq('id', userId)
-            .select()
-            .single();
-
-        if (error) return { error };
-
-        // Update local session
-        const updatedUser = { ...session.user, ...data };
-        const updatedSession = { ...session, user: updatedUser };
-        saveSession(updatedSession);
-        notifyAuthChange('USER_UPDATED', updatedSession);
-
-        return { data: { user: updatedUser }, error: null };
-    },
-
-    signUp: async (data) => {
-        // Admin only feature usually, implement insert
-        // For now, return not implemented or basic insert
-        return { error: new Error("Sign up not implemented in this version") };
-    }
+    // Legacy/Unused
+    updateUser: async () => ({ error: new Error("Not implemented") }),
+    signUp: async () => ({ error: new Error("Not implemented") })
 };

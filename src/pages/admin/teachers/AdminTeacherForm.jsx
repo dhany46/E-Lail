@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, User, Mail, Shield, GraduationCap, Save, Check, ChevronDown, Hash, Camera, ZoomIn, ZoomOut, ImagePlus } from 'lucide-react';
-import { getClasses } from '../../../services/studentDataService';
+
 
 const CustomSelect = ({ label, value, options, onChange, icon: Icon, placeholder = 'Pilih' }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -69,7 +69,7 @@ const TeacherForm = ({ isOpen, onClose, teacherData, onSave }) => {
         class: '',
         photo: '',
     });
-    const [availableClasses, setAvailableClasses] = useState([]);
+
 
     // Photo States
     const [isCompressing, setIsCompressing] = useState(false);
@@ -98,28 +98,7 @@ const TeacherForm = ({ isOpen, onClose, teacherData, onSave }) => {
         };
     }, [isOpen]);
 
-    useEffect(() => {
-        const loadClasses = async () => {
-            try {
-                const classes = await getClasses();
-                const classNames = (classes || [])
-                    .sort((a, b) => {
-                        const levelA = parseInt(a.name) || 0;
-                        const levelB = parseInt(b.name) || 0;
-                        if (levelA !== levelB) return levelA - levelB;
-                        return a.name.localeCompare(b.name);
-                    })
-                    .map(c => c.name);
-                setAvailableClasses(classNames);
-            } catch (error) {
-                console.error('Error loading classes:', error);
-                setAvailableClasses([]);
-            }
-        };
-        if (isOpen) {
-            loadClasses();
-        }
-    }, [isOpen]);
+
 
     useEffect(() => {
         if (teacherData) {
@@ -380,21 +359,14 @@ const TeacherForm = ({ isOpen, onClose, teacherData, onSave }) => {
                         </div>
 
                         {/* Role & Class Row */}
-                        <div className="grid grid-cols-2 gap-4">
+                        {/* Role Only - Class is assigned via Class Menu */}
+                        <div>
                             <CustomSelect
                                 label="Peran"
                                 value={formData.role}
                                 options={['Wali Kelas', 'Guru Kelas', 'Guru Mapel']}
                                 onChange={(val) => setFormData({ ...formData, role: val })}
                                 icon={Shield}
-                            />
-                            <CustomSelect
-                                label="Kelas"
-                                value={formData.class}
-                                options={['', ...availableClasses]}
-                                onChange={(val) => setFormData({ ...formData, class: val })}
-                                icon={GraduationCap}
-                                placeholder="Tidak ada"
                             />
                         </div>
 

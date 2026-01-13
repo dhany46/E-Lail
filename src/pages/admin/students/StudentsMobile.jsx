@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, Plus, MoreVertical, Star, ChevronDown, ChevronUp, X, Mail, ShieldCheck, Pencil, Trash2, Save, User, Users, School, MapPin, Calendar, Phone, ChevronLeft, ChevronRight, Check, Camera, ImagePlus, ZoomIn, ZoomOut, Move, RotateCcw } from 'lucide-react';
 import { FaWhatsapp } from "react-icons/fa";
 import { formatToTitleCase } from '../../../utils/textUtils';
+import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
 import { getStudents, getClasses, addStudent, updateStudent, deleteStudent } from '../../../services/studentDataService';
 
 // --- Custom Date Picker Component ---
@@ -240,6 +241,10 @@ const StudentsMobile = () => {
     const [cropPosition, setCropPosition] = useState({ x: 0, y: 0 });
     const [isDragging, setIsDragging] = useState(false);
     const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+    const [expandedId, setExpandedId] = useState(null);
+    const [showConfirmModal, setShowConfirmModal] = useState(false);
+    const [isGradeDropdownOpen, setIsGradeDropdownOpen] = useState(false);
+    const [deleteConfig, setDeleteConfig] = useState({ type: null, id: null, title: '', message: '' });
 
     const fileInputRef = useRef(null);
 
@@ -442,9 +447,7 @@ const StudentsMobile = () => {
         loadData();
     }, []);
 
-
-
-    const handleAddStudent = async (e) => {
+    const handleSave = async (e) => {
         e.preventDefault();
         if (!newStudent.name || !newStudent.nis || !newStudent.class) {
             alert('Mohon lengkapi data siswa');
@@ -464,6 +467,20 @@ const StudentsMobile = () => {
         const selectedClass = classes.find(c => c.name === newStudent.class);
         const classId = selectedClass?.id || null;
 
+        // --- Handle Photo Upload ---
+        let finalPhotoUrl = newStudent.photo;
+
+        try {
+            // If photo is Base64 (new upload/crop), upload it first
+            if (newStudent.photo && newStudent.photo.startsWith('data:image')) {
+                finalPhotoUrl = await uploadStudentPhoto(newStudent.photo, newStudent.nis);
+            }
+        } catch (uploadError) {
+            console.error("Photo upload failed:", uploadError);
+            alert("Gagal mengupload foto. Data akan disimpan tanpa foto baru.");
+            finalPhotoUrl = editingStudent ? editingStudent.photo : '';
+        }
+
         try {
             if (editingStudent) {
                 // Update existing
@@ -475,10 +492,14 @@ const StudentsMobile = () => {
                     birthPlace: formatToTitleCase(newStudent.birthPlace),
                     birthDate: newStudent.birthDate,
                     parentPhone: newStudent.parentPhone,
-                    photo: newStudent.photo
+                    photo: finalPhotoUrl
                 });
                 if (result.success) {
                     await loadData();
+                    // Auto-delete old photo if replaced
+                    if (editingStudent.photo && finalPhotoUrl !== editingStudent.photo) {
+                        await deleteStudentPhoto(editingStudent.photo);
+                    }
                 } else {
                     alert('Gagal menyimpan: ' + result.error);
                 }
@@ -493,7 +514,7 @@ const StudentsMobile = () => {
                     birthPlace: formatToTitleCase(newStudent.birthPlace),
                     birthDate: newStudent.birthDate,
                     parentPhone: newStudent.parentPhone,
-                    photo: newStudent.photo
+                    photo: finalPhotoUrl
                 });
                 if (result.success) {
                     await loadData();
@@ -525,11 +546,6 @@ const StudentsMobile = () => {
         setIsModalOpen(true);
     };
 
-    const [expandedId, setExpandedId] = useState(null);
-    const [showConfirmModal, setShowConfirmModal] = useState(false);
-    const [isGradeDropdownOpen, setIsGradeDropdownOpen] = useState(false);
-    const [deleteConfig, setDeleteConfig] = useState({ type: null, id: null, title: '', message: '' });
-
     const toggleExpand = (id) => {
         setExpandedId(expandedId === id ? null : id);
     };
@@ -555,8 +571,17 @@ const StudentsMobile = () => {
     const handleConfirmDelete = async () => {
         try {
             if (deleteConfig.type === 'single' && deleteConfig.id) {
+                // Find student to get photo URL
+                const student = students.find(s => s.id === deleteConfig.id);
+
                 const result = await deleteStudent(deleteConfig.id);
                 if (result.success) {
+                    // Delete photo from storage if exists
+                    if (student && student.photo) {
+                        // Fire and forget or await? Safe to await as it's quick
+                        try { await deleteStudentPhoto(student.photo); } catch (e) { console.error("Photo cleanup failed", e); }
+                    }
+
                     setStudents(prev => prev.filter(s => s.id !== deleteConfig.id));
                     setExpandedId(null);
                 } else {
@@ -582,7 +607,7 @@ const StudentsMobile = () => {
                 return a.name.localeCompare(b.name);
             })
             .map(c => c.name)
-        : []; // Remove fallback, must be created in Data Kelas first
+        : [];
 
     const filteredStudents = students.filter(s => {
         const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.nis.includes(searchQuery);
@@ -866,7 +891,7 @@ const StudentsMobile = () => {
                             </button>
                         </div>
 
-                        <form onSubmit={handleAddStudent} className="space-y-4">
+                        <form onSubmit={handleSave} className="space-y-4">
                             {/* Photo Upload */}
                             <div className="flex justify-center">
                                 <div className="relative">

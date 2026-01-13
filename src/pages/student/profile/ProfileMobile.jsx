@@ -8,7 +8,10 @@ import StudentHeader from '../../../components/student/header/StudentHeader';
 import AboutModal from '../../../components/ui/modals/AboutModal';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { fetchActivities } from '../../../services/activityService';
-import { getClasses } from '../../../services/studentDataService';
+import { getClasses, updateStudent } from '../../../services/studentDataService';
+import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
+
+import ConfirmModal from '../../../components/ui/modals/ConfirmModal';
 
 // ... (ConfirmModal code same) ...
 
@@ -25,7 +28,118 @@ const ProfileMobile = () => {
     });
     const [classes, setClasses] = useState([]);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
-    // ...
+
+    // Missing Refs
+    const fileInputRef = useRef(null);
+    const cropAreaRef = useRef(null);
+
+    // Missing State
+    const [isCropModalOpen, setIsCropModalOpen] = useState(false);
+    const [cropImageSrc, setCropImageSrc] = useState(null);
+    const [cropPosition, setCropPosition] = useState({ x: 0, y: 0 });
+    const [cropScale, setCropScale] = useState(1);
+    const [isCompressing, setIsCompressing] = useState(false);
+    const [showLogoutModal, setShowLogoutModal] = useState(false);
+    const [isAnimating, setIsAnimating] = useState(false);
+    const [showAboutModal, setShowAboutModal] = useState(false);
+
+    // Placeholder handlers to prevent crashing if not defined in truncated view
+    const handlePhotoUpload = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                setCropImageSrc(reader.result);
+                setIsCropModalOpen(true);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const handleCropComplete = async () => {
+        if (!cropImageSrc) return;
+
+        setIsCompressing(true);
+        try {
+            const img = new Image();
+            img.src = cropImageSrc;
+            await new Promise(resolve => { img.onload = resolve; });
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const size = 300; // Final size
+
+            canvas.width = size;
+            canvas.height = size;
+
+            // Fill white background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+
+            // Calculate source rectangle based on crop view
+            const scale = cropScale;
+            const x = cropPosition.x;
+            const y = cropPosition.y;
+
+            // The crop view is circular (260px in ProfileMobile), centered.
+            // We need to map the view's center crop to the image.
+            // Viewport is 260px, Canvas is 300px.
+            const ratio = size / 260;
+
+            ctx.save();
+            ctx.translate(size / 2, size / 2);
+            ctx.translate(x * ratio, y * ratio);
+            ctx.scale(scale, scale);
+
+            // Draw image centered at origin
+            // Maintain aspect ratio
+            const aspect = img.width / img.height;
+            let drawWidth, drawHeight;
+
+            if (aspect > 1) {
+                drawHeight = size;
+                drawWidth = size * aspect;
+            } else {
+                drawWidth = size;
+                drawHeight = size / aspect;
+            }
+
+            ctx.drawImage(img, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+            ctx.restore();
+
+            const finalBase64 = canvas.toDataURL('image/jpeg', 0.8);
+
+            // 1. Upload to Storage
+            const newPhotoUrl = await uploadStudentPhoto(finalBase64, user.nis);
+
+            // 2. Update Database
+            const result = await updateStudent(user.id, { photo: newPhotoUrl });
+
+            if (result.success) {
+                // 3. Update Local State (AuthContext)
+                const oldPhotoUrl = user.photo;
+                await updateUserPhoto(newPhotoUrl);
+
+                // 4. Delete Old Photo (if exists and different)
+                if (oldPhotoUrl && oldPhotoUrl !== newPhotoUrl) {
+                    // Check if old photo is a storage URL
+                    if (oldPhotoUrl.includes('student-photos')) {
+                        await deleteStudentPhoto(oldPhotoUrl);
+                    }
+                }
+
+                setIsCropModalOpen(false);
+            } else {
+                alert("Gagal menyimpan ke database: " + result.error);
+            }
+
+        } catch (error) {
+            console.error("Profile Upload Error:", error);
+            alert("Gagal mengupload foto");
+        } finally {
+            setIsCompressing(false);
+        }
+    };
 
     useEffect(() => {
         const loadProfileData = async () => {
@@ -183,8 +297,8 @@ const ProfileMobile = () => {
                         <h2 className="text-xl font-extrabold text-slate-900 text-center tracking-tight mb-2">{formatToTitleCase(user?.name) || 'Nama Siswa'}</h2>
                         <div className="flex flex-wrap items-center justify-center gap-2 mt-0">
                             <span className={`text-[11px] font-semibold tracking-tight px-3 py-1.5 rounded-full ${(() => {
-                                const foundClass = classes.find(c => c.name === user?.class);
-                                const level = foundClass ? foundClass.level : 'other';
+                                const foundClass = classes.find(c => c.id === user?.class_id); // Changed to class_id
+                                const level = foundClass ? (foundClass.name.match(/\d+/) ? foundClass.name.match(/\d+/)[0] : 'other') : 'other';
                                 const colors = {
                                     '1': 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-sm shadow-blue-200',
                                     '2': 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-200',
@@ -196,7 +310,10 @@ const ProfileMobile = () => {
                                 };
                                 return colors[level] || colors['other'];
                             })()}`}>
-                                Kelas {user?.class || '-'}
+                                Kelas {(() => {
+                                    const foundClass = classes.find(c => c.id === user?.class_id);
+                                    return foundClass ? foundClass.name : '-';
+                                })()}
                             </span>
                             <span className="text-[11px] font-semibold tracking-tight px-3 py-1.5 rounded-full bg-gradient-to-r from-slate-600 to-slate-700 text-white shadow-sm shadow-slate-200">
                                 NIS : {user?.nis || '-'}
