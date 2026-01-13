@@ -48,11 +48,10 @@ export const getClasses = async () => {
         return (data || []).map(cls => ({
             id: cls.id,
             name: cls.name,
-            level: cls.grade_level || cls.name?.charAt(0) || '',
-            academicYear: cls.academic_year || '',
+            level: cls.name?.charAt(0) || '', // Derive from class name (e.g. "4A" -> "4")
             teacherId: cls.teacher_id,
             teacher: cls.profiles?.name || 'Belum ada wali',
-            studentCount: 0 // Will be calculated separately if needed
+            studentCount: 0
         }));
     } catch (e) {
         console.error('Exception fetching classes:', e);
@@ -69,8 +68,6 @@ export const addClass = async (classData) => {
             .from('classes')
             .insert({
                 name: classData.name,
-                grade_level: classData.level || null,
-                academic_year: classData.academicYear || null,
                 teacher_id: classData.teacherId || null
             })
             .select()
@@ -97,8 +94,6 @@ export const updateClass = async (id, classData) => {
             .from('classes')
             .update({
                 name: classData.name,
-                grade_level: classData.level || null,
-                academic_year: classData.academicYear || null,
                 teacher_id: classData.teacherId || null,
                 updated_at: new Date().toISOString()
             })
