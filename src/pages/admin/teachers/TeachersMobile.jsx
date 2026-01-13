@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Plus, Trash2, ChevronDown, ChevronUp, Mail, Shield, GraduationCap, Pencil, Hash } from 'lucide-react';
 import AdminTeacherForm from './AdminTeacherForm';
-import { getTeachers, saveTeachers, ensureTeacherDataSeeded } from '../../../services/teacherDataService';
+import { getTeachers } from '../../../services/teacherDataService';
 
 const TeachersMobile = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -9,24 +9,25 @@ const TeachersMobile = () => {
     const [selectedTeacher, setSelectedTeacher] = useState(null);
     const [expandedId, setExpandedId] = useState(null);
 
-    // Load from localStorage via service
+    // Load from Supabase
     const [teachers, setTeachers] = useState([]);
-    const [isInitialLoad, setIsInitialLoad] = useState(true);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        // Ensure data exists and load it
-        const loadedTeachers = ensureTeacherDataSeeded();
-        setTeachers(loadedTeachers);
-        setIsInitialLoad(false);
+        const loadTeachers = async () => {
+            setIsLoading(true);
+            try {
+                const loadedTeachers = await getTeachers();
+                setTeachers(loadedTeachers || []);
+            } catch (error) {
+                console.error('Failed to load teachers:', error);
+                setTeachers([]);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        loadTeachers();
     }, []);
-
-    // Save to localStorage via service
-    useEffect(() => {
-        if (!isInitialLoad) {
-            saveTeachers(teachers);
-            window.dispatchEvent(new Event('storage'));
-        }
-    }, [teachers, isInitialLoad]);
 
     const handleAdd = () => {
         setSelectedTeacher(null);
@@ -146,7 +147,12 @@ const TeachersMobile = () => {
                     </div>
 
                     {/* Teacher List */}
-                    {filteredTeachers.map((teacher, index) => {
+                    {isLoading ? (
+                        <div className="py-16 text-center space-y-3">
+                            <div className="size-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto"></div>
+                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Memuat data guru...</p>
+                        </div>
+                    ) : filteredTeachers.map((teacher, index) => {
                         const isExpanded = expandedId === teacher.id;
                         return (
                             <div key={teacher.id} className={`group transition-all duration-300 ${index !== filteredTeachers.length - 1 ? 'border-b border-slate-100' : ''}`}>
@@ -249,7 +255,7 @@ const TeachersMobile = () => {
                         );
                     })}
 
-                    {filteredTeachers.length === 0 && (
+                    {!isLoading && filteredTeachers.length === 0 && (
                         <div className="py-16 text-center space-y-3">
                             <div className="size-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto">
                                 <Plus className="text-slate-200 size-8" />
