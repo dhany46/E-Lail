@@ -1,4 +1,6 @@
-import { Search, Plus, ChevronDown, ChevronUp, X, Pencil, Trash2, Users, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Search, Plus, ChevronDown, ChevronUp, X, Pencil, Trash2, Users, ChevronLeft, ChevronRight, Check, User, Camera, ShieldCheck, MapPin, Phone, Save, Star, School, ZoomIn, ZoomOut, Calendar } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
 import { getStudents, getClasses, addStudent, updateStudent, deleteStudent } from '../../../services/studentDataService';
@@ -616,8 +618,10 @@ const StudentsMobile = () => {
         : [];
 
     const filteredStudents = students.filter(s => {
-        const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.nis.includes(searchQuery);
-        const matchesGrade = selectedGrade === 'Semua' || s.class.startsWith(selectedGrade);
+        const name = s.name || '';
+        const nis = (s.nis || '').toString();
+        const matchesSearch = name.toLowerCase().includes(searchQuery.toLowerCase()) || nis.includes(searchQuery);
+        const matchesGrade = selectedGrade === 'Semua' || (s.class && s.class.startsWith(selectedGrade));
         return matchesSearch && matchesGrade;
     });
 
