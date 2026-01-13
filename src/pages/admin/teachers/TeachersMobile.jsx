@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Plus, Trash2, ChevronDown, ChevronUp, Mail, Shield, GraduationCap, Pencil, Hash } from 'lucide-react';
 import AdminTeacherForm from './AdminTeacherForm';
 import { getTeachers, addTeacher, updateTeacher, deleteTeacher } from '../../../services/teacherDataService';
-import { getClasses } from '../../../services/studentDataService';
+// import { getClasses } from '../../../services/studentDataService'; // Unused
 import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
 
 const TeachersMobile = () => {
@@ -80,14 +80,22 @@ const TeachersMobile = () => {
                         try { await deleteStudentPhoto(selectedTeacher.photo); } catch (e) { console.error(e); }
                     }
                 } else {
-                    alert('Gagal menyimpan: ' + result.error);
+                    if (result.code === '23505') {
+                        alert('Gagal: NIY ini sudah digunakan oleh guru lain.');
+                    } else {
+                        alert('Gagal menyimpan: ' + result.error);
+                    }
                 }
             } else {
                 const result = await addTeacher(payload);
                 if (result.success) {
                     await loadTeachersData();
                 } else {
-                    alert('Gagal menambah guru: ' + result.error);
+                    if (result.code === '23505') {
+                        alert('Gagal: NIY ini sudah digunakan oleh guru lain.');
+                    } else {
+                        alert('Gagal menambah guru: ' + result.error);
+                    }
                 }
             }
         } catch (error) {

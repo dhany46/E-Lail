@@ -43,7 +43,7 @@ export const addClass = async (classData) => {
 
     if (error) {
         console.error('Error adding class:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, code: error.code };
     }
     return { success: true, data };
 };
@@ -66,7 +66,7 @@ export const updateClass = async (id, classData) => {
 
     if (error) {
         console.error('Error updating class:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, code: error.code };
     }
     return { success: true, data };
 };
@@ -79,7 +79,7 @@ export const deleteClass = async (id) => {
 
     if (error) {
         console.error('Error deleting class:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, code: error.code };
     }
     return { success: true };
 };
@@ -134,7 +134,7 @@ export const addStudent = async (studentData) => {
 
     if (error) {
         console.error('Error adding student:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, code: error.code };
     }
     return { success: true, data };
 };
@@ -161,7 +161,7 @@ export const updateStudent = async (id, studentData) => {
 
     if (error) {
         console.error('Error updating student:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, code: error.code };
     }
     return { success: true, data };
 };

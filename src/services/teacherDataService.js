@@ -48,7 +48,7 @@ export const addTeacher = async (teacherData) => {
 
     if (error) {
         console.error('Error adding teacher:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, code: error.code };
     }
     return { success: true, data };
 };
@@ -73,7 +73,7 @@ export const updateTeacher = async (id, teacherData) => {
 
     if (error) {
         console.error('Error updating teacher:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, code: error.code };
     }
     return { success: true, data };
 };
@@ -86,7 +86,66 @@ export const deleteTeacher = async (id) => {
 
     if (error) {
         console.error('Error deleting teacher:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, code: error.code };
+    }
+    return { success: true };
+};
+
+// =====================================================
+// CLASS SUBJECTS OPERATIONS (GURU MAPEL)
+// =====================================================
+
+export const getClassSubjects = async (classId) => {
+    const { data, error } = await supabase
+        .from('class_subjects')
+        .select(`
+            id,
+            subject_name,
+            teachers ( id, name, niy )
+        `)
+        .eq('class_id', classId)
+        .order('subject_name');
+
+    if (error) {
+        console.error('Error fetching class subjects:', error);
+        return [];
+    }
+    return data.map(item => ({
+        id: item.id,
+        subject: item.subject_name,
+        teacherName: item.teachers?.name,
+        teacherId: item.teachers?.id,
+        classId: classId
+    }));
+};
+
+export const addClassSubject = async (classId, teacherId, subjectName) => {
+    const { data, error } = await supabase
+        .from('class_subjects')
+        .insert({
+            class_id: classId,
+            teacher_id: teacherId,
+            subject_name: subjectName
+        })
+        .select()
+        .single();
+
+    if (error) {
+        console.error('Error adding class subject:', error);
+        return { success: false, error: error.message, code: error.code };
+    }
+    return { success: true, data };
+};
+
+export const deleteClassSubject = async (id) => {
+    const { error } = await supabase
+        .from('class_subjects')
+        .delete()
+        .eq('id', id);
+
+    if (error) {
+        console.error('Error deleting class subject:', error);
+        return { success: false, error: error.message, code: error.code };
     }
     return { success: true };
 };

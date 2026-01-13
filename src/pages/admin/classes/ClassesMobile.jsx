@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Users, X, School, ChevronDown, ChevronUp, Pencil, Trash2, UserCheck, GraduationCap, AlertTriangle, BookOpen } from 'lucide-react';
+import { Search, Plus, Users, X, School, ChevronDown, ChevronUp, Pencil, Trash2, GraduationCap, BookOpen } from 'lucide-react';
 import { getClasses, addClass, updateClass, deleteClass, getStudents } from '../../../services/studentDataService';
 import { getTeachers, updateTeacher } from '../../../services/teacherDataService';
 

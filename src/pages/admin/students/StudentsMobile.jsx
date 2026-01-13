@@ -1,6 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, Plus, MoreVertical, Star, ChevronDown, ChevronUp, X, Mail, ShieldCheck, Pencil, Trash2, Save, User, Users, School, MapPin, Calendar, Phone, ChevronLeft, ChevronRight, Check, Camera, ImagePlus, ZoomIn, ZoomOut, Move, RotateCcw } from 'lucide-react';
-import { FaWhatsapp } from "react-icons/fa";
+import { Search, Plus, ChevronDown, ChevronUp, X, Pencil, Trash2, Users, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
 import { getStudents, getClasses, addStudent, updateStudent, deleteStudent } from '../../../services/studentDataService';
@@ -352,7 +350,7 @@ const StudentsMobile = () => {
         // Debug compression size
         const originalSize = Math.round((cropImageSrc.length * 3) / 4 / 1024);
         const compressedSize = Math.round((finalBase64.length * 3) / 4 / 1024);
-        console.log(`📸 Compression Result: ${originalSize}KB -> ${compressedSize}KB`);
+        // console.log(`📸 Compression Result: ${originalSize}KB -> ${compressedSize}KB`);
 
         setNewStudent(prev => ({ ...prev, photo: finalBase64 }));
         setIsCropModalOpen(false);
@@ -501,7 +499,11 @@ const StudentsMobile = () => {
                         await deleteStudentPhoto(editingStudent.photo);
                     }
                 } else {
-                    alert('Gagal menyimpan: ' + result.error);
+                    if (result.code === '23505') {
+                        alert('Gagal: NIS ini sudah digunakan oleh siswa lain.');
+                    } else {
+                        alert('Gagal menyimpan: ' + result.error);
+                    }
                 }
                 setEditingStudent(null);
             } else {
@@ -519,7 +521,11 @@ const StudentsMobile = () => {
                 if (result.success) {
                     await loadData();
                 } else {
-                    alert('Gagal menambah siswa: ' + result.error);
+                    if (result.code === '23505') {
+                        alert('Gagal: NIS ini sudah digunakan oleh siswa lain.');
+                    } else {
+                        alert('Gagal menambah siswa: ' + result.error);
+                    }
                 }
             }
         } catch (error) {
