@@ -442,42 +442,7 @@ const StudentsMobile = () => {
         loadData();
     }, []);
 
-    // Save to localStorage - with guard to prevent saving empty array during initial load
-    React.useEffect(() => {
-        // Skip during initial load phase
-        if (isInitialLoad) return;
 
-        // Skip first render after isInitialLoad becomes false to prevent saving empty array
-        if (!hasLoadedDataRef.current) {
-            hasLoadedDataRef.current = true;
-            return;
-        }
-
-        // Now safe to save
-        localStorage.setItem('students_data', JSON.stringify(students));
-    }, [students, isInitialLoad]);
-
-    // Sync class student counts whenever students change
-    React.useEffect(() => {
-        if (isInitialLoad) return;
-        // Also skip if we haven't completed initial load cycle
-        if (!hasLoadedDataRef.current) return;
-
-        const savedClasses = localStorage.getItem('classes_data');
-        if (savedClasses) {
-            try {
-                const parsedClasses = JSON.parse(savedClasses);
-                const updatedClasses = parsedClasses.map(cls => {
-                    const count = students.filter(s => s.class === cls.name).length;
-                    return { ...cls, students: count };
-                });
-                localStorage.setItem('classes_data', JSON.stringify(updatedClasses));
-                setClasses(updatedClasses);
-            } catch (e) {
-                console.error('Failed to sync class student counts:', e);
-            }
-        }
-    }, [students, isInitialLoad]);
 
     const handleAddStudent = async (e) => {
         e.preventDefault();

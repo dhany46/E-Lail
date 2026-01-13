@@ -63,8 +63,7 @@ const ClassesMobile = () => {
     }, []);
 
     const filteredClasses = classes.filter(c =>
-        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.teacher.toLowerCase().includes(searchQuery.toLowerCase())
+        c.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
     // Group classes by level
@@ -162,27 +161,19 @@ const ClassesMobile = () => {
 
         try {
             if (editingClass) {
-                // Edit mode
-                const result = await updateClass(editingClass.id, {
-                    name: newClass.name,
-                    level: newClass.level,
-                    teacherId: newClass.teacherId
-                });
+                // Edit mode - updateClass(id, name)
+                const result = await updateClass(editingClass.id, newClass.name);
                 if (result.success) {
-                    await loadData(); // Reload all data
+                    await loadData();
                 } else {
                     alert('Gagal menyimpan: ' + result.error);
                 }
                 setEditingClass(null);
             } else {
-                // Add mode
-                const result = await addClass({
-                    name: newClass.name,
-                    level: newClass.level,
-                    teacherId: newClass.teacherId
-                });
+                // Add mode - addClass(name)
+                const result = await addClass(newClass.name);
                 if (result.success) {
-                    await loadData(); // Reload all data
+                    await loadData();
                 } else {
                     alert('Gagal menambah kelas: ' + result.error);
                 }
