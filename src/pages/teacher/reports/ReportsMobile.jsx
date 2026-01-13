@@ -7,7 +7,79 @@ import { getStudentsByClassName } from '@/services/studentDataService';
 
 import { loadAllActivities, updateActivity, fetchActivitiesForStudents } from '@/services/activityService';
 
-// ... (StatsCard and ReportCard components same) ...
+// Stats Card Component
+const StatsCard = ({ label, value, subtext, icon, color, bg }) => (
+    <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 group active:scale-95 transition-all">
+        <div className={`size-12 rounded-xl flex items-center justify-center ${bg} ${color} shadow-sm`}>
+            <span className="material-symbols-outlined text-2xl">{icon}</span>
+        </div>
+        <div>
+            <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">{label}</p>
+            <div className="flex items-baseline gap-1">
+                <h3 className="text-xl font-black text-gray-800">{value}</h3>
+                <span className="text-[10px] font-bold text-gray-400">{subtext}</span>
+            </div>
+        </div>
+    </div>
+);
+
+// Report Card Component
+const ReportCard = ({ id, name, nis, activity, title, subtitle, time, category, status, points, avatar, onVerify }) => {
+    const getStatusBadge = () => {
+        switch (status) {
+            case 'Disetujui':
+                return <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-600 text-[10px] font-bold">Disetujui</span>;
+            case 'Ditolak':
+                return <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-600 text-[10px] font-bold">Ditolak</span>;
+            default:
+                return <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-600 text-[10px] font-bold">Menunggu</span>;
+        }
+    };
+
+    return (
+        <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-3">
+            <div className="flex justify-between items-start">
+                <div className="flex gap-3">
+                    <div className="size-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0 overflow-hidden">
+                        {avatar ? (
+                            <img src={avatar} alt={name} className="w-full h-full object-cover" />
+                        ) : (
+                            name?.substring(0, 2).toUpperCase() || 'S'
+                        )}
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm text-gray-800">{name}</h4>
+                        <p className="text-[10px] text-gray-500">NIS: {nis}</p>
+                    </div>
+                </div>
+                <div className="text-right">
+                    <span className="text-[10px] font-black text-gray-400 block uppercase">{time}</span>
+                    {getStatusBadge()}
+                </div>
+            </div>
+
+            <div className="bg-gray-50 p-3 rounded-xl">
+                <p className="text-xs font-bold text-gray-700">{title || activity}</p>
+                {subtitle && <p className="text-[10px] text-gray-500 mt-0.5 italic">{subtitle}</p>}
+                {category && <span className="inline-block mt-1.5 text-[9px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">{category}</span>}
+            </div>
+
+            <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-blue-600">+{points || 0} Poin</span>
+                {status === 'Menunggu' && (
+                    <button
+                        onClick={() => onVerify(id)}
+                        className="px-4 py-2 rounded-xl bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-200 active:scale-95 transition-all"
+                    >
+                        <span className="material-symbols-outlined text-sm">check</span>
+                        Setujui
+                    </button>
+                )}
+            </div>
+        </div>
+    );
+};
+
 
 const ReportManagementMobile = () => {
     const { user } = useAuth();
