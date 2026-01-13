@@ -20,26 +20,29 @@ const TeacherDashboardMobile = () => {
     });
 
     useEffect(() => {
-        if (user) {
-            const allStudents = getStudents();
-            // Filter students by teacher's class
-            const filtered = user.class
-                ? allStudents.filter(s => s.class === user.class)
-                : [];
+        const loadData = async () => {
+            if (user) {
+                const allStudents = await getStudents();
+                // Filter students by teacher's class
+                const filtered = user.class
+                    ? allStudents.filter(s => s.class === user.class)
+                    : [];
 
-            setClassStudents(filtered);
+                setClassStudents(filtered);
 
-            // Calculate top students based on semesterPoints
-            const sorted = [...filtered].sort((a, b) => (b.semesterPoints || 0) - (a.semesterPoints || 0)).slice(0, 3);
-            setTopStudents(sorted);
+                // Calculate top students based on semesterPoints
+                const sorted = [...filtered].sort((a, b) => (b.semesterPoints || 0) - (a.semesterPoints || 0)).slice(0, 3);
+                setTopStudents(sorted);
 
-            // Generate mock reviews/reports based on these actual students
-            const generatedReviews = generateMockReviews(filtered);
-            setReviews(generatedReviews);
+                // Generate mock reviews/reports based on these actual students
+                const generatedReviews = generateMockReviews(filtered);
+                setReviews(generatedReviews);
 
-            // Calculate Stats
-            calculateStats(filtered, generatedReviews);
-        }
+                // Calculate Stats
+                calculateStats(filtered, generatedReviews);
+            }
+        };
+        loadData();
     }, [user]);
 
     const calculateStats = (students, allReviews) => {

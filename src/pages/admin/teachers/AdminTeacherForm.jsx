@@ -99,16 +99,26 @@ const TeacherForm = ({ isOpen, onClose, teacherData, onSave }) => {
     }, [isOpen]);
 
     useEffect(() => {
-        const classes = getClasses();
-        const classNames = classes
-            .sort((a, b) => {
-                const levelA = parseInt(a.name) || 0;
-                const levelB = parseInt(b.name) || 0;
-                if (levelA !== levelB) return levelA - levelB;
-                return a.name.localeCompare(b.name);
-            })
-            .map(c => c.name);
-        setAvailableClasses(classNames);
+        const loadClasses = async () => {
+            try {
+                const classes = await getClasses();
+                const classNames = (classes || [])
+                    .sort((a, b) => {
+                        const levelA = parseInt(a.name) || 0;
+                        const levelB = parseInt(b.name) || 0;
+                        if (levelA !== levelB) return levelA - levelB;
+                        return a.name.localeCompare(b.name);
+                    })
+                    .map(c => c.name);
+                setAvailableClasses(classNames);
+            } catch (error) {
+                console.error('Error loading classes:', error);
+                setAvailableClasses([]);
+            }
+        };
+        if (isOpen) {
+            loadClasses();
+        }
     }, [isOpen]);
 
     useEffect(() => {

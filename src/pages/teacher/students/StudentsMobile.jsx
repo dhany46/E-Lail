@@ -13,11 +13,14 @@ const StudentsMobile = () => {
 
     // Initial Data Load
     useEffect(() => {
-        if (user && user.class) {
-            // Fetch students only for the teacher's assigned class
-            const classStudents = getStudentsByClassName(user.class);
-            setStudents(classStudents);
-        }
+        const loadStudents = async () => {
+            if (user && user.class) {
+                // Fetch students only for the teacher's assigned class
+                const classStudents = await getStudentsByClassName(user.class);
+                setStudents(classStudents);
+            }
+        };
+        loadStudents();
     }, [user]);
 
     const toggleExpand = (id) => {
@@ -120,8 +123,8 @@ const StudentsMobile = () => {
                                                     NIS : {student.nis}
                                                 </span>
                                                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${student.gender === 'Laki-laki'
-                                                        ? 'bg-cyan-50 text-cyan-600 border border-cyan-100'
-                                                        : 'bg-rose-50 text-rose-600 border border-rose-100'
+                                                    ? 'bg-cyan-50 text-cyan-600 border border-cyan-100'
+                                                    : 'bg-rose-50 text-rose-600 border border-rose-100'
                                                     }`}>
                                                     {student.gender === 'Laki-laki' ? 'L' : 'P'}
                                                 </span>
