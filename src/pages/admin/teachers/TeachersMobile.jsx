@@ -65,8 +65,6 @@ const TeachersMobile = () => {
                 email: formData.email,
                 niy: formData.niy,
                 role: formData.role,
-                role: formData.role,
-                // classId: classId, // Removed to separate concerns
                 photo: finalPhotoUrl
             };
 
