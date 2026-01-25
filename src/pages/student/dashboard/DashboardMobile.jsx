@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaHourglassHalf, FaCheckCircle, FaBell } from "react-icons/fa";
+import { FaHourglassHalf, FaCheckCircle, FaBell, FaStar } from "react-icons/fa";
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { getActivityDisplayConfig } from '../../../services/activityService.jsx';
+import { getStudentMessages } from '../../../services/messageService';
+import { getActivityConfig as getIconConfig, getColorById } from '../../../utils/worshipConfig';
 
 // --- Sub-Components ---
 
@@ -279,54 +281,117 @@ const PointsCard = ({ totalPoints, semesterLabel, academicYearLabel }) => {
     );
 };
 
-// Catatan dari Guru - Single teacher note
-const TeacherNotes = ({ note }) => {
+// Unified Guru Messages Component - Clean simple design matching reference
+const GuruMessages = ({ broadcastMessages, personalMessage, note }) => {
+    // If no messages at all
+    if ((!broadcastMessages || broadcastMessages.length === 0) && !personalMessage && !note) return null;
 
-    // If no note exists
-    if (!note) return null;
+    const latestBroadcast = broadcastMessages?.[0];
+
+    // Format dates
+    const formatDate = (dateStr) => {
+        if (!dateStr) return '';
+        return new Date(dateStr).toLocaleDateString('id-ID', {
+            day: 'numeric', month: 'short'
+        });
+    };
+
+    const personalMsgDate = personalMessage ? formatDate(personalMessage.created_at) : null;
 
     return (
         <div className="mt-5 mb-4 px-1">
-            {/* Section Title */}
+            {/* Section Title - Catatan Guru Style */}
             <div className="flex items-center gap-2.5 mb-3">
-                <div className="size-8 rounded-xl bg-blue-100/50 text-blue-600 flex items-center justify-center">
+                <div className="size-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
                     <span className="material-symbols-outlined notranslate text-lg">chat</span>
                 </div>
                 <h3 className="text-[15px] font-bold text-slate-800">Catatan Guru</h3>
             </div>
 
-            {/* Card Content */}
-            <div className="bg-white rounded-[1.5rem] p-4 shadow-sm border border-slate-100 transition-all duration-300">
-                {/* Message Content */}
-                <div className="flex gap-3">
-                    {/* Teacher Avatar */}
-                    <div className="size-10 rounded-full bg-blue-500 flex items-center justify-center shrink-0 shadow-sm border-2 border-white ring-2 ring-blue-50">
-                        <span className="text-white text-sm font-bold">
-                            {note.teacherName?.split(' ').pop()?.charAt(0) || 'G'}
-                        </span>
-                    </div>
-                    <div className="flex-1 min-w-0 pt-0.5">
-                        {/* Header: Name, Role & Date */}
-                        <div className="flex justify-between items-start mb-1.5">
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pr-2">
-                                <p className="text-[14px] font-extrabold text-slate-800">{note.teacherName}</p>
-                                <span className="text-[9px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100/50">Wali Kelas</span>
-                                {note.isNew && (
-                                    <span className="text-[9px] font-bold text-white bg-rose-500 px-1.5 py-0.5 rounded-full animate-pulse">Baru</span>
-                                )}
+            {/* Main Card Container - Clean White Card */}
+            <div className="bg-white rounded-[1.5rem] shadow-sm border border-slate-100 overflow-hidden">
+                {/* Broadcast Message - Pengumuman Kelas (Amber/Orange) */}
+                {latestBroadcast && (
+                    <div className="flex gap-3.5 px-4 py-4 border-b border-slate-100/80">
+                        {/* Avatar - Amber/Orange */}
+                        <div className="size-11 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-sm">
+                            <span className="material-symbols-outlined text-white text-lg">campaign</span>
+                        </div>
+                        {/* Content */}
+                        <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-start mb-1.5">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="text-[14px] font-bold text-slate-800">Pengumuman Kelas</p>
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-blue-600 bg-blue-100">
+                                        Untuk Kelas
+                                    </span>
+                                </div>
+                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">
+                                    {formatDate(latestBroadcast.created_at)}
+                                </p>
                             </div>
-                            {/* Date moved to top right */}
-                            <p className="text-[10px] text-slate-400 font-medium whitespace-nowrap shrink-0 mt-0.5">
-                                {note.date}
+                            <p className="text-[12px] text-slate-600 leading-relaxed">
+                                {latestBroadcast.content} 📖
                             </p>
                         </div>
-
-                        {/* Message */}
-                        <p className="text-[12px] text-slate-600 leading-5 font-medium">
-                            {note.message}
-                        </p>
                     </div>
-                </div>
+                )}
+
+                {/* Personal Message - Pesan Untukmu (Indigo/Blue) */}
+                {personalMessage && (
+                    <div className="flex gap-3.5 px-4 py-4 border-b border-slate-100/80">
+                        {/* Avatar - Indigo/Blue */}
+                        <div className="size-11 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shrink-0 shadow-sm">
+                            <span className="material-symbols-outlined text-white text-lg">mail</span>
+                        </div>
+                        {/* Content */}
+                        <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-start mb-1.5">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="text-[14px] font-bold text-slate-800">Pesan Untukmu</p>
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-indigo-600 bg-indigo-100">
+                                        Personal
+                                    </span>
+                                </div>
+                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">
+                                    {personalMsgDate}
+                                </p>
+                            </div>
+                            <p className="text-[12px] text-slate-600 leading-relaxed">
+                                {personalMessage.content} 📖
+                            </p>
+                        </div>
+                    </div>
+                )}
+
+                {/* Teacher Note - Style matching reference (Blue Avatar) */}
+                {note && (
+                    <div className="flex gap-3.5 px-4 py-4">
+                        {/* Avatar - Blue Circle with initial */}
+                        <div className="size-11 rounded-full bg-blue-500 flex items-center justify-center shrink-0 shadow-sm">
+                            <span className="text-white text-sm font-bold">
+                                {note.teacherName?.split(' ')[1]?.charAt(0) || note.teacherName?.charAt(0) || 'G'}
+                            </span>
+                        </div>
+                        {/* Content */}
+                        <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-start mb-1.5">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="text-[14px] font-bold text-slate-800">{note.teacherName || 'Guru'}</p>
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-blue-600 bg-blue-100">
+                                        Wali Kelas
+                                    </span>
+                                </div>
+                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">
+                                    {note.date}
+                                </p>
+                            </div>
+                            <p className="text-[12px] text-slate-600 leading-relaxed">
+                                {note.message} 📖
+                            </p>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -560,21 +625,19 @@ const ActivityList = ({ activities }) => {
             {hasActivities ? (
                 Object.entries(groupedActivities).map(([key, group], groupIdx) => (
                     <div key={key}>
-                        {/* Date Header - Redesigned to match Mockup */}
-                        {(groupIdx > 0 || Object.keys(groupedActivities).length === 1) && (
-                            <div className={`pl-6 pr-6 py-3.5 flex items-center justify-between bg-slate-50/60 border-b border-slate-100 ${groupIdx > 0 ? 'border-t border-dashed border-slate-200' : ''}`}>
-                                <div className="flex items-center gap-2">
-                                    <span className="material-symbols-outlined text-blue-500 text-base">calendar_month</span>
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="text-sm font-bold text-slate-800">{group.dayName},</span>
-                                        <span className="text-sm font-medium text-slate-500">{group.fullDate}</span>
-                                    </div>
+                        {/* Date Header - Matching History Page Style */}
+                        <div className={`px-6 py-3.5 flex items-center justify-between bg-slate-50/60 ${groupIdx > 0 ? 'border-t border-dashed border-slate-200' : ''}`}>
+                            <div className="flex items-center gap-2">
+                                <span className="material-symbols-outlined text-blue-500 text-base notranslate">calendar_month</span>
+                                <div className="flex items-center gap-1.5">
+                                    <span className="text-sm font-bold text-slate-800">{group.dayName},</span>
+                                    <span className="text-sm font-medium text-slate-500">{group.fullDate}</span>
                                 </div>
-                                <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100/50 shadow-sm flex items-center gap-1.5">
-                                    {fullDateCounts[key] || 0} Aktivitas
-                                </span>
                             </div>
-                        )}
+                            <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100/50 shadow-sm flex items-center gap-1.5">
+                                {fullDateCounts[key] || 0} Aktivitas
+                            </span>
+                        </div>
                         {/* Activities Grid */}
                         <div className="px-4 pt-3 pb-4 space-y-3">
                             {group.activities.map((activity, idx) => {
@@ -602,21 +665,44 @@ const ActivityList = ({ activities }) => {
                                             className="p-4 relative cursor-pointer active:bg-slate-50 transition-colors"
                                         >
                                             <div className="flex items-start gap-4">
-                                                {/* Icon */}
-                                                <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${style.bg}`}>
-                                                    <span className={`${style.color} text-xl`}>
-                                                        {style.icon}
-                                                    </span>
-                                                </div>
+                                                {/* Icon - Using worshipConfig for consistency with History */}
+                                                {(() => {
+                                                    let iconConfig = getIconConfig(activity.originalId);
+
+                                                    // Fallback: If no config found (legacy data), try to match by title
+                                                    // Check if config is missing OR if it returned the default 'slate' fallback
+                                                    if (!iconConfig || !activity.originalId || iconConfig.colorName === 'slate') {
+                                                        const lowerTitle = activity.title?.toLowerCase() || '';
+                                                        if (lowerTitle.includes("qur'an") || lowerTitle.includes('alquran')) {
+                                                            iconConfig = getIconConfig('alquran');
+                                                        } else if (lowerTitle.includes('buku') || lowerTitle.includes('literasi')) {
+                                                            iconConfig = getIconConfig('literasi');
+                                                        } else if (lowerTitle.includes('hijrati') || lowerTitle.includes('iqro')) {
+                                                            iconConfig = getIconConfig('hijrati');
+                                                        }
+                                                    }
+
+                                                    const IconComponent = iconConfig?.icon || FaStar;
+                                                    const colorConfig = getColorById(iconConfig?.colorName || 'blue');
+                                                    return (
+                                                        <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${colorConfig?.bg || 'bg-blue-100'}`}>
+                                                            <IconComponent className="text-xl text-white" />
+                                                        </div>
+                                                    );
+                                                })()}
 
                                                 {/* Content */}
                                                 <div className="flex-1 min-w-0 pt-0.5">
                                                     <h4 className="text-[13px] font-semibold text-slate-800 line-clamp-2 leading-snug mb-1">
-                                                        {formatToTitleCase(activity.title)}
+                                                        {activity.title?.toLowerCase() === 'tadarus iqro' ? 'Hijrati' : formatToTitleCase(activity.title)}
                                                     </h4>
-                                                    {/* Date Badge */}
-                                                    <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-50 text-[10px] font-medium text-slate-500 border border-slate-100">
-                                                        {activity.time}
+                                                    {/* Date Badge - Matching History Page Format */}
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-50 border border-slate-100 text-[10px] font-medium text-slate-500">
+                                                            <span>{activity.date === new Date().toISOString().split('T')[0] ? 'Hari ini' : new Date(activity.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>
+                                                            <span className="size-0.5 bg-slate-300 rounded-full"></span>
+                                                            <span>{activity.time}</span>
+                                                        </span>
                                                     </div>
                                                 </div>
 
@@ -731,9 +817,60 @@ const ActivityList = ({ activities }) => {
 
 const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
     const navigate = useNavigate();
+    const [messages, setMessages] = useState([]);
 
     // Filter verified activities for notifications
     const verifiedActivities = activities?.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui') || [];
+
+    // Fetch messages
+    useEffect(() => {
+        const fetchMessages = async () => {
+            // Get student ID
+            const studentId = studentInfo?.id || studentInfo?.nis || studentInfo?.student_id;
+
+            // Get class name - need to fetch from classes table if only class_id is available
+            let className = studentInfo?.class || studentInfo?.className || studentInfo?.class_name || studentInfo?.kelas;
+
+            // If only class_id exists, fetch the class name from Supabase
+            if (!className && studentInfo?.class_id) {
+                const { supabase } = await import('../../../lib/supabaseClient');
+                const { data: classData } = await supabase
+                    .from('classes')
+                    .select('name')
+                    .eq('id', studentInfo.class_id)
+                    .single();
+                className = classData?.name;
+                console.log('[DEBUG] Fetched class name from DB:', className);
+            }
+
+            console.log('[DEBUG] Using studentId:', studentId, 'className:', className);
+
+            if (studentId && className) {
+                const msgs = await getStudentMessages(studentId, className);
+                console.log('[DEBUG] Messages received:', msgs.length, msgs);
+                setMessages(msgs);
+            } else {
+                console.log('[DEBUG] Missing required fields - studentId:', studentId, 'className:', className);
+            }
+        };
+        if (studentInfo) {
+            fetchMessages();
+        }
+    }, [studentInfo]);
+
+    // Separate messages: Broadcast vs Personal
+    const broadcastMessages = messages.filter(m => m.target_type === 'class');
+    const personalMessages = messages.filter(m => m.target_type === 'student');
+    const latestPersonalMessage = personalMessages.length > 0 ? personalMessages[0] : null;
+
+    // DEBUG: Log message array and first item structure
+    if (messages.length > 0) {
+        console.log('[DEBUG] ✅ Messages loaded:', messages.length);
+        console.log('[DEBUG] First message structure:', JSON.stringify(messages[0], null, 2));
+        console.log('[DEBUG] Broadcast:', broadcastMessages.length, 'Personal:', personalMessages.length);
+    } else {
+        console.log('[DEBUG] ⏳ Waiting for messages... (current: 0)');
+    }
 
     return (
         <div className="h-screen bg-[#F8FAFC] font-sans relative overflow-hidden notranslate" translate="no">
@@ -762,18 +899,13 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
                             />
                         </div>
 
-                        {/* 2. Teacher Notes (Delay 0.2s) */}
+                        {/* 2. Menu Cards (Delay 0.2s) */}
                         <div className="animate-fade-in-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
-                            <TeacherNotes note={teacherNote} />
-                        </div>
-
-                        {/* 3. Menu Cards (Delay 0.3s) */}
-                        <div className="animate-fade-in-up opacity-0" style={{ animationDelay: '0.3s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
                             <MenuCards stats={stats} activities={activities} />
                         </div>
 
-                        {/* 4. Recent Activity (Delay 0.4s) */}
-                        <div className="animate-fade-in-up opacity-0 pb-1" style={{ animationDelay: '0.4s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                        {/* 3. Recent Activity (Delay 0.3s) */}
+                        <div className="animate-fade-in-up opacity-0 pb-1" style={{ animationDelay: '0.3s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
                             <div className="flex items-center gap-2.5 mb-4">
                                 <div className="size-8 rounded-xl bg-blue-100/50 text-blue-600 flex items-center justify-center">
                                     <span className="material-symbols-outlined notranslate text-lg">history</span>

@@ -179,8 +179,48 @@ export const deleteStudent = async (id) => {
     return { success: true };
 };
 
-// Legacy exports (for compatibility - do nothing)
-export const getStudentsByClassName = async () => [];
+// Fetch students by class name (for Teacher Reports)
+export const getStudentsByClassName = async (className) => {
+    if (!className) return [];
+
+    // First, get the class ID by name
+    const { data: classData, error: classError } = await supabase
+        .from('classes')
+        .select('id')
+        .eq('name', className)
+        .single();
+
+    if (classError || !classData) {
+        console.error('Error finding class:', classError);
+        return [];
+    }
+
+    // Then get all students in that class
+    const { data: students, error: studentError } = await supabase
+        .from('students')
+        .select('*')
+        .eq('class_id', classData.id)
+        .order('name');
+
+    if (studentError) {
+        console.error('Error fetching students by class:', studentError);
+        return [];
+    }
+
+    return (students || []).map(s => ({
+        id: s.id,
+        nis: s.nis,
+        name: s.name,
+        class: className,
+        classId: s.class_id,
+        gender: s.gender,
+        birthPlace: s.birth_place,
+        birthDate: s.birth_date,
+        parentPhone: s.parent_phone,
+        photo: s.photo_url,
+        avatar: s.photo_url
+    }));
+};
 export const seedClassAndStudentData = () => ({});
 export const seedAdminDemoData = () => ({});
 export const ensureAdminDemoDataSeeded = () => { };

@@ -8,7 +8,7 @@ import { MdVerified, MdOutlineWbTwilight, MdLightMode, MdSunny, MdNightsStay, Md
 import { useStudentContext } from '../../../context/student/StudentContext';
 import { useToast } from '../../../context/ui/ToastContext';
 import { getPrayers, getSunnahWorships, getAdditionalWorships, getCustomCategories, getAllWorshipCategories } from '../../../utils/worshipConfig';
-import { getActivityInfo, submitActivitiesBatch } from '../../../services/activityService';
+import { getActivityInfo, submitActivitiesBatch, fetchActivities } from '../../../services/activityService';
 import { INPUT_TYPES } from '../../../utils/constants';
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
@@ -524,50 +524,91 @@ const InputMobile = () => {
 
     // Hook Memuat Data - now depends on selectedDate
     useEffect(() => {
-        // Use student-specific key: daily_report_DATE_NIS
-        const studentKey = user?.nis ? `daily_report_${selectedDate}_${user.nis}` : `daily_report_${selectedDate}`;
-        const savedData = localStorage.getItem(studentKey);
+        const loadSubmittedActivities = async () => {
+            // Use student-specific key: daily_report_DATE_NIS
+            const studentKey = user?.nis ? `daily_report_${selectedDate}_${user.nis}` : `daily_report_${selectedDate}`;
+            const savedData = localStorage.getItem(studentKey);
 
-        // Reset state when changing dates
-        setSelectedPrayers([]);
-        setPrayerData({});
-        setSelectedAdditionalWorships({});
-        setAdditionalNotes({});
-        setForm({
-            surah: '',
-            ayatStart: '',
-            ayatEnd: '',
-            page: '',
-            jilid: '',
-            literacyTitle: '',
-            literacyPage: '',
-            notes: ''
-        });
+            // Reset state when changing dates
+            setSelectedPrayers([]);
+            setPrayerData({});
+            setSelectedAdditionalWorships({});
+            setAdditionalNotes({});
+            setForm({
+                surah: '',
+                ayatStart: '',
+                ayatEnd: '',
+                page: '',
+                jilid: '',
+                literacyTitle: '',
+                literacyPage: '',
+                notes: ''
+            });
 
-        if (savedData) {
-            const parsed = JSON.parse(savedData);
-            const prayerDefaults = { 'Subuh': '04:45', 'Dzuhur': '12:15', 'Ashar': '15:30', 'Maghrib': '18:10', 'Isya': '19:25' };
-            const migratedPrayers = (parsed.prayers || []).map(prayer => {
-                if (typeof prayer === 'string') {
-                    return { id: prayer, time: prayerDefaults[prayer] || '12:00', isCongregation: false };
+            // Fetch submitted activities from database for this date
+            let dbPrayers = [];
+            let dbAdditional = [];
+            if (user?.id) {
+                try {
+                    const activities = await fetchActivities(user.id);
+                    // Filter activities for selected date
+                    const dateActivities = activities.filter(a => a.date === selectedDate || a.rawDate === selectedDate);
+
+                    // Extract prayer IDs from Salat Wajib category
+                    const prayerIds = ['subuh', 'zuhur', 'asar', 'magrib', 'isya'];
+                    dbPrayers = dateActivities
+                        .filter(a => a.category?.toLowerCase().includes('salat wajib') || prayerIds.some(p => a.originalId?.toLowerCase() === p))
+                        .map(a => ({
+                            id: a.originalId?.toLowerCase() || a.title?.toLowerCase().replace('salat ', '').split(' ')[0],
+                            time: a.time || '12:00',
+                            isCongregation: a.subtitle?.toLowerCase().includes('berjamaah') || false
+                        }));
+
+                    // Extract additional worship IDs
+                    dbAdditional = dateActivities
+                        .filter(a => !prayerIds.includes(a.originalId?.toLowerCase()))
+                        .map(a => a.originalId);
+                } catch (error) {
+                    console.error('Error fetching activities for date:', error);
                 }
-                return prayer;
-            });
-            setAlreadySubmitted({
-                prayers: migratedPrayers,
-                tadarus: Array.isArray(parsed.tadarus) ? parsed.tadarus : (parsed.tadarus ? [parsed.tadarus] : []),
-                additional: parsed.additional || [],
-                notes: parsed.notes || ''
-            });
-            if (parsed.notes) setForm(prev => ({ ...prev, notes: parsed.notes }));
-        } else {
-            // No saved data for this date
-            setAlreadySubmitted({
-                prayers: [],
-                tadarus: null,
-                additional: []
-            });
-        }
+            }
+
+            if (savedData) {
+                const parsed = JSON.parse(savedData);
+                const prayerDefaults = { 'Subuh': '04:45', 'Dzuhur': '12:15', 'Ashar': '15:30', 'Maghrib': '18:10', 'Isya': '19:25' };
+                const migratedPrayers = (parsed.prayers || []).map(prayer => {
+                    if (typeof prayer === 'string') {
+                        return { id: prayer, time: prayerDefaults[prayer] || '12:00', isCongregation: false };
+                    }
+                    return prayer;
+                });
+
+                // Merge localStorage prayers with database prayers (database takes priority)
+                const allPrayers = [...dbPrayers];
+                migratedPrayers.forEach(p => {
+                    if (!allPrayers.some(dp => dp.id?.toLowerCase() === p.id?.toLowerCase())) {
+                        allPrayers.push(p);
+                    }
+                });
+
+                setAlreadySubmitted({
+                    prayers: allPrayers,
+                    tadarus: Array.isArray(parsed.tadarus) ? parsed.tadarus : (parsed.tadarus ? [parsed.tadarus] : []),
+                    additional: [...new Set([...(parsed.additional || []), ...dbAdditional])],
+                    notes: parsed.notes || ''
+                });
+                if (parsed.notes) setForm(prev => ({ ...prev, notes: parsed.notes }));
+            } else {
+                // No localStorage data, but use database data
+                setAlreadySubmitted({
+                    prayers: dbPrayers,
+                    tadarus: null,
+                    additional: dbAdditional
+                });
+            }
+        };
+
+        loadSubmittedActivities();
     }, [selectedDate, user]);
 
     const prayers = getPrayers();
@@ -681,7 +722,7 @@ const InputMobile = () => {
                 });
             });
 
-            // 2. TADARUS (Al-Qur'an or Hijrati)
+            // 2. TADARUS (Al-Qur'an and/or Hijrati - both can be submitted)
             const hasAlQuran = !!form.surah;
             const hasHijrati = !!(form.page && form.jilid);
 
@@ -694,11 +735,13 @@ const InputMobile = () => {
                     points: getActivityInfo('alquran').points,
                     icon: 'book'
                 });
-            } else if (hasHijrati) {
+            }
+
+            if (hasHijrati) {
                 activitiesToSubmit.push({
                     id: 'tadarus-hijrati',
                     category: "Tadarus Al-Qur'an",
-                    title: `Tadarus Iqro`,
+                    title: `Hijrati`,
                     subtitle: `Jilid ${form.jilid} • Halaman ${form.page}`,
                     points: getActivityInfo('hijrati').points,
                     icon: 'book'

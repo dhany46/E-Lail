@@ -1,33 +1,166 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { Camera, ZoomIn, ZoomOut, Check, X } from 'lucide-react';
 import { useAuth } from '@/context/auth/AuthContext';
+import { uploadTeacherPhoto, deleteTeacherPhoto } from '@/services/storageService';
+import { updateTeacher } from '@/services/teacherDataService';
 
 const SettingsMobile = () => {
-    const { user, logout } = useAuth();
+    const { user, logout, updateUserPhoto } = useAuth();
     const navigate = useNavigate();
+
+    // Photo upload states
+    const fileInputRef = useRef(null);
+    const [isCropModalOpen, setIsCropModalOpen] = useState(false);
+    const [cropImageSrc, setCropImageSrc] = useState(null);
+    const [cropPosition, setCropPosition] = useState({ x: 0, y: 0 });
+    const [cropScale, setCropScale] = useState(1);
+    const [isCompressing, setIsCompressing] = useState(false);
 
     const handleLogout = async () => {
         await logout();
         navigate('/login');
     };
 
+    // Handle file selection
+    const handlePhotoUpload = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                setCropImageSrc(reader.result);
+                setCropPosition({ x: 0, y: 0 });
+                setCropScale(1);
+                setIsCropModalOpen(true);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    // Handle crop complete and upload
+    const handleCropComplete = async () => {
+        if (!cropImageSrc) return;
+
+        setIsCompressing(true);
+        try {
+            const img = new Image();
+            img.src = cropImageSrc;
+            await new Promise(resolve => { img.onload = resolve; });
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const size = 300;
+
+            canvas.width = size;
+            canvas.height = size;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+
+            const scale = cropScale;
+            const x = cropPosition.x;
+            const y = cropPosition.y;
+            const ratio = size / 260;
+
+            ctx.save();
+            ctx.translate(size / 2, size / 2);
+            ctx.translate(x * ratio, y * ratio);
+            ctx.scale(scale, scale);
+
+            const aspect = img.width / img.height;
+            let drawWidth, drawHeight;
+
+            if (aspect > 1) {
+                drawHeight = size;
+                drawWidth = size * aspect;
+            } else {
+                drawWidth = size;
+                drawHeight = size / aspect;
+            }
+
+            ctx.drawImage(img, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+            ctx.restore();
+
+            const finalBase64 = canvas.toDataURL('image/jpeg', 0.8);
+
+            // 1. Upload to Storage
+            const newPhotoUrl = await uploadTeacherPhoto(finalBase64, user.id);
+
+            // 2. Update Database
+            const result = await updateTeacher(user.id, { photo: newPhotoUrl });
+
+            if (result.success) {
+                // 3. Update Local State (AuthContext)
+                const oldPhotoUrl = user.photo;
+                await updateUserPhoto(newPhotoUrl);
+
+                // 4. Delete Old Photo (if exists)
+                if (oldPhotoUrl && oldPhotoUrl !== newPhotoUrl && oldPhotoUrl.includes('student-photos')) {
+                    await deleteTeacherPhoto(oldPhotoUrl);
+                }
+
+                setIsCropModalOpen(false);
+            } else {
+                alert("Gagal menyimpan ke database: " + result.error);
+            }
+
+        } catch (error) {
+            console.error("Teacher Photo Upload Error:", error);
+            alert("Gagal mengupload foto");
+        } finally {
+            setIsCompressing(false);
+        }
+    };
+
     if (!user) return null;
 
     return (
         <div className="pb-32 pt-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 px-1">
-            {/* Header */}
+            {/* Header with Photo Upload */}
             <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
                 <div className="flex items-center gap-4">
-                    <div className="size-20 rounded-2xl overflow-hidden shadow-lg border-2 border-white ring-2 ring-blue-100">
-                        <img
-                            src={user.photo || `https://ui-avatars.com/api/?name=${user.name}&background=3b82f6&color=fff`}
-                            alt={user.name}
-                            className="w-full h-full object-cover"
+                    {/* Photo with upload button */}
+                    <div className="relative group">
+                        <div
+                            className="size-20 rounded-2xl overflow-hidden shadow-lg border-2 border-white ring-2 ring-blue-100 cursor-pointer"
+                            onClick={() => fileInputRef.current?.click()}
+                        >
+                            {user.photo ? (
+                                <img
+                                    src={user.photo}
+                                    alt={user.name}
+                                    className="w-full h-full object-cover"
+                                />
+                            ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold text-2xl">
+                                    {user.name?.substring(0, 2).toUpperCase() || 'G'}
+                                </div>
+                            )}
+                            {/* Hover overlay */}
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <Camera size={24} className="text-white" />
+                            </div>
+                        </div>
+                        {/* Camera Button */}
+                        <button
+                            onClick={() => fileInputRef.current?.click()}
+                            className="absolute -bottom-1 -right-1 bg-blue-500 p-2 rounded-full z-20 shadow-lg shadow-blue-200 active:scale-95 transition-transform border-2 border-white"
+                        >
+                            <Camera size={12} className="text-white" />
+                        </button>
+                        {/* Hidden file input */}
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            accept="image/*"
+                            className="hidden"
+                            onChange={handlePhotoUpload}
                         />
                     </div>
                     <div>
                         <h1 className="text-xl font-black text-gray-800 tracking-tight">{user.name}</h1>
-                        <p className="text-sm font-bold text-blue-600">{user.role}</p>
+                        <p className="text-sm font-bold text-blue-600">{user.role || 'Guru'}</p>
                         <p className="text-xs text-gray-400 mt-1 font-medium">{user.email}</p>
                     </div>
                 </div>
@@ -108,8 +241,88 @@ const SettingsMobile = () => {
             <div className="text-center py-6">
                 <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest">E-Lail v1.0.0</p>
             </div>
+
+            {/* Crop Modal - Using Portal */}
+            {isCropModalOpen && cropImageSrc && createPortal(
+                <div className="fixed inset-0 z-[9999] bg-black/95 flex flex-col pt-8 pb-24 px-5 animate-fade-in">
+                    <div className="flex justify-between items-center mb-4 text-white">
+                        <h3 className="text-lg font-bold">Sesuaikan Foto</h3>
+                        <button onClick={() => setIsCropModalOpen(false)} className="p-2 bg-white/10 rounded-full hover:bg-white/20 active:scale-95 transition-transform">
+                            <X size={20} />
+                        </button>
+                    </div>
+
+                    <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden">
+                        {/* Circular Mask Viewport */}
+                        <div
+                            className="relative size-[260px] rounded-full border-[4px] border-white/30 shadow-[0_0_0_9999px_rgba(0,0,0,0.7)] z-10 overflow-hidden cursor-move touch-none select-none"
+                        >
+                            <img
+                                src={cropImageSrc}
+                                alt="Crop Target"
+                                draggable={false}
+                                className="absolute max-w-none origin-center transition-transform duration-75 ease-out select-none"
+                                style={{
+                                    transform: `translate(-50%, -50%) translate(${cropPosition.x}px, ${cropPosition.y}px) scale(${cropScale})`,
+                                    left: '50%',
+                                    top: '50%',
+                                    height: 'auto',
+                                    width: '100%',
+                                    minWidth: '260px',
+                                    minHeight: '260px'
+                                }}
+                            />
+                        </div>
+                        <p className="absolute bottom-2 text-white/50 text-xs font-medium z-20 pointer-events-none">
+                            Geser untuk atur posisi
+                        </p>
+                    </div>
+
+                    {/* Controls */}
+                    <div className="w-full max-w-[320px] mx-auto space-y-4 pt-4">
+                        <div className="flex items-center gap-4 px-2">
+                            <ZoomOut size={20} className="text-white/60" />
+                            <input
+                                type="range"
+                                min="1"
+                                max="3"
+                                step="0.1"
+                                value={cropScale}
+                                onChange={(e) => setCropScale(parseFloat(e.target.value))}
+                                className="flex-1 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:shadow-lg"
+                            />
+                            <ZoomIn size={20} className="text-white/60" />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <button
+                                onClick={() => setIsCropModalOpen(false)}
+                                className="h-12 rounded-xl bg-slate-700 text-white font-bold text-sm hover:bg-slate-600 active:scale-95 transition-all"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                onClick={handleCropComplete}
+                                disabled={isCompressing}
+                                className="h-12 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-500 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-500/30 disabled:opacity-50"
+                            >
+                                {isCompressing ? (
+                                    <span className="animate-spin">⏳</span>
+                                ) : (
+                                    <>
+                                        <Check size={18} />
+                                        Gunakan Foto
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
         </div>
     );
 };
 
 export default SettingsMobile;
+

@@ -10,6 +10,7 @@ import { formatToTitleCase } from '../../../utils/textUtils';
 import { fetchActivities } from '../../../services/activityService';
 import { getClasses, updateStudent } from '../../../services/studentDataService';
 import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
+import { getStudentMessages } from '../../../services/messageService';
 
 import ConfirmModal from '../../../components/ui/modals/ConfirmModal';
 
@@ -28,6 +29,7 @@ const ProfileMobile = () => {
     });
     const [classes, setClasses] = useState([]);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
+    const [messages, setMessages] = useState([]);
 
     // Missing Refs
     const fileInputRef = useRef(null);
@@ -194,6 +196,30 @@ const ProfileMobile = () => {
         };
 
         loadProfileData();
+
+        // Fetch teacher messages
+        const fetchMessages = async () => {
+            if (!user) return;
+            const studentId = user?.id || user?.nis || user?.student_id;
+            let className = user?.class || user?.className || user?.class_name || user?.kelas;
+
+            // If only class_id exists, fetch the class name from Supabase
+            if (!className && user?.class_id) {
+                const { supabase } = await import('../../../lib/supabaseClient');
+                const { data: classData } = await supabase
+                    .from('classes')
+                    .select('name')
+                    .eq('id', user.class_id)
+                    .single();
+                className = classData?.name;
+            }
+
+            if (studentId && className) {
+                const msgs = await getStudentMessages(studentId, className);
+                setMessages(msgs);
+            }
+        };
+        fetchMessages();
     }, [user]);
 
     const getLevel = (points) => {
@@ -446,6 +472,64 @@ const ProfileMobile = () => {
                             </div>
                         </div>
                     </div>
+
+                    {/* Catatan Guru Section */}
+                    {messages.length > 0 && (
+                        <div className="animate-fade-in-up opacity-0" style={{ animationDelay: '0.25s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                            {/* Section Title */}
+                            <div className="flex items-center gap-2.5 mb-3 px-1">
+                                <div className="size-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                                    <span className="material-symbols-outlined notranslate text-lg">chat</span>
+                                </div>
+                                <h3 className="text-[15px] font-bold text-slate-800">Catatan Guru</h3>
+                            </div>
+
+                            {/* Messages Card */}
+                            <div className="bg-white rounded-[1.5rem] shadow-sm border border-slate-100 overflow-hidden">
+                                {/* Broadcast Messages */}
+                                {messages.filter(m => m.target_type === 'class').slice(0, 1).map((msg, idx) => (
+                                    <div key={`broadcast-${idx}`} className="flex gap-3.5 px-4 py-4 border-b border-slate-100/80">
+                                        <div className="size-11 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-sm">
+                                            <span className="material-symbols-outlined text-white text-lg">campaign</span>
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex justify-between items-start mb-1.5">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <p className="text-[14px] font-bold text-slate-800">Pengumuman Kelas</p>
+                                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-blue-600 bg-blue-100">Untuk Kelas</span>
+                                                </div>
+                                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">
+                                                    {new Date(msg.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
+                                                </p>
+                                            </div>
+                                            <p className="text-[12px] text-slate-600 leading-relaxed">{msg.content} 📖</p>
+                                        </div>
+                                    </div>
+                                ))}
+
+                                {/* Personal Messages */}
+                                {messages.filter(m => m.target_type === 'student').slice(0, 1).map((msg, idx) => (
+                                    <div key={`personal-${idx}`} className="flex gap-3.5 px-4 py-4">
+                                        <div className="size-11 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shrink-0 shadow-sm">
+                                            <span className="material-symbols-outlined text-white text-lg">mail</span>
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex justify-between items-start mb-1.5">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <p className="text-[14px] font-bold text-slate-800">Pesan Untukmu</p>
+                                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-indigo-600 bg-indigo-100">Personal</span>
+                                                </div>
+                                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">
+                                                    {new Date(msg.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
+                                                </p>
+                                            </div>
+                                            <p className="text-[12px] text-slate-600 leading-relaxed">{msg.content} 📖</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
                     {/* Badges Section */}
                     <div className="animate-fade-in-up space-y-2 opacity-0" style={{ animationDelay: '0.3s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>

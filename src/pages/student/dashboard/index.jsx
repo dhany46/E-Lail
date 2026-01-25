@@ -93,61 +93,14 @@ const Dashboard = () => {
         });
     }, [activities]);
 
-    // Mock teacher note (Centralized data)
-    // Mock teacher note properties
-    const noteId = 'note-2027-10-20-v1'; // Unique ID for the note
-    const noteSentDate = '2027-10-20'; // Future date for testing? Or keep original
-
-    // State for note display logic
-    const [noteStatus, setNoteStatus] = useState({
-        isNew: false,
-        displayDate: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
-    });
-
-    // Effect to handle "First Seen" logic
-    useEffect(() => {
-        const todayNow = new Date();
-        const today = `${todayNow.getFullYear()}-${String(todayNow.getMonth() + 1).padStart(2, '0')}-${String(todayNow.getDate()).padStart(2, '0')}`;
-        const storageKey = `teacher_note_seen_${noteId}`;
-        const firstSeenDate = localStorage.getItem(storageKey);
-
-        if (!firstSeenDate) {
-            // First time seeing this note: Mark as seen TODAY
-            localStorage.setItem(storageKey, today);
-            setNoteStatus({
-                isNew: true,
-                displayDate: 'Hari ini'
-            });
-        } else {
-            // Already seen. Check if it's been more than 1 day since first seen.
-            if (today !== firstSeenDate) {
-                setNoteStatus({
-                    isNew: false,
-                    displayDate: new Date(`${noteSentDate}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
-                });
-            } else {
-                // Still same day as first seen
-                setNoteStatus({
-                    isNew: true,
-                    displayDate: 'Hari ini'
-                });
-            }
-        }
-    }, [noteId, noteSentDate]);
-
-    const teacherNote = {
-        teacherName: 'Ustadz Ahmad',
-        teacherInitials: 'UA',
-        message: 'Alhamdulillah, semangat belajar dan beribadah terus ya! Jangan lupa hafalan Juz 30 minggu depan 📖',
-        date: noteStatus.displayDate,
-        isNew: noteStatus.isNew
-    };
+    // Teacher note is now fetched from database in DashboardMobile, no more hardcode
+    const teacherNote = null;
 
     const props = {
         activities,
         stats,
         studentInfo: user, // Pass user data from AuthContext as studentInfo
-        teacherNote // Pass to children
+        teacherNote // Will be null, messages come from DB now
     };
 
     return (

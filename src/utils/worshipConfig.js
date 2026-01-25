@@ -1,4 +1,4 @@
-import { FaMosque, FaStar, FaBookOpen, FaHeart, FaCloudSun, FaSmileWink, FaMagic, FaHandHoldingHeart, FaCommentSlash, FaPray, FaHandsHelping, FaSeedling, FaLeaf, FaGraduationCap, FaPencilAlt, FaUsers, FaHome, FaChild, FaRunning, FaMoon, FaWater, FaHandPaper, FaBroom, FaUtensils, FaBed, FaClock, FaCalendarCheck, FaClipboardCheck, FaThumbsUp, FaHandshake } from 'react-icons/fa';
+import { FaMosque, FaStar, FaBookOpen, FaBook, FaHeart, FaCloudSun, FaSmileWink, FaMagic, FaHandHoldingHeart, FaCommentSlash, FaPray, FaHandsHelping, FaSeedling, FaLeaf, FaGraduationCap, FaPencilAlt, FaUsers, FaHome, FaChild, FaRunning, FaMoon, FaWater, FaHandPaper, FaBroom, FaUtensils, FaBed, FaClock, FaCalendarCheck, FaClipboardCheck, FaThumbsUp, FaHandshake } from 'react-icons/fa';
 import { ConfigRepositorySync } from '../services/storage/repositories/configRepository.js';
 
 // Format text to proper Indonesian EYD (title case with exceptions)
@@ -170,9 +170,9 @@ export const DEFAULT_CATEGORIES = [
         icon: FaBookOpen,
         color: 'bg-emerald-500',
         items: [
-            { id: 'alquran', label: "Al-Qur'an", points: 50, type: 'form' },
-            { id: 'hijrati', label: 'Hijrati', points: 30, type: 'form' },
-            { id: 'literasi', label: 'Literasi', points: 15, type: 'form' },
+            { id: 'alquran', label: "Al-Qur'an", points: 10, type: 'form' },
+            { id: 'hijrati', label: 'Hijrati', points: 10, type: 'form' },
+            { id: 'literasi', label: 'Literasi', points: 10, type: 'form' },
         ]
     },
     {
@@ -207,8 +207,10 @@ export const ACTIVITY_CONFIG = {
     'daud': { icon: MdNoFood, iconId: 'no_food', color: 'bg-purple-500', colorName: 'purple' },
     // Tadarus
     'alquran': { icon: FaBookOpen, iconId: 'book', color: 'bg-blue-500', colorName: 'blue' },
+    'tadarus': { icon: FaBookOpen, iconId: 'book', color: 'bg-blue-500', colorName: 'blue' }, // Alias for alquran
     'hijrati': { icon: FaBookOpen, iconId: 'book', color: 'bg-amber-500', colorName: 'amber' },
-    'literasi': { icon: FaBookOpen, iconId: 'book', color: 'bg-indigo-500', colorName: 'indigo' },
+    'literasi': { icon: FaBook, iconId: 'book_closed', color: 'bg-indigo-500', colorName: 'indigo' },
+    'literacy': { icon: FaBook, iconId: 'book_closed', color: 'bg-indigo-500', colorName: 'indigo' }, // Alias for literasi
     // Kebaikan
     'infaq': { icon: BiSolidDonateHeart, iconId: 'donate', color: 'bg-emerald-500', colorName: 'emerald' },
     'help': { icon: FaHeart, iconId: 'heart', color: 'bg-rose-500', colorName: 'rose' },

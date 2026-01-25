@@ -36,10 +36,12 @@ const getGreetingMessage = (variant, user) => {
 // --- Sub-Components ---
 
 const Avatar = ({ user }) => {
+    const photoUrl = user?.photo || user?.avatar || user?.photo_url;
+
     return (
         <div className="size-10 rounded-full ring-blue-400/70 ring-offset-2 ring-offset-blue-50 shrink-0 overflow-hidden">
-            {user?.photo ? (
-                <img src={user.photo} alt="Avatar" className="size-full rounded-full object-cover" />
+            {photoUrl ? (
+                <img src={photoUrl} alt="Avatar" className="size-full rounded-full object-cover" />
             ) : (
                 <div className={`size-full rounded-full bg-gradient-to-br ${user?.color || 'from-blue-400 to-indigo-600'} flex items-center justify-center text-white font-bold text-sm`}>
                     {user?.initials || user?.name?.substring(0, 2).toUpperCase() || 'GU'}

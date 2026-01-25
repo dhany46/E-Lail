@@ -37,10 +37,13 @@ export const supabaseAuthAdapter = {
 
     signInWithEmail: async ({ email }) => {
         try {
-            // Check 'teachers' table
+            // Check 'teachers' table with class join
             const { data, error } = await supabase
                 .from('teachers')
-                .select('*')
+                .select(`
+                    *,
+                    classes ( name )
+                `)
                 .eq('email', email)
                 .single();
 
@@ -51,7 +54,13 @@ export const supabaseAuthAdapter = {
             // Simple role logic
             const role = email.toLowerCase() === 'admin@admin.com' ? 'Admin' : 'Guru';
 
-            const user = { ...data, role };
+            // Map class name from joined data
+            const user = {
+                ...data,
+                role,
+                photo: data.photo_url || data.photo || null,  // Map photo_url to photo
+                class: data.classes?.name || null  // Add class NAME for teacher reports
+            };
             const session = {
                 user,
                 access_token: `simple_${Date.now()}_${user.id}`,

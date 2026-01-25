@@ -24,6 +24,7 @@ export const getActivityInfo = (activityId) => {
     const prayers = getPrayers();
     const sunnah = getSunnahWorships();
     const additional = getAdditionalWorships();
+    const allCategories = getAllWorshipCategories();
 
     // Check if it's a prayer
     const prayer = prayers.find(p => p.id === activityId);
@@ -37,25 +38,59 @@ export const getActivityInfo = (activityId) => {
     const additionalItem = additional.find(a => a.id === activityId);
     if (additionalItem) return { ...additionalItem, category: 'Ibadah Tambahan' };
 
-    // Check Custom Types (Tadarus, Literasi)
+    // Check Tadarus category items (includes alquran, hijrati, literasi)
+    // This reads from admin-configured points via getWorshipCategories
+    const tadarusCat = allCategories.find(c => c.id === 'tadarus');
+    if (tadarusCat) {
+        const tadarusItem = tadarusCat.items.find(item => item.id === activityId);
+        if (tadarusItem) {
+            return {
+                id: tadarusItem.id,
+                label: tadarusItem.label,
+                points: tadarusItem.points,
+                category: activityId === 'literasi' || activityId === 'literacy' ? 'Literasi' : "Tadarus Al-Qur'an",
+                icon: activityId === 'literasi' || activityId === 'literacy' ? 'book_2' : 'book'
+            };
+        }
+    }
+
+    // Fallback for legacy activity IDs
     if (activityId === 'tadarus' || activityId === 'alquran' || activityId === 'hijrati') {
+        const tadarusConfig = tadarusCat?.items.find(i => i.id === 'alquran' || i.id === activityId);
         return {
             id: 'tadarus',
             label: "Tadarus Al-Qur'an",
-            points: 50, // Default points
+            points: tadarusConfig?.points || 10,
             category: "Tadarus Al-Qur'an",
             icon: 'book'
         };
     }
 
     if (activityId === 'literasi' || activityId === 'literacy') {
+        const literasiConfig = tadarusCat?.items.find(i => i.id === 'literasi');
         return {
             id: 'literacy',
             label: "Literasi",
-            points: 20,
+            points: literasiConfig?.points || 10,
             category: "Literasi",
             icon: 'book_2'
         };
+    }
+
+    // Check in all custom categories for any custom items
+    for (const cat of allCategories) {
+        if (cat.items) {
+            const customItem = cat.items.find(item => item.id === activityId);
+            if (customItem) {
+                return {
+                    id: customItem.id,
+                    label: customItem.label,
+                    points: customItem.points,
+                    category: cat.title || 'Lainnya',
+                    icon: customItem.icon || 'star'
+                };
+            }
+        }
     }
 
     return { id: activityId, label: activityId, points: 10, category: 'Lainnya' };
@@ -218,9 +253,26 @@ export const fetchAllActivities = async () => {
         const metadata = row.metadata || {};
         const style = getActivityDisplayConfig(row.type, row.title);
 
+        // Infer originalId from title if missing (critical for icon lookup)
+        let resolvedOriginalId = metadata.original_id;
+        if (!resolvedOriginalId) {
+            const lowerTitle = row.title?.toLowerCase() || '';
+            const lowerCat = row.type?.toLowerCase() || '';
+
+            if (lowerTitle.includes("qur'an") || lowerTitle.includes('alquran') || lowerTitle.includes('iqro')) {
+                resolvedOriginalId = 'alquran';
+            } else if (lowerTitle.includes('buku') || lowerCat.includes('literasi')) {
+                resolvedOriginalId = 'literasi';
+            } else if (lowerTitle.includes('hijrati')) {
+                resolvedOriginalId = 'hijrati';
+            } else {
+                resolvedOriginalId = row.id;
+            }
+        }
+
         return {
             id: row.id,
-            originalId: metadata.original_id || row.id,
+            originalId: resolvedOriginalId,
             studentId: row.student_id,
             title: row.title,
             category: row.type || 'Lainnya',

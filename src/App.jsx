@@ -25,6 +25,7 @@ import TeacherDashboard from '@/pages/teacher/dashboard';
 import TeacherReports from '@/pages/teacher/reports';
 import TeacherStudentDetail from '@/pages/teacher/students';
 import TeacherSettings from '@/pages/teacher/settings';
+import TeacherLeaderboard from '@/pages/teacher/leaderboard';
 import PagePlaceholder from './components/ui/common/PagePlaceholder';
 import PwaLoading from './components/ui/common/PwaLoading';
 
@@ -96,7 +97,7 @@ function App() {
               <Route path="dashboard" element={<TeacherDashboard />} />
               <Route path="reports" element={<TeacherReports />} />
               <Route path="students" element={<TeacherStudentDetail />} />
-
+              <Route path="leaderboard" element={<TeacherLeaderboard />} />
               <Route path="settings" element={<TeacherSettings />} />
             </Route>
 

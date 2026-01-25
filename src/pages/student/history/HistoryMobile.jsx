@@ -6,6 +6,8 @@ import { useAuth } from '../../../context/auth/AuthContext';
 import { useToast } from '../../../context/ui/ToastContext';
 import { getAppConfig } from '../../../utils/constants';
 import { formatToTitleCase } from '../../../utils/textUtils';
+import { getActivityConfig as getIconConfig, getColorById } from '../../../utils/worshipConfig';
+import StudentHeader from '../../../components/student/header/StudentHeader';
 import {
     FaMosque,
     FaBookOpen,
@@ -1228,18 +1230,40 @@ const HistoryMobile = () => {
                                                                                 className="flex items-start gap-3.5 cursor-pointer"
                                                                                 onClick={() => toggleCardExpansion(activity.id)}
                                                                             >
-                                                                                {/* Icon Box - Activity Based Color */}
-                                                                                <div className={`size-10 rounded-xl ${activity.bg || activityConfig.bg} flex items-center justify-center shrink-0`}>
-                                                                                    <span className={activity.color || activityConfig.color}>
-                                                                                        {activity.icon || activityConfig.icon}
-                                                                                    </span>
-                                                                                </div>
+                                                                                {/* Icon Box - Activity Based Color from worshipConfig */}
+                                                                                {(() => {
+                                                                                    // Get icon config from worshipConfig using activity.originalId (e.g. 'subuh', 'dhuha')
+                                                                                    let iconConfig = getIconConfig(activity.originalId);
+
+                                                                                    // Fallback: If no config found (legacy data), try to match by title
+                                                                                    // Check if config is missing OR if it returned the default 'slate' fallback
+                                                                                    if (!iconConfig || !activity.originalId || iconConfig.colorName === 'slate') {
+                                                                                        const lowerTitle = activity.title?.toLowerCase() || '';
+                                                                                        if (lowerTitle.includes("qur'an") || lowerTitle.includes('alquran')) {
+                                                                                            iconConfig = getIconConfig('alquran');
+                                                                                        } else if (lowerTitle.includes('buku') || lowerTitle.includes('literasi')) {
+                                                                                            iconConfig = getIconConfig('literasi');
+                                                                                        } else if (lowerTitle.includes('hijrati') || lowerTitle.includes('iqro')) {
+                                                                                            iconConfig = getIconConfig('hijrati');
+                                                                                        }
+                                                                                    }
+
+                                                                                    const IconComponent = iconConfig?.icon || FaStar;
+                                                                                    const colorConfig = getColorById(iconConfig?.colorName || 'blue');
+                                                                                    return (
+                                                                                        <div className={`size-10 rounded-xl ${colorConfig?.bg || 'bg-blue-100'} flex items-center justify-center shrink-0`}>
+                                                                                            <IconComponent className={`text-xl text-white`} />
+                                                                                        </div>
+                                                                                    );
+                                                                                })()}
 
                                                                                 {/* Main Info */}
                                                                                 <div className="flex-1 min-w-0 pt-0.5">
                                                                                     <div className="flex justify-between items-start">
                                                                                         <div className="pr-2">
-                                                                                            <h4 className="font-semibold text-slate-800 text-[13px] leading-snug mb-1">{formatToTitleCase(activity.title)}</h4>
+                                                                                            <h4 className="font-semibold text-slate-800 text-[13px] leading-snug mb-1">
+                                                                                                {activity.title?.toLowerCase() === 'tadarus iqro' ? 'Hijrati' : formatToTitleCase(activity.title)}
+                                                                                            </h4>
 
                                                                                             {/* Modern Date Pill */}
                                                                                             <div className="flex items-center gap-2">
@@ -1268,86 +1292,88 @@ const HistoryMobile = () => {
                                                                             </div>
 
                                                                             {/* Expanded Content */}
-                                                                            {isExpanded && (
-                                                                                <div className="mt-4 pt-4 border-t border-dashed border-slate-200 animate-fadeIn relative">
-                                                                                    {/* Decorative Circles for 'Ticket' Look */}
-                                                                                    <div className="absolute -left-6 top-[-9px] w-5 h-5 bg-white rounded-full border border-slate-100"></div>
-                                                                                    <div className="absolute -right-6 top-[-9px] w-5 h-5 bg-white rounded-full border border-slate-100"></div>
+                                                                            {
+                                                                                isExpanded && (
+                                                                                    <div className="mt-4 pt-4 border-t border-dashed border-slate-200 animate-fadeIn relative">
+                                                                                        {/* Decorative Circles for 'Ticket' Look */}
+                                                                                        <div className="absolute -left-6 top-[-9px] w-5 h-5 bg-white rounded-full border border-slate-100"></div>
+                                                                                        <div className="absolute -right-6 top-[-9px] w-5 h-5 bg-white rounded-full border border-slate-100"></div>
 
-                                                                                    <div className="space-y-4 px-1">
-                                                                                        {/* Kategori */}
-                                                                                        <div className="flex items-center">
-                                                                                            <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Kategori</span>
-                                                                                            <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
-                                                                                            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${activityConfig.bg || activity.categoryBg || 'bg-pink-100'} ${activityConfig.color || activity.categoryColor || 'text-pink-600'}`}>
-                                                                                                {activity.category}
-                                                                                            </span>
-                                                                                        </div>
-
-                                                                                        {/* Keterangan */}
-                                                                                        <div className="flex items-start">
-                                                                                            <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0 pt-px">Keterangan</span>
-                                                                                            <span className="text-[10px] font-bold text-slate-400 mr-2 pt-px">:</span>
-                                                                                            <div className="flex-1">
-                                                                                                {(activity.subtitle || activity.notes) ? (
-                                                                                                    <p className="text-[11px] text-slate-700 font-medium leading-relaxed italic">
-                                                                                                        "{activity.subtitle || activity.notes}"
-                                                                                                    </p>
-                                                                                                ) : (
-                                                                                                    <p className="text-[11px] text-slate-400 font-medium italic">
-                                                                                                        -
-                                                                                                    </p>
-                                                                                                )}
+                                                                                        <div className="space-y-4 px-1">
+                                                                                            {/* Kategori */}
+                                                                                            <div className="flex items-center">
+                                                                                                <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Kategori</span>
+                                                                                                <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
+                                                                                                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${activityConfig.bg || activity.categoryBg || 'bg-pink-100'} ${activityConfig.color || activity.categoryColor || 'text-pink-600'}`}>
+                                                                                                    {activity.category}
+                                                                                                </span>
                                                                                             </div>
-                                                                                        </div>
 
-                                                                                        {/* Status */}
-                                                                                        <div className="flex items-center">
-                                                                                            <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Status</span>
-                                                                                            <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
-                                                                                            <div className="flex items-center gap-2">
+                                                                                            {/* Keterangan */}
+                                                                                            <div className="flex items-start">
+                                                                                                <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0 pt-px">Keterangan</span>
+                                                                                                <span className="text-[10px] font-bold text-slate-400 mr-2 pt-px">:</span>
+                                                                                                <div className="flex-1">
+                                                                                                    {(activity.subtitle || activity.notes) ? (
+                                                                                                        <p className="text-[11px] text-slate-700 font-medium leading-relaxed italic">
+                                                                                                            "{activity.subtitle || activity.notes}"
+                                                                                                        </p>
+                                                                                                    ) : (
+                                                                                                        <p className="text-[11px] text-slate-400 font-medium italic">
+                                                                                                            -
+                                                                                                        </p>
+                                                                                                    )}
+                                                                                                </div>
+                                                                                            </div>
+
+                                                                                            {/* Status */}
+                                                                                            <div className="flex items-center">
+                                                                                                <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Status</span>
+                                                                                                <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
+                                                                                                <div className="flex items-center gap-2">
+                                                                                                    {statusConfig.isPending ? (
+                                                                                                        <div className="flex items-center gap-2 animate-pulse">
+                                                                                                            <FaHourglassHalf className="text-yellow-600 text-sm" />
+                                                                                                            <span className="text-[11px] font-semibold text-yellow-600">
+                                                                                                                {statusConfig.label}
+                                                                                                            </span>
+                                                                                                        </div>
+                                                                                                    ) : (
+                                                                                                        <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+                                                                                                            <span className="material-symbols-outlined notranslate text-base text-slate-400">calendar_month</span>
+                                                                                                            <span>{statusConfig.label}</span>
+                                                                                                        </div>
+                                                                                                    )}
+                                                                                                </div>
+                                                                                            </div>
+
+                                                                                            {/* Edit Button - Disabled when verified */}
+                                                                                            <div className="mt-4 pt-3 border-t border-slate-100">
                                                                                                 {statusConfig.isPending ? (
-                                                                                                    <div className="flex items-center gap-2 animate-pulse">
-                                                                                                        <FaHourglassHalf className="text-yellow-600 text-sm" />
-                                                                                                        <span className="text-[11px] font-semibold text-yellow-600">
-                                                                                                            {statusConfig.label}
-                                                                                                        </span>
-                                                                                                    </div>
+                                                                                                    <button
+                                                                                                        onClick={(e) => {
+                                                                                                            e.stopPropagation();
+                                                                                                            setEditingActivity(activity);
+                                                                                                        }}
+                                                                                                        className="w-full py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center gap-2 transition-all hover:bg-blue-100 active:scale-[0.98] border border-blue-100"
+                                                                                                    >
+                                                                                                        <FaPen className="text-xs" />
+                                                                                                        <span>Edit Laporan</span>
+                                                                                                    </button>
                                                                                                 ) : (
-                                                                                                    <div className="flex items-center gap-1.5 text-[11px] font-semibold">
-                                                                                                        <span className="material-symbols-outlined notranslate text-base text-slate-400">calendar_month</span>
-                                                                                                        <span>{statusConfig.label}</span>
-                                                                                                    </div>
+                                                                                                    <button
+                                                                                                        disabled
+                                                                                                        className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-slate-200"
+                                                                                                    >
+                                                                                                        <FaCheckCircle className="text-xs" />
+                                                                                                        <span>Sudah Diverifikasi</span>
+                                                                                                    </button>
                                                                                                 )}
                                                                                             </div>
-                                                                                        </div>
-
-                                                                                        {/* Edit Button - Disabled when verified */}
-                                                                                        <div className="mt-4 pt-3 border-t border-slate-100">
-                                                                                            {statusConfig.isPending ? (
-                                                                                                <button
-                                                                                                    onClick={(e) => {
-                                                                                                        e.stopPropagation();
-                                                                                                        setEditingActivity(activity);
-                                                                                                    }}
-                                                                                                    className="w-full py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center gap-2 transition-all hover:bg-blue-100 active:scale-[0.98] border border-blue-100"
-                                                                                                >
-                                                                                                    <FaPen className="text-xs" />
-                                                                                                    <span>Edit Laporan</span>
-                                                                                                </button>
-                                                                                            ) : (
-                                                                                                <button
-                                                                                                    disabled
-                                                                                                    className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-slate-200"
-                                                                                                >
-                                                                                                    <FaCheckCircle className="text-xs" />
-                                                                                                    <span>Sudah Diverifikasi</span>
-                                                                                                </button>
-                                                                                            )}
                                                                                         </div>
                                                                                     </div>
-                                                                                </div>
-                                                                            )}
+                                                                                )
+                                                                            }
                                                                         </div>
                                                                     </div>
                                                                 );
@@ -1432,8 +1458,8 @@ const HistoryMobile = () => {
 
                         </div>
 
-                    </div>
-                </div>
+                    </div >
+                </div >
 
                 {/* Achievement Popup */}
                 {
@@ -1465,10 +1491,10 @@ const HistoryMobile = () => {
                     activity={editingActivity}
                     onSave={handleSaveEdit}
                 />
-            </div>
+            </div >
 
 
-        </div>
+        </div >
     );
 };
 
