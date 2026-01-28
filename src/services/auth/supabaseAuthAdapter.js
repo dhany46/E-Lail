@@ -78,10 +78,13 @@ export const supabaseAuthAdapter = {
 
     signInWithNIS: async ({ nis }) => {
         try {
-            // Check 'students' table
+            // Check 'students' table with class join
             const { data, error } = await supabase
                 .from('students')
-                .select('*')
+                .select(`
+                    *,
+                    classes ( name )
+                `)
                 .eq('nis', nis)
                 .single();
 
@@ -89,7 +92,13 @@ export const supabaseAuthAdapter = {
                 return { data: { user: null }, error: new Error('NIS tidak ditemukan.') };
             }
 
-            const user = { ...data, photo: data.photo_url || data.photo, role: 'Siswa' };
+            // Map class name from joined data
+            const user = {
+                ...data,
+                photo: data.photo_url || data.photo,
+                role: 'Siswa',
+                class: data.classes?.name || null  // Add class NAME for leaderboard filtering
+            };
             const session = {
                 user,
                 access_token: `simple_${Date.now()}_${user.id}`,

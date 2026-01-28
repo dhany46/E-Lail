@@ -840,17 +840,11 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
                     .eq('id', studentInfo.class_id)
                     .single();
                 className = classData?.name;
-                console.log('[DEBUG] Fetched class name from DB:', className);
             }
-
-            console.log('[DEBUG] Using studentId:', studentId, 'className:', className);
 
             if (studentId && className) {
                 const msgs = await getStudentMessages(studentId, className);
-                console.log('[DEBUG] Messages received:', msgs.length, msgs);
                 setMessages(msgs);
-            } else {
-                console.log('[DEBUG] Missing required fields - studentId:', studentId, 'className:', className);
             }
         };
         if (studentInfo) {
@@ -862,15 +856,6 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
     const broadcastMessages = messages.filter(m => m.target_type === 'class');
     const personalMessages = messages.filter(m => m.target_type === 'student');
     const latestPersonalMessage = personalMessages.length > 0 ? personalMessages[0] : null;
-
-    // DEBUG: Log message array and first item structure
-    if (messages.length > 0) {
-        console.log('[DEBUG] ✅ Messages loaded:', messages.length);
-        console.log('[DEBUG] First message structure:', JSON.stringify(messages[0], null, 2));
-        console.log('[DEBUG] Broadcast:', broadcastMessages.length, 'Personal:', personalMessages.length);
-    } else {
-        console.log('[DEBUG] ⏳ Waiting for messages... (current: 0)');
-    }
 
     return (
         <div className="h-screen bg-[#F8FAFC] font-sans relative overflow-hidden notranslate" translate="no">

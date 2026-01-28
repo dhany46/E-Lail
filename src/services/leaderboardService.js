@@ -1,47 +1,121 @@
 /**
  * Service to handle Leaderboard data operations.
- * Simulates API calls with local processing for now.
+ * Uses caching to reduce database load.
  */
 
 import { getStudents, ensureDataSeeded } from './studentDataService';
-import { fetchActivities } from './activityService'; // Renamed import
+import { fetchActivities } from './activityService';
 import { formatToTitleCase } from '../utils/textUtils';
 
-// ... (abbreviated prefixes same) ...
+// ==============================================
+// CACHE CONFIGURATION
+// ==============================================
+const CACHE_DURATION_MS = 15 * 60 * 1000; // 15 minutes in milliseconds
+
+// In-memory cache for leaderboard data
+let leaderboardCache = {
+    data: null,           // The cached leaderboard data (all students with points)
+    timestamp: null,      // When the cache was last updated
+    expiresAt: null       // When the cache expires
+};
+
+// Check if cache is still valid
+const isCacheValid = () => {
+    if (!leaderboardCache.data || !leaderboardCache.expiresAt) {
+        return false;
+    }
+    return Date.now() < leaderboardCache.expiresAt;
+};
+
+// Get cached data or null if expired
+const getCachedData = () => {
+    if (isCacheValid()) {
+        return leaderboardCache.data;
+    }
+    return null;
+};
+
+// Save data to cache
+const setCacheData = (data) => {
+    const now = Date.now();
+    leaderboardCache = {
+        data,
+        timestamp: now,
+        expiresAt: now + CACHE_DURATION_MS
+    };
+};
+
+// Clear cache (useful when activities are verified/updated)
+export const clearLeaderboardCache = () => {
+    leaderboardCache = {
+        data: null,
+        timestamp: null,
+        expiresAt: null
+    };
+};
+
+// Get cache info for display
+export const getCacheInfo = () => {
+    if (!leaderboardCache.timestamp) {
+        return { isCached: false, lastUpdate: null, expiresIn: null };
+    }
+    const now = Date.now();
+    const expiresIn = Math.max(0, leaderboardCache.expiresAt - now);
+    return {
+        isCached: isCacheValid(),
+        lastUpdate: leaderboardCache.timestamp,
+        expiresIn: Math.round(expiresIn / 1000 / 60) // minutes remaining
+    };
+};
+
+// ==============================================
+// CORE FUNCTIONS
+// ==============================================
 
 // Calculate actual points from VERIFIED activity reports for a specific student
-const calculateActualPoints = async (studentNis = null) => {
+const calculateActualPoints = async (studentId = null) => {
     try {
-        const activities = await fetchActivities(studentNis);
+        const activities = await fetchActivities(studentId);
         // Only count verified activities
         const verifiedActivities = activities.filter(a =>
             a.status === 'Terverifikasi' || a.status === 'Disetujui'
         );
         return verifiedActivities.reduce((sum, activity) => sum + (activity.points || 0), 0);
     } catch (e) {
-        console.error("Error calculating points for", studentNis, e);
+        console.error("Error calculating points for", studentId, e);
         return 0;
     }
 };
 
-// Get leaderboard data from Supabase
+// Get leaderboard data - uses cache if available
 const getLeaderboardData = async () => {
-    // ensureDataSeeded(); // No longer needed/applicable for Supabase logic usually
+    // Check cache first
+    const cachedData = getCachedData();
+    if (cachedData) {
+        console.log('[Leaderboard] Using cached data, expires in', getCacheInfo().expiresIn, 'minutes');
+        return cachedData;
+    }
+
+    console.log('[Leaderboard] Cache expired or empty, fetching fresh data...');
+
     const students = await getStudents();
 
-    // Calculate actual points for each student based on their NIS
-    // Use Promise.all for parallel fetching (optimization: backend aggregation would be better)
-    return await Promise.all(students.map(async (student) => {
-        // Use student's NIS or ID to calculate their individual points
-        const studentNis = student.nis || student.id?.toString();
-        const actualPoints = await calculateActualPoints(studentNis);
-
+    // Calculate actual points for each student based on their UUID (id)
+    // Use Promise.all for parallel fetching
+    const freshData = await Promise.all(students.map(async (student) => {
+        const actualPoints = await calculateActualPoints(student.id);
         return {
             ...student,
             weeklyPoints: actualPoints,
             semesterPoints: actualPoints
         };
     }));
+
+    // Save to cache
+    setCacheData(freshData);
+    console.log('[Leaderboard] Data cached for 15 minutes');
+
+    return freshData;
 };
 
 // Helper to get avatar - prioritize actual photo over generated avatar
@@ -127,8 +201,12 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
     let filteredData = allData;
     if (scope === 'class') {
         // Use userContext.class if available, otherwise fallback to first class for demo
-        const targetClass = userContext?.class || '1 Ar-Rahman';
-        filteredData = allData.filter(student => student.class === targetClass);
+        const targetClass = (userContext?.class || '1 Ar-Rahman').toLowerCase().trim();
+        // Filter with case-insensitive comparison and trimmed whitespace
+        filteredData = allData.filter(student => {
+            const studentClass = (student.class || '').toLowerCase().trim();
+            return studentClass === targetClass;
+        });
     }
 
     // Process Points & Rank
@@ -149,26 +227,46 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
         rank: index + 1
     }));
 
-    // Find current user
-    let currentUser = rankedData.find(s => s.name.includes("Dani"));
-    if (!currentUser && userContext) {
-        currentUser = rankedData.find(s => s.name === userContext.name);
+    // Find current user in the ranked data
+    let currentUser = null;
+    if (userContext) {
+        // Try to find by ID first (most reliable)
+        currentUser = rankedData.find(s => s.id === userContext.id);
+        // Fallback: find by name
+        if (!currentUser) {
+            currentUser = rankedData.find(s => s.name === userContext.name);
+        }
     }
+
+    // If user not found in ranked data but userContext exists, create entry for them
     if (!currentUser && userContext) {
+        // Calculate points for current user if they have an ID
+        let userPoints = 0;
+        if (userContext.id) {
+            userPoints = await calculateActualPoints(userContext.id);
+        }
+
         currentUser = {
-            ...userContext,
-            rank: '-',
-            points: 0,
-            avatar: userContext.photo || null, // Use user photo, fallback to null for initials
+            id: userContext.id,
+            name: userContext.name,
+            class: userContext.class,
+            rank: rankedData.length + 1,
+            points: userPoints,
+            weeklyPoints: userPoints,
+            semesterPoints: userPoints,
+            avatar: userContext.photo || null,
             initials: userContext.name?.substring(0, 2).toUpperCase()
         };
-    } else if (!currentUser) {
-        currentUser = rankedData[rankedData.length - 1];
-    } else {
-        // Ensure currentUser has proper avatar from userContext if logged in
-        if (userContext && userContext.photo && currentUser.name === userContext.name) {
-            currentUser = { ...currentUser, avatar: userContext.photo };
+
+        // Add user to rankedData if scope is 'class' and data is empty
+        // This ensures the user sees themselves even if they're the only one in the class
+        if (rankedData.length === 0) {
+            rankedData.push({ ...currentUser, rank: 1 });
+            currentUser.rank = 1;
         }
+    } else if (currentUser && userContext?.photo) {
+        // Ensure currentUser has proper avatar from userContext if logged in
+        currentUser = { ...currentUser, avatar: userContext.photo };
     }
 
     const result = {
