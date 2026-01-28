@@ -1,21 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaDownload, FaTimes } from 'react-icons/fa';
-// Logo is accessed directly from public folder as /Logo.png
+import { FaTimes } from 'react-icons/fa';
 
 const PWAInstallPrompt = () => {
     const [deferredPrompt, setDeferredPrompt] = useState(null);
     const [isVisible, setIsVisible] = useState(false);
 
     useEffect(() => {
-        // checks if app is already installed
+        // Check if app is already installed
         const isAppInstalled = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
 
         if (isAppInstalled) return;
-
-        // Check if user dismissed in this session
-        const dismissedInSession = sessionStorage.getItem('pwa_prompt_dismissed');
-        if (dismissedInSession) return;
 
         const handleBeforeInstallPrompt = (e) => {
             e.preventDefault();
@@ -53,7 +48,7 @@ const PWAInstallPrompt = () => {
 
     const handleDismiss = () => {
         setIsVisible(false);
-        sessionStorage.setItem('pwa_prompt_dismissed', 'true');
+        // No storage - prompt will show again on next page load
     };
 
     return (
