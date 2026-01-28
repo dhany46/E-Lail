@@ -268,27 +268,27 @@ const ReportManagementMobile = () => {
                 </div>
 
                 {/* Filter Tabs - scrollable on small screens */}
-                <div className="flex p-1 bg-gray-100/50 rounded-xl overflow-x-auto no-scrollbar gap-1 -mx-1 px-1">
+                <div className="flex p-1.5 bg-gray-100/50 rounded-xl overflow-x-auto no-scrollbar gap-2">
                     <button
                         onClick={() => { setFilterStatus('all'); setCurrentPage(1); }}
-                        className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${filterStatus === 'all' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                        className={`shrink-0 px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${filterStatus === 'all' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                             }`}
                     >
                         Semua ({allStudents.length})
                     </button>
                     <button
                         onClick={() => { setFilterStatus('today_no_report'); setCurrentPage(1); }}
-                        className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${filterStatus === 'today_no_report' ? 'bg-white text-rose-500 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                        className={`shrink-0 px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${filterStatus === 'today_no_report' ? 'bg-white text-rose-500 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                             }`}
                     >
-                        Belum Lapor Hari Ini ({filterCounts.notReportedToday})
+                        Hari Ini ({filterCounts.notReportedToday})
                     </button>
                     <button
                         onClick={() => { setFilterStatus('pending'); setCurrentPage(1); }}
-                        className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${filterStatus === 'pending' ? 'bg-white text-amber-500 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                        className={`shrink-0 px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${filterStatus === 'pending' ? 'bg-white text-amber-500 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                             }`}
                     >
-                        Menunggu Verifikasi ({filterCounts.pending})
+                        Verifikasi ({filterCounts.pending})
                     </button>
                 </div>
             </div>

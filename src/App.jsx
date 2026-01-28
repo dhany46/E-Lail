@@ -12,7 +12,6 @@ import Activities from './pages/admin/activities';
 import Settings from './pages/admin/settings';
 import WorshipPoints from './pages/admin/worship-points';
 import './index.css';
-import PWAInstallPrompt from './components/ui/common/PWAInstallPrompt';
 import { initializeConfig } from './services/storage/repositories/configRepository';
 
 import StudentLayout from './layouts/StudentLayout';
@@ -114,7 +113,6 @@ function App() {
             <Route path="/" element={<Navigate to="/login" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-          <PWAInstallPrompt />
         </Router>
       </ToastProvider>
     </AuthProvider>

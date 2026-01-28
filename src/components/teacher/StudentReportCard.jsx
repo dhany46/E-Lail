@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FaChevronDown, FaCheck, FaCheckDouble, FaCalendarDay, FaClock, FaStar } from 'react-icons/fa';
+import { FaChevronDown, FaCheck, FaCheckDouble, FaCalendarDay, FaClock, FaStar, FaClipboardList } from 'react-icons/fa';
 import { getActivityConfig as getIconConfig, getColorById } from '../../utils/worshipConfig';
 import { formatToTitleCase } from '../../utils/textUtils';
 
@@ -55,86 +55,75 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
     const isSalatWajib = activity.category?.toLowerCase() === 'salat wajib' ||
         ['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'].some(s => activity.title?.includes(s));
 
+    // Get execution time from subtitle for salat wajib
     const getExecutionTime = () => {
         if (isSalatWajib && activity.subtitle?.includes('•')) {
             const parts = activity.subtitle.split('•');
             const timePart = parts[parts.length - 1].trim();
-            if (/^(\d{1,2})[:.](  \d{2})$/.test(timePart)) {
+            if (/^(\d{1,2})[:.](\d{2})$/.test(timePart)) {
                 return timePart;
             }
         }
-        return activity.time;
+        return null;
     };
 
     const executionTime = getExecutionTime();
+    const inputTime = activity.time; // Waktu input laporan
 
     return (
-        <div className={`p-2.5 rounded-xl border transition-all duration-200 group ${!isLast ? 'mb-2' : ''} ${dateInfo.type === 'today'
-            ? 'bg-slate-50/50 border-slate-100/50 hover:bg-white hover:shadow-sm'
-            : 'bg-indigo-50/30 border-indigo-100/50 hover:bg-indigo-50/50 hover:shadow-sm'
-            }`}>
-            {/* Row 1: Icon + Title + Points */}
-            <div className="flex items-start gap-2">
-                {/* Compact Icon */}
-                <div className={`size-7 rounded-lg ${colorConfig?.bg || 'bg-blue-500'} flex items-center justify-center shrink-0 shadow-sm group-hover:scale-110 transition-transform mt-0.5`}>
-                    {IconComponent && <IconComponent className="text-[10px] text-white" />}
+        <div className={`p-3 rounded-xl border transition-all duration-200 ${!isLast ? 'mb-2' : ''} bg-white border-slate-100 hover:shadow-sm`}>
+            {/* Main Row: Icon + Title + Points + Button */}
+            <div className="flex items-center gap-3">
+                {/* Icon */}
+                <div className={`size-8 rounded-lg ${colorConfig?.bg || 'bg-blue-500'} flex items-center justify-center shrink-0 shadow-sm`}>
+                    {IconComponent && <IconComponent className="text-xs text-white" />}
                 </div>
 
-                {/* Title + Meta */}
+                {/* Content */}
                 <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                        <h5 className="font-semibold text-[11px] text-slate-800 leading-tight truncate flex-1">
-                            {formatToTitleCase(activity.title)}
-                        </h5>
-                        {/* Points Badge */}
-                        <div className="flex items-center gap-0.5 bg-blue-50/50 px-1.5 py-0.5 rounded-md border border-blue-100/50 shrink-0">
-                            <FaStar className="text-[7px] text-blue-400" />
-                            <span className="text-blue-600 font-bold text-[9px]">+{activity.points || 0}</span>
-                        </div>
+                    <h5 className="font-semibold text-[13px] text-slate-700 leading-tight truncate">
+                        {formatToTitleCase(activity.title)}
+                    </h5>
+                    <div className="flex items-center gap-1.5 mt-1 text-[11px] text-slate-400">
+                        <span>{dateInfo.label}</span>
+                        <span>•</span>
+                        <span>{inputTime}</span>
+                        {isSalatWajib && executionTime && (
+                            <>
+                                <span>•</span>
+                                <span className="text-emerald-500">{executionTime}</span>
+                            </>
+                        )}
                     </div>
+                </div>
 
-                    {/* Row 2: Date + Time + Status (stacked for small screens) */}
-                    <div className="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-slate-100/50">
-                        {/* Date & Time */}
-                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                            <div className="flex items-center gap-0.5">
-                                <FaCalendarDay className={`text-[7px] ${dateInfo.type === 'today' ? 'text-blue-400' : 'text-indigo-400'}`} />
-                                <span className={`text-[8px] font-bold ${dateInfo.type === 'today' ? 'text-slate-400' : 'text-indigo-500'}`}>
-                                    {dateInfo.label}
-                                </span>
-                            </div>
-                            <span className="text-slate-200 text-[7px]">•</span>
-                            <div className="flex items-center gap-0.5">
-                                <FaClock className="text-[7px] text-amber-500" />
-                                <span className="text-[8px] text-slate-500 font-medium">
-                                    {executionTime}
-                                </span>
-                            </div>
-                        </div>
+                {/* Points */}
+                <div className="flex items-center gap-1 text-blue-500 shrink-0">
+                    <FaStar className="text-[8px]" />
+                    <span className="font-bold text-[12px]">+{activity.points || 0}</span>
+                </div>
 
-                        {/* Status Chip / Verify Button */}
-                        <div className="shrink-0">
-                            {isPending ? (
-                                <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onVerify(activity.id);
-                                    }}
-                                    className="px-2 py-1 rounded-lg bg-emerald-500 text-white font-bold text-[9px] flex items-center gap-1 shadow-sm hover:bg-emerald-600 active:scale-[0.95] transition-all"
-                                >
-                                    <FaCheck className="text-[7px]" />
-                                    Setujui
-                                </button>
-                            ) : (
-                                <span className={`px-2 py-0.5 rounded-full text-[8px] font-bold border ${activity.status === 'Ditolak'
-                                    ? 'bg-red-50 text-red-600 border-red-100'
-                                    : 'bg-emerald-50 text-emerald-600 border-emerald-100'
-                                    }`}>
-                                    {activity.status === 'Disetujui' ? 'Berhasil' : activity.status}
-                                </span>
-                            )}
-                        </div>
-                    </div>
+                {/* Action Button */}
+                <div className="shrink-0">
+                    {isPending ? (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onVerify(activity.id);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-white font-semibold text-[11px] flex items-center gap-1 hover:bg-emerald-600 active:scale-[0.97] transition-all"
+                        >
+                            <FaCheck className="text-[8px]" />
+                            Setujui
+                        </button>
+                    ) : (
+                        <span className={`px-2 py-1 rounded-lg text-[10px] font-semibold ${activity.status === 'Ditolak'
+                            ? 'bg-red-50 text-red-500'
+                            : 'bg-emerald-50 text-emerald-500'
+                            }`}>
+                            {activity.status === 'Disetujui' ? 'Selesai' : activity.status}
+                        </span>
+                    )}
                 </div>
             </div>
         </div>
@@ -172,6 +161,53 @@ const StudentReportCard = ({
     // Get pending activity IDs for batch verify
     const pendingActivityIds = pendingActivities.map(a => a.id);
 
+    // Helper: Format date for separator
+    const formatDateSeparator = (dateStr) => {
+        const now = new Date();
+        const offset = now.getTimezoneOffset();
+        const localDate = new Date(now.getTime() - (offset * 60 * 1000));
+        const today = localDate.toISOString().split('T')[0];
+
+        const yesterday = new Date(localDate);
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = yesterday.toISOString().split('T')[0];
+
+        if (dateStr === today) return 'Hari Ini';
+        if (dateStr === yesterdayStr) return 'Kemarin';
+
+        const d = new Date(dateStr);
+        return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+    };
+
+    // Render activities with date separators
+    const renderActivitiesWithSeparators = (activityList) => {
+        let lastDate = null;
+        return activityList.map((activity, index) => {
+            const actDate = activity.rawDate || activity.date;
+            const showSeparator = actDate !== lastDate;
+            lastDate = actDate;
+
+            return (
+                <React.Fragment key={activity.id}>
+                    {showSeparator && (
+                        <div className="flex items-center gap-2 py-2 first:pt-0">
+                            <div className="h-px flex-1 bg-slate-100"></div>
+                            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                                {formatDateSeparator(actDate)}
+                            </span>
+                            <div className="h-px flex-1 bg-slate-100"></div>
+                        </div>
+                    )}
+                    <ActivityItem
+                        activity={activity}
+                        onVerify={onVerify}
+                        isLast={index === activityList.length - 1}
+                    />
+                </React.Fragment>
+            );
+        });
+    };
+
     return (
         <div className="mb-3">
             <div
@@ -197,25 +233,22 @@ const StudentReportCard = ({
 
                             {/* Name & Stats */}
                             <div className="flex-1 min-w-0">
-                                <h4 className="font-bold text-[14px] text-slate-800 leading-tight truncate">
+                                <h4 className="font-bold text-[15px] text-slate-800 leading-tight truncate">
                                     {student.name}
                                 </h4>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                    <span className="text-[11px] text-slate-500">NIS: {student.nis}</span>
-                                    <span className="text-slate-300">•</span>
-                                    <span className="text-[11px] text-slate-500">{activities.length} kegiatan</span>
-                                </div>
-                                <div className="flex items-center gap-2 mt-1">
+                                <div className="flex items-center gap-2 mt-1.5">
+                                    {/* Total Kegiatan */}
+                                    <span className="text-[12px] text-slate-400">
+                                        {activities.length} kegiatan
+                                    </span>
                                     {pendingCount > 0 && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 text-[10px] font-bold border border-amber-100">
-                                            <span className="size-1.5 bg-amber-500 rounded-full animate-pulse"></span>
-                                            {pendingCount} Menunggu
-                                        </span>
-                                    )}
-                                    {approvedCount > 0 && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-bold border border-emerald-100">
-                                            {approvedCount} Selesai
-                                        </span>
+                                        <>
+                                            <span className="text-slate-300">•</span>
+                                            <span className="inline-flex items-center gap-1 text-[12px] text-amber-500 font-medium">
+                                                <span className="size-1.5 bg-amber-400 rounded-full animate-pulse"></span>
+                                                {pendingCount} menunggu
+                                            </span>
+                                        </>
                                     )}
                                 </div>
                             </div>
@@ -245,14 +278,7 @@ const StudentReportCard = ({
                         {pendingCount > 0 ? (
                             <div className="max-height-container overflow-y-auto max-h-[300px] pr-1 custom-scrollbar">
                                 <div className="space-y-0">
-                                    {pendingActivities.map((activity, index) => (
-                                        <ActivityItem
-                                            key={activity.id}
-                                            activity={activity}
-                                            onVerify={onVerify}
-                                            isLast={index === pendingActivities.length - 1 && !showApproved}
-                                        />
-                                    ))}
+                                    {renderActivitiesWithSeparators(pendingActivities)}
                                 </div>
                             </div>
                         ) : !showApproved && (
@@ -268,7 +294,7 @@ const StudentReportCard = ({
                                     e.stopPropagation();
                                     onVerifyAll(pendingActivityIds);
                                 }}
-                                className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-200 active:scale-[0.98] transition-all"
+                                className="mt-3 w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 shadow-md shadow-emerald-200 active:scale-[0.98] transition-all"
                             >
                                 <FaCheckDouble className="text-xs" />
                                 Setujui Semua ({pendingCount} kegiatan)
@@ -290,14 +316,7 @@ const StudentReportCard = ({
 
                                 {showApproved && (
                                     <div className="mt-3 max-h-[250px] overflow-y-auto pr-1 custom-scrollbar space-y-0 animate-fadeIn">
-                                        {approvedActivities.map((activity, index) => (
-                                            <ActivityItem
-                                                key={activity.id}
-                                                activity={activity}
-                                                onVerify={onVerify}
-                                                isLast={index === approvedActivities.length - 1}
-                                            />
-                                        ))}
+                                        {renderActivitiesWithSeparators(approvedActivities)}
                                     </div>
                                 )}
                             </div>

@@ -1,6 +1,5 @@
 // Common
 export { default as Background } from './common/Background';
-export { default as PWAInstallPrompt } from './common/PWAInstallPrompt';
 export { default as PagePlaceholder } from './common/PagePlaceholder';
 export { default as Pagination } from './common/Pagination';
 export { default as PwaLoading } from './common/PwaLoading';

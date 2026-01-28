@@ -44,6 +44,32 @@
     </div>
   </noscript>
   <div id="root" translate="no" class="notranslate"></div>
+  
+  <!-- Cleanup old service workers and caches -->
+  <script>
+    // Unregister all service workers from previous PWA
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for (let registration of registrations) {
+          registration.unregister().then(function() {
+            console.log('[SW] Service worker unregistered');
+          });
+        }
+      });
+    }
+    
+    // Clear all caches
+    if ('caches' in window) {
+      caches.keys().then(function(names) {
+        for (let name of names) {
+          caches.delete(name).then(function() {
+            console.log('[Cache] Deleted cache:', name);
+          });
+        }
+      });
+    }
+  </script>
+  
   <script type="module" src="/src/main.jsx"></script>
 </body>
 
