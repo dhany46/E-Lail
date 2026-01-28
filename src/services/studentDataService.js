@@ -207,6 +207,28 @@ export const getStudentsByClassName = async (className) => {
         return [];
     }
 
+    // Get activities for these students to calculate total points
+    const studentIds = (students || []).map(s => s.id);
+
+    let pointsMap = {};
+    if (studentIds.length > 0) {
+        const { data: activities, error: actError } = await supabase
+            .from('activities')
+            .select('student_id, points, status')
+            .in('student_id', studentIds)
+            .eq('status', 'Disetujui');
+
+        if (!actError && activities) {
+            // Calculate total points per student
+            activities.forEach(act => {
+                if (!pointsMap[act.student_id]) {
+                    pointsMap[act.student_id] = 0;
+                }
+                pointsMap[act.student_id] += (act.points || 0);
+            });
+        }
+    }
+
     return (students || []).map(s => ({
         id: s.id,
         nis: s.nis,
@@ -218,7 +240,8 @@ export const getStudentsByClassName = async (className) => {
         birthDate: s.birth_date,
         parentPhone: s.parent_phone,
         photo: s.photo_url,
-        avatar: s.photo_url
+        avatar: s.photo_url,
+        totalPoints: pointsMap[s.id] || 0
     }));
 };
 export const seedClassAndStudentData = () => ({});

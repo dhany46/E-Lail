@@ -472,9 +472,8 @@ const MenuCards = ({ stats, activities }) => {
                     <button
                         key={idx}
                         onClick={() => navigate(card.path)}
-                        className={`relative text-left w-full h-[120px] rounded-[1.5rem] ${card.bg} overflow-hidden group animate-fade-in-up
+                        className={`relative text-left w-full h-[120px] rounded-[1.5rem] ${card.bg} overflow-hidden group
                         transition-transform duration-200 active:scale-[0.96] shadow-lg ${card.shadow}`}
-                        style={{ animationDelay: card.delay }}
                     >
                         {/* Decorative Large Faded Icon */}
                         <div className={`absolute -bottom-2 -right-2 text-[4rem] opacity-20 rotate-12 group-hover:rotate-0 transition-transform duration-500 ${card.iconColor}`}>
@@ -864,8 +863,8 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
 
             <div className="h-full relative overflow-y-auto scrollbar-hide">
                 <div className="min-h-full pb-24">
-                    {/* Header - Sticky with Staggered Entrance */}
-                    <div className="animate-fade-in-up opacity-0 relative z-50" style={{ animationDuration: '0.6s', animationFillMode: 'forwards' }}>
+                    {/* Header */}
+                    <div className="relative z-50">
                         <StudentHeader
                             user={studentInfo}
                             variant="dashboard"
@@ -875,8 +874,8 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
                     </div>
 
                     <div className="px-6 space-y-6 relative z-10 pt-4">
-                        {/* 1. Points Card (Delay 0.1s) */}
-                        <div className="animate-fade-in-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                        {/* 1. Points Card */}
+                        <div>
                             <PointsCard
                                 totalPoints={stats?.totalPoints || 0}
                                 semesterLabel={stats?.semesterLabel}
@@ -884,13 +883,13 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
                             />
                         </div>
 
-                        {/* 2. Menu Cards (Delay 0.2s) */}
-                        <div className="animate-fade-in-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                        {/* 2. Menu Cards */}
+                        <div>
                             <MenuCards stats={stats} activities={activities} />
                         </div>
 
-                        {/* 3. Recent Activity (Delay 0.3s) */}
-                        <div className="animate-fade-in-up opacity-0 pb-1" style={{ animationDelay: '0.3s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                        {/* 3. Recent Activity */}
+                        <div className="pb-1">
                             <div className="flex items-center gap-2.5 mb-4">
                                 <div className="size-8 rounded-xl bg-blue-100/50 text-blue-600 flex items-center justify-center">
                                     <span className="material-symbols-outlined notranslate text-lg">history</span>

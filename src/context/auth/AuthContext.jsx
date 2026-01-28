@@ -7,10 +7,19 @@ const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
+    // Initialize user from localStorage synchronously to prevent flash redirect
+    const getInitialUser = () => {
+        if (typeof window === 'undefined') return null;
+        try {
+            const session = localStorage.getItem('auth_session');
+            return session ? JSON.parse(session)?.user : null;
+        } catch { return null; }
+    };
 
-    // Compute initial loading state synchronously to prevent flash
-    const getInitialLoadingState = () => {
+    const [user, setUser] = useState(getInitialUser);
+
+    // Compute if we need PWA splash screen
+    const needsPwaSplash = () => {
         if (typeof window === 'undefined') return false;
         const isPwa = window.matchMedia('(display-mode: standalone)').matches ||
             window.navigator.standalone === true;
@@ -19,7 +28,7 @@ export const AuthProvider = ({ children }) => {
         return isPwa && isMobile && !splashAlreadyShown;
     };
 
-    const [loading, setLoading] = useState(getInitialLoadingState);
+    const [loading, setLoading] = useState(needsPwaSplash);
     const [isExiting, setIsExiting] = useState(false);
 
     // Detect if app is running as installed PWA on mobile
@@ -32,8 +41,11 @@ export const AuthProvider = ({ children }) => {
 
     // Initialize auth state from session on mount
     useEffect(() => {
-        const checkAuth = () => {
-            // Use new auth service to get session
+        const initializeAuth = () => {
+            // Call initialize to trigger INITIAL_SESSION event
+            auth.initialize?.();
+
+            // Also directly restore session for immediate routing
             const { data, error } = auth.getSession();
             if (!error && data.session?.user) {
                 setUser(data.session.user);
@@ -46,7 +58,7 @@ export const AuthProvider = ({ children }) => {
         if (isPwaOnMobile() && !splashAlreadyShown) {
             sessionStorage.setItem('splashShown', 'true');
             const splashTimer = setTimeout(() => {
-                checkAuth();
+                initializeAuth();
                 setIsExiting(true);
                 setTimeout(() => {
                     setLoading(false);
@@ -55,7 +67,7 @@ export const AuthProvider = ({ children }) => {
 
             return () => clearTimeout(splashTimer);
         } else {
-            checkAuth();
+            initializeAuth();
             setLoading(false);
         }
     }, []);

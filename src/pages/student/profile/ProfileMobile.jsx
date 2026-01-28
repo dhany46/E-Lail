@@ -245,12 +245,12 @@ const ProfileMobile = () => {
     return (
         <div className="h-screen bg-[#EEF7FF] font-sans relative overflow-hidden notranslate" translate="no">
             {/* Main Scrollable Content */}
-            <div className="h-full overflow-y-auto scrollbar-hide scroll-smooth animate-fade-in pb-32">
+            <div className="h-full overflow-y-auto scrollbar-hide scroll-smooth pb-32">
                 {/* Smooth Background Gradient Decoration */}
                 <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-white/40 via-white/10 to-transparent pointer-events-none z-0"></div>
 
                 {/* Header - Native Style */}
-                <div className="animate-fade-in-up opacity-0" style={{ animationDuration: '0.6s', animationFillMode: 'forwards' }}>
+                <div className="relative">
                     <StudentHeader
                         user={user}
                         variant="profile"
@@ -262,7 +262,7 @@ const ProfileMobile = () => {
                 <div className="px-5 mt-6 space-y-6 relative z-10">
 
                     {/* Profile Card - Large & Clean */}
-                    <div className="flex flex-col items-center animate-fade-in-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                    <div className="flex flex-col items-center">
                         <div className="relative mb-3 group">
                             <div
                                 className="w-28 h-28 rounded-full bg-gradient-to-br from-primary to-emerald-400 shadow-xl shadow-primary/20 ring-4 ring-white relative z-10 overflow-hidden cursor-pointer"
@@ -326,7 +326,7 @@ const ProfileMobile = () => {
 
                     {/* Total Points Card - Mobile Dashboard Style */}
                     {/* Total Points Card - Mobile Dashboard Style */}
-                    <div className="bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 rounded-3xl p-5 text-white shadow-xl relative overflow-hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                    <div className="bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 rounded-3xl p-5 text-white shadow-xl relative overflow-hidden">
                         {/* White glow effects */}
                         <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-white/30 to-transparent rounded-full -mr-20 -mt-20"></div>
                         <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-white/20 to-transparent rounded-full -ml-16 -mb-16"></div>
@@ -418,7 +418,7 @@ const ProfileMobile = () => {
                     </div>
 
                     {/* Statistics Grid */}
-                    <div className="grid grid-cols-2 gap-3 animate-fade-in-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                    <div className="grid grid-cols-2 gap-3">
                         {/* Prestasi Card - Vibrant Green */}
                         <div className="bg-gradient-to-br from-emerald-400 to-teal-500 p-3.5 rounded-3xl flex items-center gap-2.5 relative overflow-hidden shadow-lg shadow-emerald-200/50 active:scale-[0.98] transition-all group">
                             <div className="absolute right-0 top-0 w-20 h-20 bg-white/20 rounded-full -mr-8 -mt-8 blur-sm"></div>
@@ -452,7 +452,7 @@ const ProfileMobile = () => {
 
                     {/* Catatan Guru Section */}
                     {messages.length > 0 && (
-                        <div className="animate-fade-in-up opacity-0" style={{ animationDelay: '0.25s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                        <div>
                             {/* Section Title */}
                             <div className="flex items-center gap-2.5 mb-3 px-1">
                                 <div className="size-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
@@ -509,7 +509,7 @@ const ProfileMobile = () => {
                     )}
 
                     {/* Badges Section */}
-                    <div className="animate-fade-in-up space-y-2 opacity-0" style={{ animationDelay: '0.3s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                    <div className="space-y-2">
                         <div className="flex justify-between items-center px-1">
                             <h3 className="font-bold text-gray-900 text-sm">Koleksi Badge</h3>
                             <span className="text-[10px] font-semibold text-gray-500">{badges.filter(b => !b.locked).length} / {badges.length} Terbuka</span>
@@ -529,7 +529,7 @@ const ProfileMobile = () => {
                     </div>
 
                     {/* Menu List - Native iOS Style */}
-                    <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.4s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                    <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
                         <div
                             onClick={() => navigate('/student/input')}
                             className="flex items-center justify-between p-4 border-b border-gray-50 active:bg-gray-50 transition-colors cursor-pointer"
@@ -619,7 +619,7 @@ const ProfileMobile = () => {
 
             {/* Crop Modal - Using Portal to escape z-index stacking */}
             {isCropModalOpen && cropImageSrc && createPortal(
-                <div className="fixed inset-0 z-[9999] bg-black/95 flex flex-col pt-8 pb-24 px-5 animate-fade-in">
+                <div className="fixed inset-0 z-[9999] bg-black/95 flex flex-col pt-8 pb-24 px-5">
                     <div className="flex justify-between items-center mb-4 text-white">
                         <h3 className="text-lg font-bold">Sesuaikan Foto</h3>
                         <button onClick={() => setIsCropModalOpen(false)} className="p-2 bg-white/10 rounded-full hover:bg-white/20 active:scale-95 transition-transform">

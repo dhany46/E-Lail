@@ -32,6 +32,8 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
     const IconComponent = iconConfig?.icon;
     const colorConfig = getColorById(iconConfig?.colorName || 'blue');
     const isPending = activity.status === 'Menunggu';
+    const [isApproving, setIsApproving] = useState(false);
+    const [isExiting, setIsExiting] = useState(false);
 
     // Smart Date Logic
     const getSmartDateLabel = () => {
@@ -70,8 +72,29 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
     const executionTime = getExecutionTime();
     const inputTime = activity.time; // Waktu input laporan
 
+    const handleApprove = async (e) => {
+        e.stopPropagation();
+        setIsApproving(true);
+
+        // Wait for server confirmation (onVerify now returns success status)
+        const success = await onVerify(activity.id);
+
+        if (success) {
+            // Only animate exit if server confirmed success
+            setIsExiting(true);
+        } else {
+            // Reset button state if failed
+            setIsApproving(false);
+        }
+    };
+
     return (
-        <div className={`p-3 rounded-xl border transition-all duration-200 ${!isLast ? 'mb-2' : ''} bg-white border-slate-100 hover:shadow-sm`}>
+        <div
+            className={`p-3 rounded-xl border transition-all ${!isLast ? 'mb-2' : ''} bg-white border-slate-100 hover:shadow-sm overflow-hidden ${isExiting
+                ? 'opacity-0 translate-x-8 scale-95 max-h-0 !p-0 !mb-0 duration-500 ease-out'
+                : 'opacity-100 translate-x-0 scale-100 max-h-40 duration-300'
+                }`}
+        >
             {/* Main Row: Icon + Title + Points + Button */}
             <div className="flex items-center gap-3">
                 {/* Icon */}
@@ -107,14 +130,15 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
                 <div className="shrink-0">
                     {isPending ? (
                         <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onVerify(activity.id);
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-white font-semibold text-[11px] flex items-center gap-1 hover:bg-emerald-600 active:scale-[0.97] transition-all"
+                            onClick={handleApprove}
+                            disabled={isApproving}
+                            className={`px-2.5 py-1.5 rounded-lg font-semibold text-[11px] flex items-center gap-1 transition-all duration-300 overflow-hidden ${isApproving
+                                ? 'bg-emerald-600 text-white scale-110 shadow-lg shadow-emerald-300'
+                                : 'bg-emerald-500 text-white hover:bg-emerald-600 active:scale-[0.97]'
+                                }`}
                         >
-                            <FaCheck className="text-[8px]" />
-                            Setujui
+                            <FaCheck className={`text-[8px] transition-transform duration-300 ${isApproving ? 'scale-125 animate-bounce' : ''}`} />
+                            {isApproving ? '✓' : 'Setujui'}
                         </button>
                     ) : (
                         <span className={`px-2 py-1 rounded-lg text-[10px] font-semibold ${activity.status === 'Ditolak'
@@ -139,6 +163,7 @@ const StudentReportCard = ({
     onToggle
 }) => {
     const [showApproved, setShowApproved] = useState(false);
+    const [isApprovingAll, setIsApprovingAll] = useState(false);
 
     // Reset history toggle when card is collapsed
     useEffect(() => {
@@ -292,12 +317,21 @@ const StudentReportCard = ({
                             <button
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    onVerifyAll(pendingActivityIds);
+                                    setIsApprovingAll(true);
+                                    // Trigger animation then call onVerifyAll
+                                    setTimeout(() => {
+                                        onVerifyAll(pendingActivityIds);
+                                        setIsApprovingAll(false);
+                                    }, 600);
                                 }}
-                                className="mt-3 w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 shadow-md shadow-emerald-200 active:scale-[0.98] transition-all"
+                                disabled={isApprovingAll}
+                                className={`mt-3 w-full py-2.5 rounded-xl font-bold text-[11px] flex items-center justify-center gap-2 transition-all duration-500 ${isApprovingAll
+                                    ? 'bg-gradient-to-r from-emerald-600 to-green-500 text-white scale-[1.02] shadow-xl shadow-emerald-300 animate-pulse'
+                                    : 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-md shadow-emerald-200 active:scale-[0.98]'
+                                    }`}
                             >
-                                <FaCheckDouble className="text-xs" />
-                                Setujui Semua ({pendingCount} kegiatan)
+                                <FaCheckDouble className={`text-sm transition-all duration-300 ${isApprovingAll ? 'animate-bounce scale-110' : ''}`} />
+                                {isApprovingAll ? 'Menyetujui...' : `Setujui Semua (${pendingCount} kegiatan)`}
                             </button>
                         )}
 

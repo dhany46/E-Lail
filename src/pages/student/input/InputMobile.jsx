@@ -858,7 +858,7 @@ const InputMobile = () => {
             <ConfirmationModal isOpen={showConfirmModal} onClose={() => setShowConfirmModal(false)} onConfirm={confirmNavigation} />
 
             {/* Header - Sticky dengan Glassmorphism agar cocok dengan Dashboard */}
-            <div className="animate-fade-in-up opacity-0 sticky top-0 z-[60]" style={{ animationDuration: '0.6s', animationFillMode: 'forwards' }}>
+            <div className="sticky top-0 z-[60]">
                 <StudentHeader
                     user={user}
                     variant="simple"
@@ -920,7 +920,7 @@ const InputMobile = () => {
             <div className="space-y-3 relative z-10 px-6 mt-6 mb-24">
                 {/* Main Prayer Grid */}
                 {prayers.length > 0 && (
-                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
                         <div
                             className={`p-5 flex items-center justify-between cursor-pointer transition-colors duration-300 ${expandedSections.prayers ? 'bg-slate-50/80' : 'bg-white hover:bg-slate-50/50'}`}
                             onClick={() => toggleSection('prayers')}
@@ -961,7 +961,7 @@ const InputMobile = () => {
 
                 {/* Sunnah Worships */}
                 {sunnahWorships.length > 0 && (
-                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
                         <div
                             className={`p-5 flex items-center justify-between cursor-pointer transition-colors duration-300 ${expandedSections.sunnah ? 'bg-slate-50/80' : 'bg-white hover:bg-slate-50/50'}`}
                             onClick={() => toggleSection('sunnah')}
@@ -997,7 +997,7 @@ const InputMobile = () => {
 
                 {/* Bagian Tadarus - Gaya Kartu Native */}
                 {allCategories.find(c => c.id === 'tadarus')?.items.filter(i => i.id !== 'literasi' && !i.isArchived).length > 0 && (
-                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.3s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
                         <div
                             className={`p-5 flex items-center justify-between cursor-pointer transition-colors duration-300 ${expandedSections.tadarus ? 'bg-slate-50/80' : 'bg-white hover:bg-slate-50/50'}`}
                             onClick={() => toggleSection('tadarus')}
@@ -1093,7 +1093,7 @@ const InputMobile = () => {
                 )}
                 {/* Bagian Literasi */}
                 {allCategories.find(c => c.id === 'tadarus')?.items.filter(i => i.id === 'literasi' && !i.isArchived).length > 0 && (
-                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.4s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
                         <div
                             className={`p-5 flex items-center justify-between cursor-pointer transition-colors duration-300 ${expandedSections.literacy ? 'bg-slate-50/80' : 'bg-white hover:bg-slate-50/50'}`}
                             onClick={() => toggleSection('literacy')}
@@ -1154,7 +1154,7 @@ const InputMobile = () => {
 
                 {/* Kebaikan & Karakter */}
                 {additionalWorships.length > 0 && (
-                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden animate-fade-in-up opacity-0 relative z-0" style={{ animationDelay: '0.5s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden relative z-0">
                         <div
                             className={`p-5 flex items-center justify-between cursor-pointer transition-colors duration-300 ${expandedSections.additional ? 'bg-slate-50/80' : 'bg-white hover:bg-slate-50/50'}`}
                             onClick={() => toggleSection('additional')}
@@ -1196,7 +1196,7 @@ const InputMobile = () => {
                         if (activeItems.length === 0) return null;
 
                         return (
-                            <section key={category.id} className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden animate-fade-in-up opacity-0 relative z-0" style={{ animationDelay: `${0.6 + catIndex * 0.1}s`, animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                            <section key={category.id} className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden relative z-0">
                                 <div
                                     className={`p-5 flex items-center justify-between cursor-pointer transition-colors duration-300 ${expandedSections[category.id] ? 'bg-slate-50/80' : 'bg-white hover:bg-slate-50/50'}`}
                                     onClick={() => toggleSection(category.id)}
@@ -1246,7 +1246,7 @@ const InputMobile = () => {
                 }
 
                 {/* Aksi Kirim - Gradien Native Besar */}
-                <div className="mt-8 pointer-events-auto flex justify-center animate-fade-in-up opacity-0" style={{ animationDelay: `${0.6 + customCategories.length * 0.1}s`, animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                <div className="mt-8 pointer-events-auto flex justify-center">
                     <button
                         onClick={handleSendReport}
                         disabled={isSubmitting}

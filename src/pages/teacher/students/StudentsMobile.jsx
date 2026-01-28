@@ -4,24 +4,33 @@ import { FaWhatsapp } from "react-icons/fa";
 import { useAuth } from '@/context/auth/AuthContext';
 import { getStudentsByClassName } from '@/services/studentDataService';
 import { formatToTitleCase } from '../../../utils/textUtils';
+import EditStudentModal from '../../../components/ui/modals/EditStudentModal';
 
 const StudentsMobile = () => {
     const { user } = useAuth();
     const [students, setStudents] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [editingStudent, setEditingStudent] = useState(null);
     const [expandedId, setExpandedId] = useState(null);
 
     // Initial Data Load
+    const loadStudents = async () => {
+        if (user && user.class) {
+            // Fetch students only for the teacher's assigned class
+            const classStudents = await getStudentsByClassName(user.class);
+            setStudents(classStudents);
+        }
+    };
+
     useEffect(() => {
-        const loadStudents = async () => {
-            if (user && user.class) {
-                // Fetch students only for the teacher's assigned class
-                const classStudents = await getStudentsByClassName(user.class);
-                setStudents(classStudents);
-            }
-        };
         loadStudents();
     }, [user]);
+
+    const handleEdit = (student) => {
+        setEditingStudent(student);
+        setIsEditModalOpen(true);
+    };
 
     const toggleExpand = (id) => {
         setExpandedId(expandedId === id ? null : id);
@@ -54,6 +63,12 @@ const StudentsMobile = () => {
 
     return (
         <div className="pb-32 pt-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 px-1">
+            <EditStudentModal
+                isOpen={isEditModalOpen}
+                onClose={() => setIsEditModalOpen(false)}
+                student={editingStudent}
+                onUpdate={loadStudents}
+            />
             {/* Header Card */}
             <div className="bg-white rounded-[2rem] border border-gray-100 shadow-xl shadow-blue-100/50 relative overflow-hidden">
                 {/* Gradient Header */}
@@ -89,16 +104,17 @@ const StudentsMobile = () => {
                 </div>
 
                 {/* Students List */}
-                <div className="bg-white min-h-[300px]">
+                <div className="bg-white min-h-[300px] divide-y divide-slate-100">
                     {filteredStudents.length > 0 ? (
                         filteredStudents.map((student, index) => {
                             const isExpanded = expandedId === student.id;
+                            const isOdd = index % 2 === 1;
                             return (
-                                <div key={student.id} className={`group transition-all duration-300 ${index !== filteredStudents.length - 1 ? 'border-b border-gray-50' : ''}`}>
+                                <div key={student.id} className={`group transition-all duration-300 ${isOdd && !isExpanded ? 'bg-slate-50/60' : 'bg-white'}`}>
                                     {/* Main Row */}
                                     <div
                                         onClick={() => toggleExpand(student.id)}
-                                        className={`p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50 transition-colors duration-200 ${isExpanded ? 'bg-blue-50/30' : 'bg-white'}`}
+                                        className={`p-4 flex items-center gap-4 cursor-pointer hover:bg-blue-50/50 transition-colors duration-200 border-l-4 ${isExpanded ? 'border-l-blue-500 bg-blue-50/30' : 'border-l-transparent'}`}
                                     >
                                         {/* Avatar */}
                                         <div className={`size-11 rounded-full bg-gradient-to-br ${student.color || 'from-blue-400 to-blue-600'} flex items-center justify-center text-white shadow-sm shadow-gray-200 shrink-0 ring-2 ring-white overflow-hidden`}>
@@ -122,11 +138,8 @@ const StudentsMobile = () => {
                                                 <span className="text-[10px] font-bold tracking-tight px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 border border-blue-100">
                                                     NIS : {student.nis}
                                                 </span>
-                                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${student.gender === 'Laki-laki'
-                                                    ? 'bg-cyan-50 text-cyan-600 border border-cyan-100'
-                                                    : 'bg-rose-50 text-rose-600 border border-rose-100'
-                                                    }`}>
-                                                    {student.gender === 'Laki-laki' ? 'L' : 'P'}
+                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-600 border border-amber-100">
+                                                    ⭐ {student.totalPoints || 0} Poin
                                                 </span>
                                             </div>
                                         </div>
@@ -134,47 +147,43 @@ const StudentsMobile = () => {
 
                                     {/* Expanded Details */}
                                     <div className={`grid transition-all duration-300 ease-in-out ${isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
-                                        <div className="overflow-hidden bg-gray-50/50">
-                                            <div className="p-4 pt-0 space-y-3">
-                                                <div className="h-px w-full bg-gray-100 mb-3"></div>
-
-                                                <div className="grid grid-cols-1 gap-3">
-                                                    <div className="bg-white p-3 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-3">
-                                                        <div className="size-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
-                                                            <Calendar size={16} />
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tight">Tempat, Tanggal Lahir</p>
-                                                            <p className="text-xs font-bold text-gray-700 mt-0.5">
-                                                                {student.birthPlace ? `${formatToTitleCase(student.birthPlace)}, ` : ''}
-                                                                {formatDateDisplay(student.birthDate)}
-                                                            </p>
-                                                        </div>
+                                        <div className="overflow-hidden">
+                                            <div className="px-4 pb-4 space-y-3">
+                                                {/* Info Grid */}
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    {/* TTL */}
+                                                    <div className="bg-slate-50 p-3 rounded-xl">
+                                                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide mb-1">TTL</p>
+                                                        <p className="text-[11px] font-bold text-slate-700 leading-tight">
+                                                            {student.birthPlace ? `${formatToTitleCase(student.birthPlace)}` : '-'}
+                                                        </p>
+                                                        <p className="text-[10px] font-medium text-slate-500 mt-0.5">
+                                                            {formatDateDisplay(student.birthDate)}
+                                                        </p>
                                                     </div>
 
-                                                    <div className="bg-white p-3 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between group/wa hover:border-emerald-200 transition-colors cursor-pointer"
+                                                    {/* WhatsApp */}
+                                                    <div
+                                                        className="bg-emerald-50 p-3 rounded-xl cursor-pointer hover:bg-emerald-100 transition-colors"
                                                         onClick={() => student.parentPhone && window.open(`https://wa.me/${student.parentPhone.replace(/\D/g, '').replace(/^0/, '62')}`, '_blank')}
                                                     >
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="size-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                                                                <FaWhatsapp size={16} />
-                                                            </div>
-                                                            <div>
-                                                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tight">WhatsApp Wali</p>
-                                                                <p className="text-xs font-bold text-gray-700 mt-0.5">{formatPhoneNumber(student.parentPhone)}</p>
-                                                            </div>
+                                                        <div className="flex items-center gap-1.5 mb-1">
+                                                            <FaWhatsapp size={10} className="text-emerald-600" />
+                                                            <p className="text-[9px] font-bold text-emerald-600 uppercase tracking-wide">WhatsApp</p>
                                                         </div>
-                                                        <div className="text-gray-300 group-hover/wa:text-emerald-500 transition-colors">
-                                                            <ChevronDown size={16} className="-rotate-90" />
-                                                        </div>
+                                                        <p className="text-[11px] font-bold text-slate-700">{formatPhoneNumber(student.parentPhone)}</p>
                                                     </div>
                                                 </div>
 
-                                                <div className="flex gap-2 mt-2">
-                                                    <button className="flex-1 py-2 rounded-xl bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100 hover:bg-blue-100 transition-colors">
-                                                        Lihat Raport
+                                                {/* Action Buttons */}
+                                                <div className="flex gap-2">
+                                                    <button
+                                                        onClick={() => handleEdit(student)}
+                                                        className="flex-1 py-2.5 rounded-xl bg-white text-slate-600 text-[11px] font-bold border border-slate-200 hover:bg-slate-50 transition-colors"
+                                                    >
+                                                        Edit Detail
                                                     </button>
-                                                    <button className="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-colors">
+                                                    <button className="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-[11px] font-bold shadow-lg shadow-blue-200 hover:bg-blue-700 transition-colors">
                                                         Input Nilai
                                                     </button>
                                                 </div>

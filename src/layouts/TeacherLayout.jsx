@@ -23,7 +23,7 @@ const TeacherLayout = () => {
     const isDashboard = location.pathname === '/teacher/dashboard';
 
     return (
-        <div className="text-gray-800 font-sans antialiased overflow-hidden h-[100dvh] flex relative bg-transparent">
+        <div className="text-gray-800 font-native antialiased overflow-hidden h-[100dvh] flex relative bg-transparent">
             {/* Background */}
             <Background />
 
@@ -165,7 +165,9 @@ const TeacherLayout = () => {
 
                 <div className={`flex-1 ${isDashboard ? 'overflow-y-auto scrollbar-hide scroll-smooth overscroll-y-auto p-4 md:p-8 pb-24 md:overflow-hidden md:p-0' : 'overflow-y-auto scrollbar-hide scroll-smooth overscroll-y-auto p-4 md:p-8 pb-24'} md:pb-8`}>
                     <div className="w-full max-w-full md:max-w-7xl mx-auto h-full">
-                        <Outlet />
+                        <div key={location.pathname} className="animate-page-fade-in h-full">
+                            <Outlet />
+                        </div>
                     </div>
                 </div>
             </main>

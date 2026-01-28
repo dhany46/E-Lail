@@ -1008,7 +1008,7 @@ const HistoryMobile = () => {
     return (
         <div className="h-screen bg-[#F8FAFC] font-sans relative touch-manipulation overflow-hidden notranslate" translate="no">
             {/* Main Scrollable Content */}
-            <div className="h-full relative overflow-hidden animate-fade-in">
+            <div className="h-full relative overflow-hidden">
 
 
                 <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-white/40 via-white/10 to-transparent pointer-events-none z-0"></div>
@@ -1017,7 +1017,7 @@ const HistoryMobile = () => {
                     <div className="min-h-full pb-32">
                         {/* Header - Only title */}
                         {/* Header - Sticky with Standardized Design */}
-                        <div className="animate-fade-in-up opacity-0" style={{ animationDuration: '0.6s', animationFillMode: 'forwards' }}>
+                        <div className="relative">
                             <StudentHeader
                                 user={user}
                                 verifiedActivities={verifiedActivities}
@@ -1029,7 +1029,7 @@ const HistoryMobile = () => {
 
                         <div className="space-y-5 relative z-10 px-6 mt-6">
                             {/* Daily Target Progress Card - Clean & Theme Aligned */}
-                            <div className="animate-fade-in-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                            <div>
                                 <div className="bg-gradient-to-r from-blue-500 via-blue-500 to-sky-400 rounded-3xl p-5 shadow-lg shadow-blue-200/40 text-white relative overflow-hidden">
                                     {/* Background Decorations - Enhanced */}
                                     <div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full -mr-16 -mt-16"></div>
@@ -1085,12 +1085,12 @@ const HistoryMobile = () => {
                             </div>
 
                             {/* Hero Stats (Bintangku & Ibadahku) */}
-                            <div className="animate-fade-in-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                            <div>
                                 <HeroStats stats={{ pendingCount: stats.pendingCount, monthCount: stats.monthCount, targetDaily: dailyTarget }} />
                             </div>
 
                             {/* Riwayat Container */}
-                            <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] mb-8 overflow-hidden animate-fade-in-up opacity-0" style={{ animationDelay: '0.3s', animationFillMode: 'forwards', animationDuration: '0.8s' }}>
+                            <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] mb-8 overflow-hidden">
                                 {/* Filter Header */}
                                 <div className="relative border-b border-slate-100 bg-slate-50/50">
                                     <div className="flex">

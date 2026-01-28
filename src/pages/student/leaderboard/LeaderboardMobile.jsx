@@ -112,7 +112,7 @@ const LeaderboardMobile = () => {
                 <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-white/40 via-white/10 to-transparent pointer-events-none z-0"></div>
 
                 {/* Header */}
-                <div className="animate-fade-in-up opacity-0 relative z-20 border-b border-slate-200/50" style={{ animationDuration: '0.6s', animationFillMode: 'forwards' }}>
+                <div className="relative z-20 border-b border-slate-200/50">
                     <StudentHeader
                         user={user}
                         variant="simple"
@@ -134,7 +134,7 @@ const LeaderboardMobile = () => {
                 <div className="relative z-10 -mt-1">
 
                     {/* Main Card Container - Full width top */}
-                    <div className="bg-white border-b border-slate-200 shadow-sm overflow-hidden rounded-b-3xl animate-fade-in-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards', animationDuration: '0.6s' }}>
+                    <div className="bg-white border-b border-slate-200 shadow-sm overflow-hidden rounded-b-3xl">
 
                         {/* Filter Section */}
                         <div className="pt-5 pb-8 space-y-3 bg-gradient-to-b from-white to-slate-50/50">

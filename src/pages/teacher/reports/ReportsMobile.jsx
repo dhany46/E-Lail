@@ -18,6 +18,8 @@ const ReportManagementMobile = () => {
     const [toast, setToast] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [filterStatus, setFilterStatus] = useState('all'); // all, today_no_report, pending
+    const [searchQuery, setSearchQuery] = useState('');
+    const [isLoading, setIsLoading] = useState(true);
     const itemsPerPage = 7;
 
     // Data State
@@ -29,25 +31,37 @@ const ReportManagementMobile = () => {
     // Load Data
     const fetchData = async () => {
         if (user && user.class) {
+            setIsLoading(true);
             try {
                 // 1. Get Students in Class
                 const students = await getStudentsByClassName(user.class);
                 setAllStudents(students); // Save all students
 
-                if (students.length === 0) return;
+                if (students.length === 0) {
+                    setIsLoading(false);
+                    return;
+                }
 
                 const studentIds = students.map(s => s.id);
 
-                // 2. Get Activities for these students
-                const realActivities = await fetchActivitiesForStudents(studentIds);
+                // 2. Get Activities for these students - OPTIMIZED: 7 days only
+                const sevenDaysAgo = new Date();
+                sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+                const dateFrom = sevenDaysAgo.toISOString().split('T')[0];
+
+                const realActivities = await fetchActivitiesForStudents(studentIds, {
+                    dateFrom,
+                    limit: 300
+                });
 
                 // 3. Map Activities (keep as flat list of activities for now)
-                // We will map them to students in the grouping logic
                 setReports(realActivities);
 
             } catch (e) {
                 console.error("Error loading report data:", e);
                 showToast("Gagal memuat data laporan", "error");
+            } finally {
+                setIsLoading(false);
             }
         }
     };
@@ -61,53 +75,65 @@ const ReportManagementMobile = () => {
         setTimeout(() => setToast(null), 3000);
     };
 
-    // Verification Handler
+    // Verification Handler - Wait for server confirmation before UI update
     const handleVerify = async (reportId) => {
-        // Optimistic update
-        setReports(prevReports =>
-            prevReports.map(report =>
-                report.id === reportId
-                    ? { ...report, status: 'Disetujui' }
-                    : report
-            )
-        );
-
+        // Call API first, update UI only on success
         const success = await updateActivity(reportId, { status: 'Disetujui' });
 
         if (success) {
+            // Update UI only after confirmed success
+            setReports(prevReports =>
+                prevReports.map(report =>
+                    report.id === reportId
+                        ? { ...report, status: 'Disetujui' }
+                        : report
+                )
+            );
             showToast('Laporan berhasil disetujui', 'success');
         } else {
-            // Revert would require re-fetching or more complex state management, 
-            // for now, just show error and maybe refetch
-            fetchData();
             showToast('Gagal memverifikasi laporan', 'error');
         }
+
+        return success;
     };
 
-    // Batch Verification Handler
+    // Batch Verification Handler - Handle partial failures properly
     const handleVerifyAll = async (activityIds) => {
         if (!activityIds || activityIds.length === 0) return;
 
-        // Optimistic update
-        setReports(prevReports =>
-            prevReports.map(report =>
-                activityIds.includes(report.id)
-                    ? { ...report, status: 'Disetujui' }
-                    : report
-            )
-        );
-
-        // Execute all updates
-        const results = await Promise.all(
+        // Use allSettled to handle partial failures
+        const results = await Promise.allSettled(
             activityIds.map(id => updateActivity(id, { status: 'Disetujui' }))
         );
 
-        const allSuccess = results.every(r => r === true);
-        if (allSuccess) {
-            showToast(`${activityIds.length} laporan berhasil disetujui`, 'success');
+        // Check which ones succeeded
+        const successIds = [];
+        const failedCount = results.filter((result, index) => {
+            if (result.status === 'fulfilled' && result.value === true) {
+                successIds.push(activityIds[index]);
+                return false;
+            }
+            return true;
+        }).length;
+
+        // Update UI only for successful ones
+        if (successIds.length > 0) {
+            setReports(prevReports =>
+                prevReports.map(report =>
+                    successIds.includes(report.id)
+                        ? { ...report, status: 'Disetujui' }
+                        : report
+                )
+            );
+        }
+
+        // Show appropriate toast
+        if (failedCount === 0) {
+            showToast(`${successIds.length} laporan berhasil disetujui`, 'success');
+        } else if (successIds.length > 0) {
+            showToast(`${successIds.length} berhasil, ${failedCount} gagal`, 'warning');
         } else {
-            fetchData();
-            showToast('Gagal memverifikasi beberapa laporan', 'error');
+            showToast('Gagal memverifikasi semua laporan', 'error');
         }
     };
 
@@ -150,6 +176,15 @@ const ReportManagementMobile = () => {
         }
         // 'all' returns everyone
 
+        // 3.5 Apply Search Filter
+        if (searchQuery.trim()) {
+            const query = searchQuery.toLowerCase().trim();
+            groups = groups.filter(g =>
+                g.student.name.toLowerCase().includes(query) ||
+                g.student.nis?.toLowerCase().includes(query)
+            );
+        }
+
         // 4. Sort
         // Priority: Pending > Most Activities > Name
         return groups.sort((a, b) => {
@@ -169,7 +204,7 @@ const ReportManagementMobile = () => {
             return b.activities.length - a.activities.length;
         });
 
-    }, [allStudents, reports, filterStatus]);
+    }, [allStudents, reports, filterStatus, searchQuery]);
 
     // Calculate filter counts for display
     const filterCounts = useMemo(() => {
@@ -211,39 +246,66 @@ const ReportManagementMobile = () => {
     const handlePageChange = (pageNumber) => setCurrentPage(pageNumber);
 
     const handleExportWithConfig = (config) => {
-        // ... (Export logic remains largely the same, using 'reports' state)
-        // Note: Export generally exports ALL available data or filtered by date range, 
-        // not necessarily restricted by current view filter unless specified.
-        // For simplicity, we reuse the existing logic but ensure it maps correct names.
-        // Copied previous logic for safety:
-
         const { startDate, endDate, selectedCategories } = config;
         const allCategoryInfo = getAllWorshipCategories();
 
+        // Filter reports by date, status, and categories
         const filtered = reports.filter(r => {
             const reportDate = r.rawDate || r.date;
-            return reportDate >= startDate && reportDate <= endDate && r.status === 'Disetujui';
-            // ... category filter logic (omitted for brevity, assume full logic exists if needed or simpler version)
-            // Re-implementing category filter check:
-        }).filter(r => {
+            if (reportDate < startDate || reportDate > endDate) return false;
+            if (r.status !== 'Disetujui') return false;
+
+            // Category filter
             const isInCategory = selectedCategories.some(catId => {
                 const catObj = allCategoryInfo.find(c => c.id === catId);
                 const targetId = catId.toLowerCase();
                 const targetTitle = catObj?.title?.toLowerCase() || '';
                 const reportCat = r.category?.toLowerCase() || '';
-                // ... (simplified check)
                 return reportCat.includes(targetId) || reportCat.includes(targetTitle);
             });
             return isInCategory;
         });
 
-        // ... (Excel generation)
-        // For this refactor, I will just show a toast for now or keep existing if not modifying export logic heavily
-        // To be safe, let's keep the original export logic function body if possible, or simplified.
-        // Given the replace tool limitations, I need to provide the full function or just accept I might need to copy-paste the big filtering block.
-        // I'll stick to the core structure.
+        if (filtered.length === 0) {
+            showToast('Tidak ada data untuk diexport', 'error');
+            return;
+        }
 
-        showToast("Fitur export akan menggunakan data terbaru", "success");
+        // Map student names
+        const studentMap = {};
+        allStudents.forEach(s => { studentMap[s.id] = s.name; });
+
+        // Prepare Excel data
+        const excelData = filtered.map(r => ({
+            'Nama Siswa': studentMap[r.studentId] || 'Unknown',
+            'Kegiatan': r.title,
+            'Kategori': r.category,
+            'Tanggal': r.date,
+            'Waktu Input': r.time,
+            'Poin': r.points,
+            'Status': r.status
+        }));
+
+        // Create workbook and export
+        const ws = XLSX.utils.json_to_sheet(excelData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Laporan Ibadah');
+
+        // Set column widths
+        ws['!cols'] = [
+            { wch: 25 }, // Nama
+            { wch: 30 }, // Kegiatan
+            { wch: 20 }, // Kategori
+            { wch: 12 }, // Tanggal
+            { wch: 10 }, // Waktu
+            { wch: 6 },  // Poin
+            { wch: 12 }  // Status
+        ];
+
+        // Download
+        const fileName = `Laporan_Ibadah_${startDate}_${endDate}.xlsx`;
+        XLSX.writeFile(wb, fileName);
+        showToast(`${filtered.length} data berhasil diexport`, 'success');
     };
 
     if (!user) return null;
@@ -252,43 +314,69 @@ const ReportManagementMobile = () => {
         <div className="pb-32 pt-2 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 px-4">
 
             {/* Header Section */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5 mt-2">
-                <div className="flex items-center justify-between mb-4 gap-2">
-                    <h3 className="text-xs sm:text-sm font-bold text-gray-800 flex items-center gap-1.5 sm:gap-2 min-w-0">
-                        <span className="material-symbols-outlined text-blue-600 text-lg sm:text-xl shrink-0">history_edu</span>
-                        <span className="truncate">Laporan Siswa</span>
+            <div className="bg-white rounded-2xl ring-1 ring-gray-100 shadow-sm p-4 mt-2">
+                {/* Title Row */}
+                <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
+                        <span className="material-symbols-outlined text-blue-600 text-xl">history_edu</span>
+                        Laporan Siswa
                     </h3>
                     <button
                         onClick={() => setIsExportModalOpen(true)}
-                        className="bg-indigo-50 text-indigo-600 px-2.5 sm:px-3 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-bold flex items-center gap-1 hover:bg-indigo-100 transition-colors shrink-0"
+                        className="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 hover:bg-indigo-100 transition-colors"
                     >
-                        <span className="material-symbols-outlined text-xs sm:text-sm">download</span>
-                        <span className="hidden xs:inline">Export</span>
+                        <span className="material-symbols-outlined text-sm">download</span>
                     </button>
                 </div>
 
-                {/* Filter Tabs - scrollable on small screens */}
-                <div className="flex p-1.5 bg-gray-100/50 rounded-xl overflow-x-auto no-scrollbar gap-2">
+                {/* Search Input */}
+                <div className="relative mb-3">
+                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg">search</span>
+                    <input
+                        type="text"
+                        placeholder="Cari nama siswa..."
+                        value={searchQuery}
+                        onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                        className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder:text-gray-400"
+                    />
+                    {searchQuery && (
+                        <button
+                            onClick={() => setSearchQuery('')}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        >
+                            <span className="material-symbols-outlined text-lg">close</span>
+                        </button>
+                    )}
+                </div>
+
+                {/* Filter Tabs */}
+                <div className="flex gap-2 overflow-x-auto no-scrollbar">
                     <button
                         onClick={() => { setFilterStatus('all'); setCurrentPage(1); }}
-                        className={`shrink-0 px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${filterStatus === 'all' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                        className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'all'
+                            ? 'bg-blue-600 text-white shadow-md shadow-blue-200'
+                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                             }`}
                     >
                         Semua ({allStudents.length})
                     </button>
                     <button
                         onClick={() => { setFilterStatus('today_no_report'); setCurrentPage(1); }}
-                        className={`shrink-0 px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${filterStatus === 'today_no_report' ? 'bg-white text-rose-500 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                        className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'today_no_report'
+                            ? 'bg-rose-500 text-white shadow-md shadow-rose-200'
+                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                             }`}
                     >
-                        Hari Ini ({filterCounts.notReportedToday})
+                        Belum Lapor ({filterCounts.notReportedToday})
                     </button>
                     <button
                         onClick={() => { setFilterStatus('pending'); setCurrentPage(1); }}
-                        className={`shrink-0 px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${filterStatus === 'pending' ? 'bg-white text-amber-500 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                        className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'pending'
+                            ? 'bg-amber-500 text-white shadow-md shadow-amber-200'
+                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                             }`}
                     >
-                        Verifikasi ({filterCounts.pending})
+                        Menunggu ({filterCounts.pending})
                     </button>
                 </div>
             </div>
@@ -323,8 +411,8 @@ const ReportManagementMobile = () => {
                 )}
             </div>
 
-            {/* Pagination - Separate from main content */}
-            {filteredStudentGroups.length > 0 && (
+            {/* Pagination - Only show if more than 1 page */}
+            {totalPages > 1 && (
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-col md:flex-row items-center justify-between gap-4">
                     <p className="text-xs font-bold text-gray-400 order-2 md:order-1">
                         {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredStudentGroups.length)} dari {filteredStudentGroups.length}

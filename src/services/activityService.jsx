@@ -295,16 +295,43 @@ export const fetchAllActivities = async () => {
 /**
  * Fetch activities for a list of student IDs.
  * Useful for Teacher Reports to load class activities in one go.
+ * 
+ * @param {string[]} studentIds - Array of student IDs
+ * @param {Object} options - Query options
+ * @param {string} options.dateFrom - Filter from date (YYYY-MM-DD)
+ * @param {string} options.dateTo - Filter to date (YYYY-MM-DD)
+ * @param {number} options.limit - Max records to return (default: 100)
+ * @param {string} options.status - Filter by status (e.g., 'Pending', 'Disetujui')
  */
-export const fetchActivitiesForStudents = async (studentIds) => {
+export const fetchActivitiesForStudents = async (studentIds, options = {}) => {
     if (!studentIds || studentIds.length === 0) return [];
 
-    const { data, error } = await supabase
+    const {
+        dateFrom = null,
+        dateTo = null,
+        limit = 100,
+        status = null
+    } = options;
+
+    let query = supabase
         .from('activities')
         .select('*')
-        .in('student_id', studentIds)
+        .in('student_id', studentIds);
+
+    // Apply date filters
+    if (dateFrom) query = query.gte('activity_date', dateFrom);
+    if (dateTo) query = query.lte('activity_date', dateTo);
+
+    // Apply status filter
+    if (status) query = query.eq('status', status);
+
+    // Apply ordering and limit
+    query = query
         .order('activity_date', { ascending: false })
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+    const { data, error } = await query;
 
     if (error) {
         console.error("Error fetching class activities:", error);
