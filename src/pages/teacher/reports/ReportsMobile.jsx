@@ -145,7 +145,8 @@ const ReportManagementMobile = () => {
         if (filterStatus === 'pending') {
             groups = groups.filter(g => g.hasPending);
         } else if (filterStatus === 'today_no_report') {
-            groups = groups.filter(g => !g.hasReportedToday);
+            // Exclude students who have pending reports - they should only appear in pending tab
+            groups = groups.filter(g => !g.hasReportedToday && !g.hasPending);
         }
         // 'all' returns everyone
 
@@ -169,6 +170,37 @@ const ReportManagementMobile = () => {
         });
 
     }, [allStudents, reports, filterStatus]);
+
+    // Calculate filter counts for display
+    const filterCounts = useMemo(() => {
+        if (!allStudents.length) return { notReportedToday: 0, pending: 0 };
+
+        const activityMap = {};
+        reports.forEach(r => {
+            if (!activityMap[r.studentId]) activityMap[r.studentId] = [];
+            activityMap[r.studentId].push(r);
+        });
+
+        const now = new Date();
+        const offset = now.getTimezoneOffset();
+        const localDate = new Date(now.getTime() - (offset * 60 * 1000));
+        const localToday = localDate.toISOString().split('T')[0];
+
+        let notReportedToday = 0;
+        let pending = 0;
+
+        allStudents.forEach(student => {
+            const activities = activityMap[student.id] || [];
+            const hasReportedToday = activities.some(a => (a.rawDate || a.date) === localToday);
+            const hasPending = activities.some(a => a.status === 'Menunggu');
+
+            // Students with pending reports should not be counted in "not reported today"
+            if (!hasReportedToday && !hasPending) notReportedToday++;
+            if (hasPending) pending++;
+        });
+
+        return { notReportedToday, pending };
+    }, [allStudents, reports]);
 
     // Pagination
     const totalPages = Math.ceil(filteredStudentGroups.length / itemsPerPage);
@@ -219,108 +251,104 @@ const ReportManagementMobile = () => {
     return (
         <div className="pb-32 pt-2 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 px-4">
 
-            {/* Main Content Card */}
-            <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden mt-2">
-
-                {/* Header & Filter */}
-                <div className="p-4 sm:p-5 border-b border-gray-100">
-                    <div className="flex items-center justify-between mb-4 gap-2">
-                        <h3 className="text-xs sm:text-sm font-bold text-gray-800 flex items-center gap-1.5 sm:gap-2 min-w-0">
-                            <span className="material-symbols-outlined text-blue-600 text-lg sm:text-xl shrink-0">history_edu</span>
-                            <span className="truncate">Laporan Siswa</span>
-                        </h3>
-                        <button
-                            onClick={() => setIsExportModalOpen(true)}
-                            className="bg-indigo-50 text-indigo-600 px-2.5 sm:px-3 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-bold flex items-center gap-1 hover:bg-indigo-100 transition-colors shrink-0"
-                        >
-                            <span className="material-symbols-outlined text-xs sm:text-sm">download</span>
-                            <span className="hidden xs:inline">Export</span>
-                        </button>
-                    </div>
-
-                    {/* Filter Tabs - scrollable on small screens */}
-                    <div className="flex p-1 bg-gray-100/50 rounded-xl overflow-x-auto no-scrollbar gap-1 -mx-1 px-1">
-                        <button
-                            onClick={() => { setFilterStatus('all'); setCurrentPage(1); }}
-                            className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-[9px] sm:text-[10px] font-bold transition-all whitespace-nowrap ${filterStatus === 'all' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'
-                                }`}
-                        >
-                            Semua ({allStudents.length})
-                        </button>
-                        <button
-                            onClick={() => { setFilterStatus('today_no_report'); setCurrentPage(1); }}
-                            className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-[9px] sm:text-[10px] font-bold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${filterStatus === 'today_no_report' ? 'bg-white text-rose-500 shadow-sm' : 'text-gray-400 hover:text-gray-600'
-                                }`}
-                        >
-                            <span className="hidden sm:inline">Belum Lapor </span>Hari Ini
-                        </button>
-                        <button
-                            onClick={() => { setFilterStatus('pending'); setCurrentPage(1); }}
-                            className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-[9px] sm:text-[10px] font-bold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${filterStatus === 'pending' ? 'bg-white text-amber-500 shadow-sm' : 'text-gray-400 hover:text-gray-600'
-                                }`}
-                        >
-                            <span className="hidden sm:inline">Menunggu </span>Verifikasi
-                        </button>
-                    </div>
+            {/* Header Section */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5 mt-2">
+                <div className="flex items-center justify-between mb-4 gap-2">
+                    <h3 className="text-xs sm:text-sm font-bold text-gray-800 flex items-center gap-1.5 sm:gap-2 min-w-0">
+                        <span className="material-symbols-outlined text-blue-600 text-lg sm:text-xl shrink-0">history_edu</span>
+                        <span className="truncate">Laporan Siswa</span>
+                    </h3>
+                    <button
+                        onClick={() => setIsExportModalOpen(true)}
+                        className="bg-indigo-50 text-indigo-600 px-2.5 sm:px-3 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-bold flex items-center gap-1 hover:bg-indigo-100 transition-colors shrink-0"
+                    >
+                        <span className="material-symbols-outlined text-xs sm:text-sm">download</span>
+                        <span className="hidden xs:inline">Export</span>
+                    </button>
                 </div>
 
-                {/* List Section */}
-                <div className="p-5 bg-gray-50/30 min-h-[400px]">
-                    {currentStudentGroups.length > 0 ? (
-                        <div>
-                            {currentStudentGroups.map((group) => (
-                                <StudentReportCard
-                                    key={group.student.id}
-                                    student={group.student}
-                                    activities={group.activities}
-                                    onVerify={handleVerify}
-                                    onVerifyAll={handleVerifyAll}
-                                    isExpanded={expandedStudentId === group.student.id}
-                                    onToggle={() => setExpandedStudentId(prev => prev === group.student.id ? null : group.student.id)}
-                                />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="py-20 flex flex-col items-center justify-center text-center">
-                            <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-3">
-                                <span className="material-symbols-outlined text-gray-300 text-4xl">
-                                    {filterStatus === 'today_no_report' ? 'verified_user' : 'inbox'}
-                                </span>
-                            </div>
-                            <p className="text-gray-500 font-medium text-sm">
-                                {filterStatus === 'today_no_report' ? 'Semua siswa sudah lapor hari ini!' : 'Tidak ada data ditemukan'}
-                            </p>
-                        </div>
-                    )}
+                {/* Filter Tabs - scrollable on small screens */}
+                <div className="flex p-1 bg-gray-100/50 rounded-xl overflow-x-auto no-scrollbar gap-1 -mx-1 px-1">
+                    <button
+                        onClick={() => { setFilterStatus('all'); setCurrentPage(1); }}
+                        className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${filterStatus === 'all' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                            }`}
+                    >
+                        Semua ({allStudents.length})
+                    </button>
+                    <button
+                        onClick={() => { setFilterStatus('today_no_report'); setCurrentPage(1); }}
+                        className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${filterStatus === 'today_no_report' ? 'bg-white text-rose-500 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                            }`}
+                    >
+                        Belum Lapor Hari Ini ({filterCounts.notReportedToday})
+                    </button>
+                    <button
+                        onClick={() => { setFilterStatus('pending'); setCurrentPage(1); }}
+                        className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${filterStatus === 'pending' ? 'bg-white text-amber-500 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                            }`}
+                    >
+                        Menunggu Verifikasi ({filterCounts.pending})
+                    </button>
                 </div>
+            </div>
 
-                {/* Pagination */}
-                {filteredStudentGroups.length > 0 && (
-                    <div className="p-4 flex flex-col md:flex-row items-center justify-between gap-4 border-t border-gray-50">
-                        <p className="text-xs font-bold text-gray-400 order-2 md:order-1">
-                            {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredStudentGroups.length)} dari {filteredStudentGroups.length}
+            {/* Student Reports List - No main card wrapper */}
+            <div className="space-y-3 min-h-[400px]">
+                {currentStudentGroups.length > 0 ? (
+                    <>
+                        {currentStudentGroups.map((group) => (
+                            <StudentReportCard
+                                key={group.student.id}
+                                student={group.student}
+                                activities={group.activities}
+                                onVerify={handleVerify}
+                                onVerifyAll={handleVerifyAll}
+                                isExpanded={expandedStudentId === group.student.id}
+                                onToggle={() => setExpandedStudentId(prev => prev === group.student.id ? null : group.student.id)}
+                            />
+                        ))}
+                    </>
+                ) : (
+                    <div className="py-20 flex flex-col items-center justify-center text-center">
+                        <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-3">
+                            <span className="material-symbols-outlined text-gray-300 text-4xl">
+                                {filterStatus === 'today_no_report' ? 'verified_user' : 'inbox'}
+                            </span>
+                        </div>
+                        <p className="text-gray-500 font-medium text-sm">
+                            {filterStatus === 'today_no_report' ? 'Semua siswa sudah lapor hari ini!' : 'Tidak ada data ditemukan'}
                         </p>
-
-                        <div className="flex items-center gap-2 order-1 md:order-2">
-                            <button
-                                onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
-                                disabled={currentPage === 1}
-                                className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50"
-                            >
-                                <span className="material-symbols-outlined text-sm">chevron_left</span>
-                            </button>
-                            <span className="text-xs font-bold text-gray-600 px-2">Halaman {currentPage}</span>
-                            <button
-                                onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
-                                disabled={currentPage === totalPages}
-                                className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50"
-                            >
-                                <span className="material-symbols-outlined text-sm">chevron_right</span>
-                            </button>
-                        </div>
                     </div>
                 )}
             </div>
+
+            {/* Pagination - Separate from main content */}
+            {filteredStudentGroups.length > 0 && (
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <p className="text-xs font-bold text-gray-400 order-2 md:order-1">
+                        {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredStudentGroups.length)} dari {filteredStudentGroups.length}
+                    </p>
+
+                    <div className="flex items-center gap-2 order-1 md:order-2">
+                        <button
+                            onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+                            disabled={currentPage === 1}
+                            className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50"
+                        >
+                            <span className="material-symbols-outlined text-sm">chevron_left</span>
+                        </button>
+                        <span className="text-xs font-bold text-gray-600 px-2">Halaman {currentPage}</span>
+                        <button
+                            onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+                            disabled={currentPage === totalPages}
+                            className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50"
+                        >
+                            <span className="material-symbols-outlined text-sm">chevron_right</span>
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
