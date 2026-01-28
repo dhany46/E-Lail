@@ -28,7 +28,6 @@ const ProfileMobile = () => {
         academicYearLabel: ''
     });
     const [classes, setClasses] = useState([]);
-    const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [messages, setMessages] = useState([]);
 
     // Missing Refs
@@ -241,29 +240,7 @@ const ProfileMobile = () => {
         { id: 4, name: "Shubuh Warrior", icon: "🌅", color: "bg-gradient-to-br from-purple-400 to-indigo-500", locked: true }, // Extra mock badge for scroll demo
     ];
 
-    // Handle reset data - opens modal
-    const handleResetData = () => {
-        setShowConfirmModal(true);
-    };
 
-    // Execute the actual reset
-    const executeResetData = () => {
-        // Collect all keys to remove
-        const keysToRemove = [];
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key && (key.startsWith('daily_report_') || key.startsWith('daily_achievement_') || key.startsWith('teacher_note_seen_') || key === 'notification_last_read_count')) {
-                keysToRemove.push(key);
-            }
-        }
-
-        // Remove all collected keys
-        keysToRemove.forEach(key => localStorage.removeItem(key));
-
-        // Close modal and reload
-        setShowConfirmModal(false);
-        window.location.reload();
-    };
 
     return (
         <div className="h-screen bg-[#EEF7FF] font-sans relative overflow-hidden notranslate" translate="no">
@@ -592,25 +569,7 @@ const ProfileMobile = () => {
                         </div>
                     </div>
 
-                    {/* Reset Data Button (Development Only) */}
-                    <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden animate-fade-in-up" style={{ animationDelay: '0.5s' }}>
-                        <button
-                            type="button"
-                            onClick={handleResetData}
-                            className="w-full flex items-center justify-between p-4 active:bg-gray-50 transition-colors cursor-pointer"
-                        >
-                            <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center">
-                                    <span className="material-symbols-outlined notranslate text-lg">delete_sweep</span>
-                                </div>
-                                <div className="text-left">
-                                    <span className="text-sm font-semibold text-gray-800 block">Reset Data Ibadah</span>
-                                    <span className="text-[10px] text-gray-400">Hapus semua riwayat (untuk testing)</span>
-                                </div>
-                            </div>
-                            <span className="material-symbols-outlined notranslate text-gray-400 text-lg">chevron_right</span>
-                        </button>
-                    </div>
+
 
                     {/* Logout Button */}
                     <div className="px-6 pb-8 mt-4">
@@ -650,17 +609,7 @@ const ProfileMobile = () => {
                     type="danger"
                 />
 
-                {/* Confirm Reset Modal */}
-                <ConfirmModal
-                    isOpen={showConfirmModal}
-                    onClose={() => setShowConfirmModal(false)}
-                    onConfirm={executeResetData}
-                    title="Hapus Semua Data?"
-                    message="Semua riwayat ibadah dan pencapaian akan dihapus permanen. Tindakan ini tidak bisa dibatalkan."
-                    confirmText="Ya, Hapus"
-                    cancelText="Batal"
-                    type="danger"
-                />
+
 
                 {/* About App Modal - Same as Login Page */}
                 <AboutModal show={showAboutModal} onClose={() => setShowAboutModal(false)} />
