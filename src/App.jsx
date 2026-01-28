@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastProvider } from './context/ui/ToastContext';
 import { AuthProvider, useAuth } from './context/auth/AuthContext';
@@ -13,6 +13,7 @@ import Settings from './pages/admin/settings';
 import WorshipPoints from './pages/admin/worship-points';
 import './index.css';
 import PWAInstallPrompt from './components/ui/common/PWAInstallPrompt';
+import { initializeConfig } from './services/storage/repositories/configRepository';
 
 import StudentLayout from './layouts/StudentLayout';
 import StudentDashboard from './pages/student/dashboard';
@@ -58,6 +59,13 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
 
 function App() {
+  // Initialize config from database on app start
+  useEffect(() => {
+    initializeConfig().catch(err => {
+      console.error('[App] Failed to initialize config:', err);
+    });
+  }, []);
+
   return (
     <AuthProvider>
       <ToastProvider>

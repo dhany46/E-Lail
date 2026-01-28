@@ -4,6 +4,7 @@ import { FaStar } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../../context/ui/ToastContext';
 import { getAppConfig, saveAppConfig } from '../../../utils/constants';
+import { ConfigRepositorySync } from '../../../services/storage/repositories/configRepository';
 import {
     DEFAULT_CATEGORIES,
     getActivityConfig,
@@ -128,7 +129,7 @@ const WorshipPointsMobile = () => {
                 isArchived: cat.isArchived, // Explicitly save archived status
                 items: cat.items
             }));
-            localStorage.setItem('worship_points_settings', JSON.stringify(dataToSave));
+            ConfigRepositorySync.saveWorshipSettings(dataToSave);
             window.dispatchEvent(new Event('storage'));
         } catch (e) {
             console.error("Failed to auto-save settings", e);
@@ -152,14 +153,14 @@ const WorshipPointsMobile = () => {
         setConfirmModal(prev => ({ ...prev, isOpen: false }));
     };
 
-    // Load data from LocalStorage on mount
+    // Load data from cache/database on mount
     useEffect(() => {
-        const savedData = localStorage.getItem('worship_points_settings');
+        const savedData = ConfigRepositorySync.getWorshipSettings();
         if (savedData) {
             try {
                 // Merge saved items with default structure to preserve icons/colors
                 // because functions/components (icons) are not serializable in JSON
-                const parsedData = JSON.parse(savedData);
+                const parsedData = savedData;
                 const mergedCategories = DEFAULT_CATEGORIES.map(defCat => {
                     const savedCat = parsedData.find(c => c.id === defCat.id);
                     if (savedCat) {
@@ -485,7 +486,7 @@ const WorshipPointsMobile = () => {
             'Semua perubahan akan hilang dan dikembalikan ke pengaturan awal.',
             () => {
                 setCategories(DEFAULT_CATEGORIES);
-                localStorage.removeItem('worship_points_settings');
+                ConfigRepositorySync.saveWorshipSettings([]);
                 window.dispatchEvent(new Event('storage'));
                 toast.info('Poin dikembalikan ke pengaturan awal');
             },
