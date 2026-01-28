@@ -4,7 +4,7 @@ import { FaStar } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../../context/ui/ToastContext';
 import { getAppConfig, saveAppConfig } from '../../../utils/constants';
-import { ConfigRepositorySync } from '../../../services/storage/repositories/configRepository';
+import { ConfigRepository, ConfigRepositorySync } from '../../../services/storage/repositories/configRepository';
 import {
     DEFAULT_CATEGORIES,
     getActivityConfig,
@@ -153,48 +153,57 @@ const WorshipPointsMobile = () => {
         setConfirmModal(prev => ({ ...prev, isOpen: false }));
     };
 
-    // Load data from cache/database on mount
+    // Load data from database on mount (async)
     useEffect(() => {
-        const savedData = ConfigRepositorySync.getWorshipSettings();
-        if (savedData) {
+        const loadConfig = async () => {
             try {
-                // Merge saved items with default structure to preserve icons/colors
-                // because functions/components (icons) are not serializable in JSON
-                const parsedData = savedData;
-                const mergedCategories = DEFAULT_CATEGORIES.map(defCat => {
-                    const savedCat = parsedData.find(c => c.id === defCat.id);
-                    if (savedCat) {
-                        return {
-                            ...defCat,
-                            title: savedCat.title,
-                            color: savedCat.color,
-                            colorId: savedCat.colorId,
-                            iconId: savedCat.iconId,
-                            isArchived: savedCat.isArchived, // Restore archived status
-                            items: savedCat.items
-                        };
-                    }
-                    return defCat;
-                });
+                // Use async method to ensure database data is fetched
+                const savedData = await ConfigRepository.getWorshipSettings();
+                console.log('[WorshipPoints] Loaded config from DB:', savedData);
 
-                // Add custom categories created by admin
-                parsedData.forEach(savedCat => {
-                    if (!mergedCategories.find(c => c.id === savedCat.id)) {
-                        mergedCategories.push({
-                            ...savedCat,
-                            icon: savedCat.iconId ? getIconById(savedCat.iconId) : FaStar,
-                        });
-                    }
-                });
+                if (savedData && Array.isArray(savedData) && savedData.length > 0) {
+                    // Merge saved items with default structure to preserve icons/colors
+                    const parsedData = savedData;
+                    const mergedCategories = DEFAULT_CATEGORIES.map(defCat => {
+                        const savedCat = parsedData.find(c => c.id === defCat.id);
+                        if (savedCat) {
+                            return {
+                                ...defCat,
+                                title: savedCat.title,
+                                color: savedCat.color,
+                                colorId: savedCat.colorId,
+                                iconId: savedCat.iconId,
+                                isArchived: savedCat.isArchived,
+                                items: savedCat.items
+                            };
+                        }
+                        return defCat;
+                    });
 
-                setCategories(mergedCategories);
-                setOriginalCategories(mergedCategories);
+                    // Add custom categories created by admin
+                    parsedData.forEach(savedCat => {
+                        if (!mergedCategories.find(c => c.id === savedCat.id)) {
+                            mergedCategories.push({
+                                ...savedCat,
+                                icon: savedCat.iconId ? getIconById(savedCat.iconId) : FaStar,
+                            });
+                        }
+                    });
+
+                    setCategories(mergedCategories);
+                    setOriginalCategories(mergedCategories);
+                    console.log('[WorshipPoints] Categories set from DB');
+                } else {
+                    console.log('[WorshipPoints] No saved config, using defaults');
+                }
             } catch (e) {
-                console.error("Failed to load settings", e);
+                console.error("[WorshipPoints] Failed to load settings:", e);
             }
-        }
-        // Mark initial load complete
-        setIsInitialLoad(false);
+            // Mark initial load complete
+            setIsInitialLoad(false);
+        };
+
+        loadConfig();
     }, []);
 
 

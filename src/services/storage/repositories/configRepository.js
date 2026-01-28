@@ -234,20 +234,46 @@ export const ConfigRepositorySync = {
     getWorshipSettings: () => {
         // First check cache (from database)
         if (configCache[KEYS.WORSHIP_SETTINGS]) {
+            console.log('[ConfigRepoSync] getWorshipSettings: Using cache from DB');
             return configCache[KEYS.WORSHIP_SETTINGS];
         }
+
+        // If cache not initialized, trigger async init (won't block, but will fill for next call)
+        if (!configCache.isInitialized) {
+            console.log('[ConfigRepoSync] getWorshipSettings: Cache not initialized, triggering init');
+            initializeConfig(); // Fire and forget
+        }
+
         // Fallback to localStorage during migration
         const localSaved = localStorage.getItem(KEYS.WORSHIP_SETTINGS);
-        return localSaved ? JSON.parse(localSaved) : null;
+        if (localSaved) {
+            console.log('[ConfigRepoSync] getWorshipSettings: Fallback to localStorage');
+            return JSON.parse(localSaved);
+        }
+
+        console.log('[ConfigRepoSync] getWorshipSettings: No data found, returning null');
+        return null;
     },
 
     saveWorshipSettings: (settings) => {
-        // Save to DB async (fire and forget)
-        saveSettingToDB(KEYS.WORSHIP_SETTINGS, settings);
+        console.log('[ConfigRepoSync] saveWorshipSettings called with:', settings);
+        console.log('[ConfigRepoSync] Settings is array:', Array.isArray(settings));
+        console.log('[ConfigRepoSync] Settings length:', settings?.length);
+
+        // Save to DB async (fire and forget, but log result)
+        saveSettingToDB(KEYS.WORSHIP_SETTINGS, settings)
+            .then(success => {
+                console.log('[ConfigRepoSync] DB save result:', success ? 'SUCCESS' : 'FAILED');
+            })
+            .catch(err => {
+                console.error('[ConfigRepoSync] DB save error:', err);
+            });
+
         // Also update localStorage as backup
         localStorage.setItem(KEYS.WORSHIP_SETTINGS, JSON.stringify(settings));
         // Update cache immediately
         configCache[KEYS.WORSHIP_SETTINGS] = settings;
+        console.log('[ConfigRepoSync] Cache updated');
     },
 
     getCustomActivityConfigs: () => {
