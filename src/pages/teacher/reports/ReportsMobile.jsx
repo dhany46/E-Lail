@@ -223,44 +223,43 @@ const ReportManagementMobile = () => {
             <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden mt-2">
 
                 {/* Header & Filter */}
-                <div className="p-5 border-b border-gray-100">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
-                            <span className="material-symbols-outlined text-blue-600">history_edu</span>
-                            Laporan Siswa
+                <div className="p-4 sm:p-5 border-b border-gray-100">
+                    <div className="flex items-center justify-between mb-4 gap-2">
+                        <h3 className="text-xs sm:text-sm font-bold text-gray-800 flex items-center gap-1.5 sm:gap-2 min-w-0">
+                            <span className="material-symbols-outlined text-blue-600 text-lg sm:text-xl shrink-0">history_edu</span>
+                            <span className="truncate">Laporan Siswa</span>
                         </h3>
                         <button
                             onClick={() => setIsExportModalOpen(true)}
-                            className="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 hover:bg-indigo-100 transition-colors"
+                            className="bg-indigo-50 text-indigo-600 px-2.5 sm:px-3 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-bold flex items-center gap-1 hover:bg-indigo-100 transition-colors shrink-0"
                         >
-                            <span className="material-symbols-outlined text-sm">download</span>
-                            Export
+                            <span className="material-symbols-outlined text-xs sm:text-sm">download</span>
+                            <span className="hidden xs:inline">Export</span>
                         </button>
                     </div>
 
-                    {/* Filter Tabs */}
-                    <div className="flex p-1 bg-gray-100/50 rounded-xl overflow-x-auto no-scrollbar gap-1">
+                    {/* Filter Tabs - scrollable on small screens */}
+                    <div className="flex p-1 bg-gray-100/50 rounded-xl overflow-x-auto no-scrollbar gap-1 -mx-1 px-1">
                         <button
                             onClick={() => { setFilterStatus('all'); setCurrentPage(1); }}
-                            className={`flex-1 min-w-[90px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap ${filterStatus === 'all' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                            className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-[9px] sm:text-[10px] font-bold transition-all whitespace-nowrap ${filterStatus === 'all' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'
                                 }`}
                         >
                             Semua ({allStudents.length})
                         </button>
                         <button
                             onClick={() => { setFilterStatus('today_no_report'); setCurrentPage(1); }}
-                            className={`flex-1 min-w-[120px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${filterStatus === 'today_no_report' ? 'bg-white text-rose-500 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                            className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-[9px] sm:text-[10px] font-bold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${filterStatus === 'today_no_report' ? 'bg-white text-rose-500 shadow-sm' : 'text-gray-400 hover:text-gray-600'
                                 }`}
                         >
-                            <span>Belum Lapor Hari Ini</span>
+                            <span className="hidden sm:inline">Belum Lapor </span>Hari Ini
                         </button>
                         <button
                             onClick={() => { setFilterStatus('pending'); setCurrentPage(1); }}
-                            className={`flex-1 min-w-[90px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${filterStatus === 'pending' ? 'bg-white text-amber-500 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                            className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-[9px] sm:text-[10px] font-bold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${filterStatus === 'pending' ? 'bg-white text-amber-500 shadow-sm' : 'text-gray-400 hover:text-gray-600'
                                 }`}
                         >
-                            <span>Menunggu Verifikasi</span>
-                            {/* Optional badge count could go here */}
+                            <span className="hidden sm:inline">Menunggu </span>Verifikasi
                         </button>
                     </div>
                 </div>
