@@ -26,7 +26,7 @@ const resolveIconConfig = (activity) => {
     return iconConfig;
 };
 
-// Mini Activity Item inside the card - Updated to be even more compact (Chip-like)
+// Mini Activity Item inside the card - Responsive layout for small screens
 const ActivityItem = ({ activity, onVerify, isLast }) => {
     const iconConfig = resolveIconConfig(activity);
     const IconComponent = iconConfig?.icon;
@@ -35,7 +35,6 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
 
     // Smart Date Logic
     const getSmartDateLabel = () => {
-        // Get today's date in YYYY-MM-DD format based on local time
         const now = new Date();
         const offset = now.getTimezoneOffset();
         const localDate = new Date(now.getTime() - (offset * 60 * 1000));
@@ -45,10 +44,9 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
 
         if (reportDate === today) return { label: 'Hari ini', type: 'today' };
 
-        // For other dates: Show Day Name, Date (e.g., Senin, 26 Jan)
         const d = new Date(reportDate);
         return {
-            label: d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }),
+            label: d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }),
             type: 'other'
         };
     };
@@ -57,13 +55,11 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
     const isSalatWajib = activity.category?.toLowerCase() === 'salat wajib' ||
         ['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'].some(s => activity.title?.includes(s));
 
-    // Priority: Use execution time from subtitle/detail if available for Salat Wajib
     const getExecutionTime = () => {
         if (isSalatWajib && activity.subtitle?.includes('•')) {
             const parts = activity.subtitle.split('•');
             const timePart = parts[parts.length - 1].trim();
-            // Basic validation for time format (HH:mm or HH.mm)
-            if (/^(\d{1,2})[:.](\d{2})$/.test(timePart)) {
+            if (/^(\d{1,2})[:.](  \d{2})$/.test(timePart)) {
                 return timePart;
             }
         }
@@ -77,51 +73,56 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
             ? 'bg-slate-50/50 border-slate-100/50 hover:bg-white hover:shadow-sm'
             : 'bg-indigo-50/30 border-indigo-100/50 hover:bg-indigo-50/50 hover:shadow-sm'
             }`}>
-            <div className="flex items-center gap-2.5">
+            {/* Row 1: Icon + Title + Points */}
+            <div className="flex items-start gap-2">
                 {/* Compact Icon */}
-                <div className={`size-7 rounded-lg ${colorConfig?.bg || 'bg-blue-500'} flex items-center justify-center shrink-0 shadow-sm group-hover:scale-110 transition-transform`}>
+                <div className={`size-7 rounded-lg ${colorConfig?.bg || 'bg-blue-500'} flex items-center justify-center shrink-0 shadow-sm group-hover:scale-110 transition-transform mt-0.5`}>
                     {IconComponent && <IconComponent className="text-[10px] text-white" />}
                 </div>
 
-                {/* Compact Details */}
+                {/* Title + Meta */}
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                            <h5 className="font-semibold text-[11px] text-slate-800 leading-tight truncate">
-                                {formatToTitleCase(activity.title)}
-                            </h5>
-                            <div className="flex items-center gap-2 mt-1 border-t border-slate-100/50 pt-1.5 font-sans">
-                                <div className="flex items-center gap-1">
-                                    <FaCalendarDay className={`text-[8px] ${dateInfo.type === 'today' ? 'text-blue-400' : 'text-indigo-400'}`} />
-                                    <span className={`text-[9px] font-bold ${dateInfo.type === 'today' ? 'text-slate-400' : 'text-indigo-500'}`}>
-                                        {dateInfo.label}
-                                    </span>
-                                </div>
-                                <span className="text-slate-200 text-[8px]">|</span>
-                                <div className="flex items-center gap-1">
-                                    <FaClock className="text-[8px] text-amber-500" />
-                                    <span className="text-[9px] text-slate-500 font-bold">
-                                        {isSalatWajib ? 'Pukul ' : ''}{executionTime}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-0.5 ml-auto bg-blue-50/50 px-1.5 py-0.5 rounded-md border border-blue-100/50">
-                                    <FaStar className="text-[8px] text-blue-400" />
-                                    <span className="text-blue-600 font-bold text-[10px]">+{activity.points || 0}</span>
-                                </div>
+                        <h5 className="font-semibold text-[11px] text-slate-800 leading-tight truncate flex-1">
+                            {formatToTitleCase(activity.title)}
+                        </h5>
+                        {/* Points Badge */}
+                        <div className="flex items-center gap-0.5 bg-blue-50/50 px-1.5 py-0.5 rounded-md border border-blue-100/50 shrink-0">
+                            <FaStar className="text-[7px] text-blue-400" />
+                            <span className="text-blue-600 font-bold text-[9px]">+{activity.points || 0}</span>
+                        </div>
+                    </div>
+
+                    {/* Row 2: Date + Time + Status (stacked for small screens) */}
+                    <div className="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-slate-100/50">
+                        {/* Date & Time */}
+                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                            <div className="flex items-center gap-0.5">
+                                <FaCalendarDay className={`text-[7px] ${dateInfo.type === 'today' ? 'text-blue-400' : 'text-indigo-400'}`} />
+                                <span className={`text-[8px] font-bold ${dateInfo.type === 'today' ? 'text-slate-400' : 'text-indigo-500'}`}>
+                                    {dateInfo.label}
+                                </span>
+                            </div>
+                            <span className="text-slate-200 text-[7px]">•</span>
+                            <div className="flex items-center gap-0.5">
+                                <FaClock className="text-[7px] text-amber-500" />
+                                <span className="text-[8px] text-slate-500 font-medium">
+                                    {executionTime}
+                                </span>
                             </div>
                         </div>
 
                         {/* Status Chip / Verify Button */}
-                        <div className="shrink-0 flex items-center">
+                        <div className="shrink-0">
                             {isPending ? (
                                 <button
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         onVerify(activity.id);
                                     }}
-                                    className="px-3 py-1 rounded-lg bg-emerald-500 text-white font-bold text-[10px] flex items-center gap-1 border border-emerald-500 shadow-sm shadow-emerald-100 hover:bg-emerald-600 active:scale-[0.95] transition-all"
+                                    className="px-2 py-1 rounded-lg bg-emerald-500 text-white font-bold text-[9px] flex items-center gap-1 shadow-sm hover:bg-emerald-600 active:scale-[0.95] transition-all"
                                 >
-                                    <FaCheck className="text-[8px]" />
+                                    <FaCheck className="text-[7px]" />
                                     Setujui
                                 </button>
                             ) : (
