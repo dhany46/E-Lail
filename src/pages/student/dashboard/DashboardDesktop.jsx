@@ -1,5 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getActivityConfig as getIconConfig, getColorById } from '../../../utils/worshipConfig';
+import { FaStar } from "react-icons/fa";
 
 // Dynamic Points Card
 const PointsCard = ({ totalPoints, todayPoints }) => (
@@ -208,43 +210,49 @@ const DashboardDesktop = ({ activities, stats, studentInfo, teacherNote }) => {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-50/50">
-                                    {activities.slice(0, 8).map((item, idx) => (
-                                        <tr key={item.id || idx} className="group hover:bg-white/50 transition-colors">
-                                            <td className="py-4 px-4">
-                                                <div className="flex items-center gap-4">
-                                                    <div className={`size-10 rounded-xl ${item.bg} ${item.color} flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105`}>
-                                                        {typeof item.icon === 'string'
-                                                            ? <span className="material-symbols-outlined text-xl">{item.icon}</span>
-                                                            : item.icon
-                                                        }
+                                    {activities.slice(0, 8).map((item, idx) => {
+                                        const iconConfig = getIconConfig(item.originalId);
+                                        const IconComponent = iconConfig?.icon || FaStar;
+                                        const colorConfig = getColorById(iconConfig?.colorName || 'blue');
+                                        const isNegative = item.points < 0;
+
+                                        return (
+                                            <tr key={item.id || idx} className="group hover:bg-white/50 transition-colors">
+                                                <td className="py-4 px-4">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105 ${colorConfig?.bg || 'bg-blue-100'}`}>
+                                                            <IconComponent className="text-xl text-white" />
+                                                        </div>
+                                                        <div className="flex flex-col">
+                                                            <span className="text-sm font-bold text-gray-700 group-hover:text-blue-700 transition-colors">{item.title}</span>
+                                                        </div>
                                                     </div>
+                                                </td>
+                                                <td className="py-4 px-4 hidden sm:table-cell">
                                                     <div className="flex flex-col">
-                                                        <span className="text-sm font-bold text-gray-700 group-hover:text-blue-700 transition-colors">{item.title}</span>
+                                                        <span className="text-sm font-bold text-gray-600">{item.time}</span>
+                                                        <span className="text-xs text-gray-400">{item.date}</span>
                                                     </div>
-                                                </div>
-                                            </td>
-                                            <td className="py-4 px-4 hidden sm:table-cell">
-                                                <div className="flex flex-col">
-                                                    <span className="text-sm font-bold text-gray-600">{item.time}</span>
-                                                    <span className="text-xs text-gray-400">{item.date}</span>
-                                                </div>
-                                            </td>
-                                            <td className="py-4 px-4">
-                                                <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50/80 px-2.5 py-1 rounded-lg backdrop-blur-sm">+{item.points}</span>
-                                            </td>
-                                            <td className="py-4 px-4 text-right">
-                                                {(item.status === 'Terverifikasi' || item.status === 'Disetujui') ? (
-                                                    <div className="inline-flex items-center justify-center size-8 rounded-full bg-blue-100 text-blue-600">
-                                                        <span className="material-symbols-outlined text-lg">check</span>
-                                                    </div>
-                                                ) : (
-                                                    <div className="inline-flex items-center justify-center size-8 rounded-full bg-yellow-50 text-yellow-500">
-                                                        <span className="material-symbols-outlined text-lg">hourglass_top</span>
-                                                    </div>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                </td>
+                                                <td className="py-4 px-4">
+                                                    <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg backdrop-blur-sm ${isNegative ? 'text-red-600 bg-red-50/80' : 'text-blue-600 bg-blue-50/80'}`}>
+                                                        {isNegative ? '' : '+'}{item.points}
+                                                    </span>
+                                                </td>
+                                                <td className="py-4 px-4 text-right">
+                                                    {(item.status === 'Terverifikasi' || item.status === 'Disetujui') ? (
+                                                        <div className="inline-flex items-center justify-center size-8 rounded-full bg-blue-100 text-blue-600">
+                                                            <span className="material-symbols-outlined text-lg">check</span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="inline-flex items-center justify-center size-8 rounded-full bg-yellow-50 text-yellow-500">
+                                                            <span className="material-symbols-outlined text-lg">hourglass_top</span>
+                                                        </div>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         )}

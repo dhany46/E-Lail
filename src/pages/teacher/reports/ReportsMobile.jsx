@@ -13,6 +13,8 @@ import { updateActivity, fetchActivitiesForStudents } from '@/services/activityS
 const ReportManagementMobile = () => {
     const { user } = useAuth();
     const navigate = useNavigate(); // Add navigation
+    const [expandedStudentId, setExpandedStudentId] = useState(null);
+    const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
     // UI State
     const [toast, setToast] = useState(null);
@@ -20,13 +22,13 @@ const ReportManagementMobile = () => {
     const [filterStatus, setFilterStatus] = useState('all'); // all, today_no_report, pending
     const [searchQuery, setSearchQuery] = useState('');
     const [isLoading, setIsLoading] = useState(true);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [oldestDateLoaded, setOldestDateLoaded] = useState(null);
     const itemsPerPage = 7;
 
     // Data State
     const [allStudents, setAllStudents] = useState([]); // Store all students
     const [reports, setReports] = useState([]);
-    const [expandedStudentId, setExpandedStudentId] = useState(null);
-    const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
     // Load Data
     const fetchData = async () => {
@@ -56,6 +58,7 @@ const ReportManagementMobile = () => {
 
                 // 3. Map Activities (keep as flat list of activities for now)
                 setReports(realActivities);
+                setOldestDateLoaded(dateFrom);
 
             } catch (e) {
                 console.error("Error loading report data:", e);
@@ -63,6 +66,48 @@ const ReportManagementMobile = () => {
             } finally {
                 setIsLoading(false);
             }
+        }
+    };
+
+    const handleLoadMore = async () => {
+        if (isLoadingMore || !oldestDateLoaded || !user?.class) return;
+
+        setIsLoadingMore(true);
+        try {
+            // Calculate previous 7 days
+            const currentOldest = new Date(oldestDateLoaded);
+            const endDate = new Date(currentOldest);
+            endDate.setDate(currentOldest.getDate() - 1); // Day before current oldest
+
+            const startDate = new Date(endDate);
+            startDate.setDate(endDate.getDate() - 6); // 7 days window
+
+            const dateFrom = startDate.toISOString().split('T')[0];
+            const dateTo = endDate.toISOString().split('T')[0];
+
+            console.log("Loading more from", dateFrom, "to", dateTo);
+
+            const studentIds = allStudents.map(s => s.id);
+            const moreActivities = await fetchActivitiesForStudents(studentIds, {
+                dateFrom,
+                dateTo, // Important: define explicit range
+                limit: 300
+            });
+
+            if (moreActivities.length > 0) {
+                setReports(prev => [...prev, ...moreActivities]);
+                showToast(`Berhasil memuat ${moreActivities.length} data lama`, 'success');
+            } else {
+                showToast("Tidak ada data lama lagi", "info");
+            }
+
+            setOldestDateLoaded(dateFrom);
+
+        } catch (e) {
+            console.error("Error loading more data:", e);
+            showToast("Gagal memuat data lama", "error");
+        } finally {
+            setIsLoadingMore(false);
         }
     };
 
@@ -81,15 +126,18 @@ const ReportManagementMobile = () => {
         const success = await updateActivity(reportId, { status: 'Disetujui' });
 
         if (success) {
-            // Update UI only after confirmed success
-            setReports(prevReports =>
-                prevReports.map(report =>
-                    report.id === reportId
-                        ? { ...report, status: 'Disetujui' }
-                        : report
-                )
-            );
             showToast('Laporan berhasil disetujui', 'success');
+
+            // Delay state update to allow exit animation to play (500ms)
+            setTimeout(() => {
+                setReports(prevReports =>
+                    prevReports.map(report =>
+                        report.id === reportId
+                            ? { ...report, status: 'Disetujui' }
+                            : report
+                    )
+                );
+            }, 500);
         } else {
             showToast('Gagal memverifikasi laporan', 'error');
         }
@@ -313,129 +361,168 @@ const ReportManagementMobile = () => {
     return (
         <div className="pb-32 pt-2 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 px-4">
 
-            {/* Header Section */}
-            <div className="bg-white rounded-2xl ring-1 ring-gray-100 shadow-sm p-4 mt-2">
-                {/* Title Row */}
-                <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-blue-600 text-xl">history_edu</span>
-                        Laporan Siswa
-                    </h3>
-                    <button
-                        onClick={() => setIsExportModalOpen(true)}
-                        className="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 hover:bg-indigo-100 transition-colors"
-                    >
-                        <span className="material-symbols-outlined text-sm">download</span>
-                    </button>
+            {/* Loading State */}
+            {isLoading && (
+                <div className="space-y-4 animate-pulse">
+                    <div className="h-40 bg-slate-100 rounded-2xl w-full"></div>
+                    <div className="h-12 bg-slate-100 rounded-xl w-full"></div>
+                    <div className="space-y-3">
+                        {[1, 2, 3].map(i => (
+                            <div key={i} className="h-24 bg-slate-100 rounded-xl w-full"></div>
+                        ))}
+                    </div>
                 </div>
+            )}
 
-                {/* Search Input */}
-                <div className="relative mb-3">
-                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg">search</span>
-                    <input
-                        type="text"
-                        placeholder="Cari nama siswa..."
-                        value={searchQuery}
-                        onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                        className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder:text-gray-400"
-                    />
-                    {searchQuery && (
+            {!isLoading && (
+                <>
+                    {/* Header Section */}
+                    <div className="bg-white rounded-2xl ring-1 ring-gray-100 shadow-sm p-4 mt-2">
+                        {/* Title Row */}
+                        <div className="flex items-center justify-between mb-3">
+                            <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
+                                <span className="material-symbols-outlined text-blue-600 text-xl">history_edu</span>
+                                Laporan Siswa
+                            </h3>
+                            <button
+                                onClick={() => setIsExportModalOpen(true)}
+                                className="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 hover:bg-indigo-100 transition-colors"
+                            >
+                                <span className="material-symbols-outlined text-sm">download</span>
+                            </button>
+                        </div>
+
+                        {/* Search Input */}
+                        <div className="relative mb-3">
+                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg">search</span>
+                            <input
+                                type="text"
+                                placeholder="Cari nama siswa..."
+                                value={searchQuery}
+                                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                                className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder:text-gray-400"
+                            />
+                            {searchQuery && (
+                                <button
+                                    onClick={() => setSearchQuery('')}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                >
+                                    <span className="material-symbols-outlined text-lg">close</span>
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Filter Tabs */}
+                        <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                            <button
+                                onClick={() => { setFilterStatus('all'); setCurrentPage(1); }}
+                                className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'all'
+                                    ? 'bg-blue-600 text-white shadow-md shadow-blue-200'
+                                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                                    }`}
+                            >
+                                Semua ({allStudents.length})
+                            </button>
+                            <button
+                                onClick={() => { setFilterStatus('today_no_report'); setCurrentPage(1); }}
+                                className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'today_no_report'
+                                    ? 'bg-rose-500 text-white shadow-md shadow-rose-200'
+                                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                                    }`}
+                            >
+                                Belum Lapor ({filterCounts.notReportedToday})
+                            </button>
+                            <button
+                                onClick={() => { setFilterStatus('pending'); setCurrentPage(1); }}
+                                className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'pending'
+                                    ? 'bg-amber-500 text-white shadow-md shadow-amber-200'
+                                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                                    }`}
+                            >
+                                Menunggu ({filterCounts.pending})
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Student Reports List - No main card wrapper */}
+                    <div className="space-y-3 min-h-[400px]">
+                        {currentStudentGroups.length > 0 ? (
+                            <>
+                                {currentStudentGroups.map((group) => (
+                                    <StudentReportCard
+                                        key={group.student.id}
+                                        student={group.student}
+                                        activities={group.activities}
+                                        onVerify={handleVerify}
+                                        onVerifyAll={handleVerifyAll}
+                                        isExpanded={expandedStudentId === group.student.id}
+                                        onToggle={() => setExpandedStudentId(prev => prev === group.student.id ? null : group.student.id)}
+                                    />
+                                ))}
+                            </>
+                        ) : (
+                            <div className="py-20 flex flex-col items-center justify-center text-center">
+                                <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-3">
+                                    <span className="material-symbols-outlined text-gray-300 text-4xl">
+                                        {filterStatus === 'today_no_report' ? 'verified_user' : 'inbox'}
+                                    </span>
+                                </div>
+                                <p className="text-gray-500 font-medium text-sm">
+                                    {filterStatus === 'today_no_report' ? 'Semua siswa sudah lapor hari ini!' : 'Tidak ada data ditemukan'}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Pagination - Only show if more than 1 page */}
+                    {totalPages > 1 && (
+                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                            <p className="text-xs font-bold text-gray-400 order-2 md:order-1">
+                                {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredStudentGroups.length)} dari {filteredStudentGroups.length}
+                            </p>
+
+                            <div className="flex items-center gap-2 order-1 md:order-2">
+                                <button
+                                    onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+                                    disabled={currentPage === 1}
+                                    className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50"
+                                >
+                                    <span className="material-symbols-outlined text-sm">chevron_left</span>
+                                </button>
+                                <span className="text-xs font-bold text-gray-600 px-2">Halaman {currentPage}</span>
+                                <button
+                                    onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+                                    disabled={currentPage === totalPages}
+                                    className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50"
+                                >
+                                    <span className="material-symbols-outlined text-sm">chevron_right</span>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Load More Button - Only fetch older data if not currently loading */}
+                    {!isLoading && (
                         <button
-                            onClick={() => setSearchQuery('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                            onClick={handleLoadMore}
+                            disabled={isLoadingMore}
+                            className="w-full py-3 text-xs font-bold text-indigo-500 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                         >
-                            <span className="material-symbols-outlined text-lg">close</span>
+                            {isLoadingMore ? (
+                                <>
+                                    <div className="size-4 border-2 border-indigo-200 border-t-indigo-500 rounded-full animate-spin"></div>
+                                    <span>Memuat data lama...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <span className="material-symbols-outlined text-lg">history</span>
+                                    <span>Muat 7 Hari Sebelumnya</span>
+                                </>
+                            )}
                         </button>
                     )}
-                </div>
 
-                {/* Filter Tabs */}
-                <div className="flex gap-2 overflow-x-auto no-scrollbar">
-                    <button
-                        onClick={() => { setFilterStatus('all'); setCurrentPage(1); }}
-                        className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'all'
-                            ? 'bg-blue-600 text-white shadow-md shadow-blue-200'
-                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                            }`}
-                    >
-                        Semua ({allStudents.length})
-                    </button>
-                    <button
-                        onClick={() => { setFilterStatus('today_no_report'); setCurrentPage(1); }}
-                        className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'today_no_report'
-                            ? 'bg-rose-500 text-white shadow-md shadow-rose-200'
-                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                            }`}
-                    >
-                        Belum Lapor ({filterCounts.notReportedToday})
-                    </button>
-                    <button
-                        onClick={() => { setFilterStatus('pending'); setCurrentPage(1); }}
-                        className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'pending'
-                            ? 'bg-amber-500 text-white shadow-md shadow-amber-200'
-                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                            }`}
-                    >
-                        Menunggu ({filterCounts.pending})
-                    </button>
-                </div>
-            </div>
-
-            {/* Student Reports List - No main card wrapper */}
-            <div className="space-y-3 min-h-[400px]">
-                {currentStudentGroups.length > 0 ? (
-                    <>
-                        {currentStudentGroups.map((group) => (
-                            <StudentReportCard
-                                key={group.student.id}
-                                student={group.student}
-                                activities={group.activities}
-                                onVerify={handleVerify}
-                                onVerifyAll={handleVerifyAll}
-                                isExpanded={expandedStudentId === group.student.id}
-                                onToggle={() => setExpandedStudentId(prev => prev === group.student.id ? null : group.student.id)}
-                            />
-                        ))}
-                    </>
-                ) : (
-                    <div className="py-20 flex flex-col items-center justify-center text-center">
-                        <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-3">
-                            <span className="material-symbols-outlined text-gray-300 text-4xl">
-                                {filterStatus === 'today_no_report' ? 'verified_user' : 'inbox'}
-                            </span>
-                        </div>
-                        <p className="text-gray-500 font-medium text-sm">
-                            {filterStatus === 'today_no_report' ? 'Semua siswa sudah lapor hari ini!' : 'Tidak ada data ditemukan'}
-                        </p>
-                    </div>
-                )}
-            </div>
-
-            {/* Pagination - Only show if more than 1 page */}
-            {totalPages > 1 && (
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <p className="text-xs font-bold text-gray-400 order-2 md:order-1">
-                        {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredStudentGroups.length)} dari {filteredStudentGroups.length}
-                    </p>
-
-                    <div className="flex items-center gap-2 order-1 md:order-2">
-                        <button
-                            onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
-                            disabled={currentPage === 1}
-                            className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50"
-                        >
-                            <span className="material-symbols-outlined text-sm">chevron_left</span>
-                        </button>
-                        <span className="text-xs font-bold text-gray-600 px-2">Halaman {currentPage}</span>
-                        <button
-                            onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
-                            disabled={currentPage === totalPages}
-                            className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50"
-                        >
-                            <span className="material-symbols-outlined text-sm">chevron_right</span>
-                        </button>
-                    </div>
-                </div>
+                </>
             )}
 
             {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}

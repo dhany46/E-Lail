@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FaChevronDown, FaCheck, FaCheckDouble, FaCalendarDay, FaClock, FaStar, FaClipboardList } from 'react-icons/fa';
+import { FaChevronDown, FaCheck, FaCheckDouble, FaCalendarDay, FaClock, FaStar, FaClipboardList, FaTrophy, FaExclamationTriangle } from 'react-icons/fa';
 import { getActivityConfig as getIconConfig, getColorById } from '../../utils/worshipConfig';
 import { formatToTitleCase } from '../../utils/textUtils';
 
@@ -29,8 +29,21 @@ const resolveIconConfig = (activity) => {
 // Mini Activity Item inside the card - Responsive layout for small screens
 const ActivityItem = ({ activity, onVerify, isLast }) => {
     const iconConfig = resolveIconConfig(activity);
-    const IconComponent = iconConfig?.icon;
-    const colorConfig = getColorById(iconConfig?.colorName || 'blue');
+    // Custom override for Prestasi/Pelanggaran
+    const isPrestasi = activity.type === 'Prestasi' || activity.title === 'Prestasi';
+    const isPelanggaran = activity.type === 'Pelanggaran' || activity.title === 'Pelanggaran';
+
+    let IconComponent = iconConfig?.icon;
+    let colorConfig = getColorById(iconConfig?.colorName || 'blue');
+
+    if (isPrestasi) {
+        IconComponent = FaTrophy;
+        colorConfig = { bg: 'bg-blue-500', text: 'text-blue-600', softBg: 'bg-blue-50' };
+    } else if (isPelanggaran) {
+        IconComponent = FaExclamationTriangle;
+        colorConfig = { bg: 'bg-red-500', text: 'text-red-600', softBg: 'bg-red-50' };
+    }
+
     const isPending = activity.status === 'Menunggu';
     const [isApproving, setIsApproving] = useState(false);
     const [isExiting, setIsExiting] = useState(false);
@@ -90,10 +103,11 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
 
     return (
         <div
-            className={`p-3 rounded-xl border transition-all ${!isLast ? 'mb-2' : ''} bg-white border-slate-100 hover:shadow-sm overflow-hidden ${isExiting
-                ? 'opacity-0 translate-x-8 scale-95 max-h-0 !p-0 !mb-0 duration-500 ease-out'
-                : 'opacity-100 translate-x-0 scale-100 max-h-40 duration-300'
+            className={`p-3 rounded-xl border bg-white border-slate-100 hover:shadow-sm overflow-hidden transition-all ${!isLast ? 'mb-2' : ''} ${isExiting
+                ? 'animate-slide-out-right'
+                : ''
                 }`}
+            style={isExiting ? { animationFillMode: 'forwards' } : {}}
         >
             {/* Main Row: Icon + Title + Points + Button */}
             <div className="flex items-center gap-3">
@@ -107,6 +121,11 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
                     <h5 className="font-semibold text-[13px] text-slate-700 leading-tight truncate">
                         {formatToTitleCase(activity.title)}
                     </h5>
+                    {activity.subtitle && (
+                        <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-1">
+                            {formatToTitleCase(activity.subtitle)}
+                        </p>
+                    )}
                     <div className="flex items-center gap-1.5 mt-1 text-[11px] text-slate-400">
                         <span>{dateInfo.label}</span>
                         <span>•</span>
@@ -121,9 +140,9 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
                 </div>
 
                 {/* Points */}
-                <div className="flex items-center gap-1 text-blue-500 shrink-0">
+                <div className={`flex items-center gap-1 shrink-0 ${isPelanggaran ? 'text-red-500' : 'text-blue-500'}`}>
                     <FaStar className="text-[8px]" />
-                    <span className="font-bold text-[12px]">+{activity.points || 0}</span>
+                    <span className="font-bold text-[12px]">{activity.points > 0 ? '+' : ''}{activity.points || 0}</span>
                 </div>
 
                 {/* Action Button */}

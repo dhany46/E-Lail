@@ -9,6 +9,13 @@ import { formatToTitleCase } from '../../../utils/textUtils';
 import { getActivityConfig as getIconConfig, getColorById } from '../../../utils/worshipConfig';
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import {
+    AchievementPopup,
+    CalendarPicker,
+    EditActivityModal,
+    HeroStats,
+    HistoryHeader
+} from '../../../components/student/history';
+import {
     FaMosque,
     FaBookOpen,
     FaStar,
@@ -38,751 +45,21 @@ import {
     FaSmileWink,
     FaMagic,
     FaCommentSlash,
-    FaPen
+    FaPen,
+    FaExclamationTriangle
 } from "react-icons/fa";
 import { MdVerified, MdCampaign, MdNotificationsOff, MdNightsStay, MdNoFood } from "react-icons/md";
 import { BiSolidDonateHeart } from "react-icons/bi";
 
-// Achievement Popup Component
-const AchievementPopup = ({ onClose }) => {
-    const [isVisible, setIsVisible] = useState(false);
 
-    useEffect(() => {
-        // Trigger animation after mount
-        requestAnimationFrame(() => setIsVisible(true));
-    }, []);
 
-    const handleClose = () => {
-        setIsVisible(false);
-        setTimeout(onClose, 500);
-    };
 
-    // Confetti pieces
-    const confettiColors = ['bg-amber-400', 'bg-rose-400', 'bg-emerald-400', 'bg-blue-400', 'bg-purple-400'];
-    const confettiPieces = Array.from({ length: 30 }).map((_, i) => ({
-        id: i,
-        color: confettiColors[i % confettiColors.length],
-        left: `${Math.random() * 100}%`,
-        animationDelay: `${Math.random() * 1.5}s`, // Longer delay spread for continuous flow
-        animationDuration: `${2.5 + Math.random() * 2.5}s` // Slower, floaty fall (2.5s - 5s)
-    }));
 
-    return createPortal(
-        <div className={`fixed inset-0 z-[1000] flex items-center justify-center p-4 transition-all duration-500 ${isVisible ? 'bg-black/40 backdrop-blur-md' : 'bg-black/0 backdrop-blur-none'}`}>
-            <div
-                className={`bg-gradient-to-br from-white to-blue-50 rounded-[2.5rem] p-8 shadow-2xl max-w-sm w-full relative text-center overflow-hidden border border-white/60 transform transition-all duration-700 cubic-bezier(0.34, 1.56, 0.64, 1) ${isVisible ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-20 opacity-0 scale-90'}`}
-            >
-                {/* Premium Background Effects */}
-                <div className="absolute top-0 right-0 -mr-16 -mt-16 size-48 bg-blue-100/50 rounded-full blur-3xl animate-pulse"></div>
-                <div className="absolute bottom-0 left-0 -ml-16 -mb-16 size-40 bg-sky-100/50 rounded-full blur-3xl animate-pulse delay-700"></div>
 
-                {/* Confetti Animation */}
-                {confettiPieces.map((piece) => (
-                    <div
-                        key={piece.id}
-                        className={`absolute top-0 size-2 rounded-full ${piece.color} animate-confetti`}
-                        style={{
-                            left: piece.left,
-                            animationDelay: piece.animationDelay,
-                            animationDuration: piece.animationDuration
-                        }}
-                    ></div>
-                ))}
 
-                <div className={`relative z-10 size-28 bg-gradient-to-br from-amber-100 to-orange-100 rounded-3xl rotate-3 flex items-center justify-center mx-auto mb-5 shadow-xl shadow-amber-100 transform transition-all duration-700 delay-200 border border-white ${isVisible ? 'scale-100 rotate-3' : 'scale-0 -rotate-180'}`}>
-                    <FaTrophy className="text-6xl text-amber-500 drop-shadow-sm filter" />
-                    <div className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border-2 border-white shadow-sm">+50 XP</div>
-                </div>
 
-                <div className={`relative z-10 transform transition-all duration-700 delay-300 ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}>
-                    <h2 className="text-xl font-extrabold text-slate-800 mb-2 tracking-tight">Luar Biasa! 🌟</h2>
-                    <p className="text-slate-600 mb-6 text-[13px] leading-relaxed font-medium px-2">
-                        Masya Allah! Kamu telah menyelesaikan <span className="inline-block font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100/50">8 Target Harian Ibadah</span> hari ini. Istiqomah terus ya!
-                    </p>
-                </div>
 
-                <div className={`relative z-10 w-full transform transition-all duration-700 delay-500 ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}>
-                    <button
-                        onClick={handleClose}
-                        className="w-full py-3.5 rounded-2xl bg-gradient-to-b from-blue-400 to-blue-600 text-white font-bold text-base shadow-[0_4px_0_rgb(29,78,216)] active:shadow-none active:translate-y-[4px] transition-all border-t border-white/30 outline-none relative overflow-hidden group hover:brightness-110"
-                    >
-                        <span className="relative z-10 flex items-center justify-center gap-2 drop-shadow-sm">
-                            Alhamdulillah 🤲
-                        </span>
-                        {/* Shine effect overlay */}
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-[100%] group-hover:animate-shimmer" />
-                    </button>
-                </div>
-            </div>
-        </div>,
-        document.body
-    );
-};
 
-// Native-style Calendar Picker Component
-const CalendarPicker = ({ isOpen, onClose, selectedDate, onDateSelect }) => {
-    const [currentMonth, setCurrentMonth] = useState(selectedDate ? new Date(selectedDate) : new Date());
-    const [isVisible, setIsVisible] = useState(false);
-
-    useEffect(() => {
-        if (isOpen) {
-            requestAnimationFrame(() => setIsVisible(true));
-        } else {
-            setIsVisible(false);
-        }
-    }, [isOpen]);
-
-    if (!isOpen) return null;
-
-    const today = new Date();
-    const year = currentMonth.getFullYear();
-    const month = currentMonth.getMonth();
-
-    // Get first day of month and total days
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-    // Adjust for Monday start (0 = Mon, 6 = Sun)
-    const startDay = firstDay === 0 ? 6 : firstDay - 1;
-
-    const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    const dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-
-    const handlePrevMonth = () => {
-        setCurrentMonth(new Date(year, month - 1, 1));
-    };
-
-    const handleNextMonth = () => {
-        setCurrentMonth(new Date(year, month + 1, 1));
-    };
-
-    const handleDateClick = (day) => {
-        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        onDateSelect(dateStr);
-        onClose();
-    };
-
-    const isToday = (day) => {
-        return today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
-    };
-
-    const isSelected = (day) => {
-        if (!selectedDate) return false;
-        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        return dateStr === selectedDate;
-    };
-
-    return (
-        <div
-            className={`fixed inset-0 z-[200] flex items-center justify-center p-4 transition-all duration-300 ${isVisible ? 'bg-black/50' : 'bg-black/0 pointer-events-none'}`}
-            onClick={onClose}
-        >
-            <div
-                className={`w-full max-w-sm bg-white rounded-3xl transition-all duration-300 shadow-2xl ${isVisible ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}
-                onClick={(e) => e.stopPropagation()}
-            >
-                {/* Header */}
-                <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
-                    <button onClick={onClose} className="text-sm font-medium text-slate-500">Batal</button>
-                    <h3 className="text-sm font-bold text-slate-800">Pilih Tanggal</h3>
-                    <button
-                        onClick={() => {
-                            onDateSelect('');
-                            onClose();
-                        }}
-                        className="text-sm font-medium text-rose-500"
-                    >
-                        Reset
-                    </button>
-                </div>
-
-                {/* Month Navigation */}
-                <div className="flex items-center justify-between px-4 py-2">
-                    <button
-                        onClick={handlePrevMonth}
-                        className="size-8 rounded-full bg-slate-100 flex items-center justify-center active:scale-95 transition-transform"
-                    >
-                        <FaChevronLeft className="text-slate-600 text-xs" />
-                    </button>
-                    <h4 className="text-sm font-bold text-slate-800">{monthNames[month]} {year}</h4>
-                    <button
-                        onClick={handleNextMonth}
-                        className="size-8 rounded-full bg-slate-100 flex items-center justify-center active:scale-95 transition-transform"
-                    >
-                        <FaChevronRight className="text-slate-600 text-xs" />
-                    </button>
-                </div>
-
-                {/* Day Headers */}
-                <div className="grid grid-cols-7 px-4">
-                    {dayNames.map(day => (
-                        <div key={day} className="text-center py-1 text-[10px] font-bold text-slate-400">{day}</div>
-                    ))}
-                </div>
-
-                {/* Calendar Grid - Compact */}
-                <div className="grid grid-cols-7 px-4 pb-3">
-                    {/* Empty cells before first day */}
-                    {Array.from({ length: startDay }, (_, i) => (
-                        <div key={`empty-${i}`} className="h-9"></div>
-                    ))}
-
-                    {/* Day cells */}
-                    {Array.from({ length: daysInMonth }, (_, i) => {
-                        const day = i + 1;
-                        const isTodayDate = isToday(day);
-                        const isSelectedDate = isSelected(day);
-
-                        return (
-                            <button
-                                key={day}
-                                onClick={() => handleDateClick(day)}
-                                className={`h-9 flex items-center justify-center m-0.5 rounded-lg text-xs font-semibold transition-all active:scale-90 ${isSelectedDate
-                                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-200'
-                                    : isTodayDate
-                                        ? 'bg-blue-100 text-blue-600 font-bold'
-                                        : 'text-slate-600 hover:bg-slate-100'
-                                    }`}
-                            >
-                                {day}
-                            </button>
-                        );
-                    })}
-                </div>
-
-                {/* Quick Actions - Compact */}
-                <div className="px-4 pb-4 pt-1 flex gap-2">
-                    <button
-                        onClick={() => {
-                            const todayStr = today.toISOString().split('T')[0];
-                            onDateSelect(todayStr);
-                            onClose();
-                        }}
-                        className="flex-1 py-2.5 bg-emerald-500 text-white rounded-xl font-bold text-xs active:scale-95 transition-transform"
-                    >
-                        Hari Ini
-                    </button>
-                    <button
-                        onClick={() => {
-                            const yesterday = new Date(today);
-                            yesterday.setDate(yesterday.getDate() - 1);
-                            onDateSelect(yesterday.toISOString().split('T')[0]);
-                            onClose();
-                        }}
-                        className="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-bold text-xs active:scale-95 transition-transform"
-                    >
-                        Kemarin
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-// --- Modern Time Picker Component ---
-// --- Modern Time Picker Component ---
-const ModernTimePicker = ({ value, onChange }) => {
-    const hourRef = useRef(null);
-    const minuteRef = useRef(null);
-
-    // Parse time (HH:mm)
-    const [h, m] = (value || '12:00').split(':');
-
-    // Effect for initial scroll position
-    useEffect(() => {
-        const scrollToValue = (val, container) => {
-            if (!container) return;
-            const target = Array.from(container.children).find(el => el.textContent.trim() === val);
-            if (target) {
-                // Instantly scroll on mount to avoid visual jumping when opening
-                container.scrollTop = target.offsetTop - (container.clientHeight / 2) + (target.clientHeight / 2);
-            }
-        };
-
-        // Small timeout to ensure modal transition and layout stabilization
-        const timer = setTimeout(() => {
-            scrollToValue(h, hourRef.current);
-            scrollToValue(m, minuteRef.current);
-        }, 100);
-
-        return () => clearTimeout(timer);
-    }, [h, m]);
-
-    const handleSelect = (type, val) => {
-        let newH = h;
-        let newM = m;
-        if (type === 'hour') newH = val;
-        if (type === 'minute') newM = val;
-        onChange(`${newH}:${newM}`);
-    };
-
-    const hours = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'));
-    const minutes = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
-
-    return (
-        <div className="bg-slate-50/50 rounded-2xl p-3 border border-slate-100">
-            <div className="flex items-center justify-center gap-6 h-28 relative">
-                {/* Selection Highlight */}
-                <div className="absolute top-1/2 left-0 right-0 h-9 -mt-4.5 bg-white shadow-sm rounded-xl border border-slate-200/50 pointer-events-none" />
-
-                {/* Hours */}
-                <div
-                    ref={hourRef}
-                    className="w-14 h-full overflow-y-auto scrollbar-hide snap-y snap-mandatory relative z-10"
-                >
-                    <div className="h-9.5" /> {/* Spacer */}
-                    {hours.map(item => (
-                        <div
-                            key={item}
-                            onClick={() => handleSelect('hour', item)}
-                            className={`h-9 flex items-center justify-center snap-center cursor-pointer transition-all duration-200 ${item === h ? 'text-xl font-bold text-blue-600' : 'text-base text-slate-400 font-medium'}`}
-                        >
-                            {item}
-                        </div>
-                    ))}
-                    <div className="h-9.5" /> {/* Spacer */}
-                </div>
-
-                <div className="text-xl font-bold text-slate-300 pointer-events-none">:</div>
-
-                {/* Minutes */}
-                <div
-                    ref={minuteRef}
-                    className="w-14 h-full overflow-y-auto scrollbar-hide snap-y snap-mandatory relative z-10"
-                >
-                    <div className="h-9.5" /> {/* Spacer */}
-                    {minutes.map(item => (
-                        <div
-                            key={item}
-                            onClick={() => handleSelect('minute', item)}
-                            className={`h-9 flex items-center justify-center snap-center cursor-pointer transition-all duration-200 ${item === m ? 'text-xl font-bold text-blue-600' : 'text-base text-slate-400 font-medium'}`}
-                        >
-                            {item}
-                        </div>
-                    ))}
-                    <div className="h-9.5" /> {/* Spacer */}
-                </div>
-            </div>
-        </div>
-    );
-};
-
-// Edit Activity Modal Component
-const EditActivityModal = ({ isOpen, onClose, activity, onSave }) => {
-    const [formData, setFormData] = useState({});
-    const [isVisible, setIsVisible] = useState(false);
-    const [isSaving, setIsSaving] = useState(false);
-
-    useEffect(() => {
-        if (isOpen) {
-            requestAnimationFrame(() => setIsVisible(true));
-            // Initialize form data based on activity type
-            if (activity) {
-                const activityId = activity.id;
-                const parts = activityId.split('-');
-                const type = parts[3];
-
-                if (type === 'prayer') {
-                    // Extract prayer key from title (e.g. "Salat Zuhur Berjamaah" -> "zuhur")
-                    const titleParts = activity.title.split(' ');
-                    const prayerKey = titleParts[1]?.toLowerCase() || 'subuh';
-
-                    const defaultTimes = {
-                        subuh: '04:45',
-                        zuhur: '12:15',
-                        asar: '15:30',
-                        magrib: '18:10',
-                        isya: '19:25'
-                    };
-                    const defaultTime = defaultTimes[prayerKey] || '12:00';
-
-                    // Extract time and congregation from subtitle
-                    const isCongregation = activity.subtitle?.includes('berjamaah') || false;
-                    const timeMatch = activity.subtitle?.match(/(\d{1,2}:\d{2})/);
-                    setFormData({
-                        type: 'prayer',
-                        time: timeMatch ? timeMatch[1] : defaultTime,
-                        isCongregation
-                    });
-                } else if (type === 'tadarus') {
-                    const subtype = parts[4];
-                    if (subtype === 'quran') {
-                        // Extract from subtitle: "Surat Al-Mulk • Ayat 1 - 10"
-                        const subtitleParts = activity.subtitle?.split('•') || [];
-                        const surah = subtitleParts[0]?.replace('Surat ', '').trim() || '';
-                        const ayatMatch = subtitleParts[1]?.match(/Ayat (\d+) - (\d+)/);
-                        setFormData({
-                            type: 'quran',
-                            surah,
-                            ayatStart: ayatMatch ? ayatMatch[1] : '',
-                            ayatEnd: ayatMatch ? ayatMatch[2] : ''
-                        });
-                    } else if (subtype === 'hijrati') {
-                        // Extract from subtitle: "Jilid 1 • Halaman 5"
-                        const jilidMatch = activity.subtitle?.match(/Jilid (\S+)/);
-                        const pageMatch = activity.subtitle?.match(/Halaman (\S+)/);
-                        setFormData({
-                            type: 'hijrati',
-                            jilid: jilidMatch ? jilidMatch[1] : '',
-                            page: pageMatch ? pageMatch[1] : ''
-                        });
-                    }
-                } else if (type === 'additional') {
-                    setFormData({
-                        type: 'additional',
-                        note: activity.subtitle || ''
-                    });
-                } else if (type === 'literacy') {
-                    // Extract from subtitle: "Buku ABC • Halaman 10"
-                    const subtitleParts = activity.subtitle?.split('•') || [];
-                    const title = subtitleParts[0]?.trim() || '';
-                    const pageMatch = subtitleParts[1]?.match(/Halaman (\S+)/);
-                    setFormData({
-                        type: 'literacy',
-                        title,
-                        page: pageMatch ? pageMatch[1] : ''
-                    });
-                } else if (type === 'note') {
-                    setFormData({
-                        type: 'note',
-                        notes: activity.subtitle || ''
-                    });
-                }
-            }
-        } else {
-            setIsVisible(false);
-            setFormData({});
-        }
-    }, [isOpen, activity]);
-
-    const handleSave = async () => {
-        setIsSaving(true);
-        try {
-            const success = await onSave(activity.id, formData);
-            if (success) {
-                onClose();
-            }
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    if (!isOpen || !activity) return null;
-
-    const getActivityType = () => {
-        const parts = activity.id.split('-');
-        return parts[3];
-    };
-
-    const activityType = getActivityType();
-
-    return createPortal(
-        <div
-            className={`fixed inset-0 z-[200] flex items-center justify-center p-6 transition-all duration-300 ${isVisible ? 'bg-black/60 backdrop-blur-md' : 'bg-black/0 pointer-events-none'}`}
-            onClick={onClose}
-        >
-            <div
-                className={`w-full max-w-[340px] bg-white rounded-[2rem] transition-all duration-300 shadow-2xl overflow-hidden flex flex-col ${isVisible ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}
-                onClick={(e) => e.stopPropagation()}
-            >
-                {/* Header */}
-                <div className="flex items-center justify-between px-5 py-4 border-b border-slate-50 bg-white">
-                    <button
-                        onClick={onClose}
-                        className="text-rose-500 font-bold text-sm hover:opacity-70 transition-opacity"
-                    >
-                        Batal
-                    </button>
-                    <h3 className="text-[15px] font-extrabold text-slate-800">Edit Aktivitas</h3>
-                    <div className="w-10"></div>
-                </div>
-
-                {/* Content */}
-                <div className="p-4 space-y-5 overflow-y-auto flex-1 scrollbar-hide">
-                    {/* Activity Title Display */}
-                    <div className="flex items-center gap-2.5 p-2.5 bg-slate-50 rounded-xl border border-slate-100">
-                        <div className={`size-8 rounded-lg ${activity.bg} flex items-center justify-center shrink-0`}>
-                            <span className={`${activity.color} text-xs`}>{activity.icon}</span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <h4 className="font-extrabold text-slate-800 text-[13px] truncate">{formatToTitleCase(activity.title)}</h4>
-                            <span className="text-[9px] text-slate-400 font-bold">{activity.category}</span>
-                        </div>
-                    </div>
-
-                    {/* Dynamic Form Fields */}
-                    {activityType === 'prayer' && (
-                        <div className="space-y-3.5">
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Waktu Salat</label>
-                                <ModernTimePicker
-                                    value={formData.time || ''}
-                                    onChange={(val) => setFormData({ ...formData, time: val })}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Cara Salat</label>
-                                <div className="flex bg-slate-50 p-1 rounded-xl gap-1 border border-slate-100">
-                                    <button
-                                        type="button"
-                                        className={`flex-1 py-2 rounded-lg text-[13px] font-extrabold transition-all flex items-center justify-center gap-1.5 ${formData.isCongregation ? 'bg-emerald-500 text-white shadow-md' : 'bg-transparent text-slate-400'}`}
-                                        onClick={() => setFormData({ ...formData, isCongregation: true })}
-                                    >
-                                        <span className="material-symbols-outlined text-base notranslate">groups</span>
-                                        <span>Berjamaah</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={`flex-1 py-2 rounded-lg text-[13px] font-extrabold transition-all flex items-center justify-center gap-1.5 ${!formData.isCongregation ? 'bg-blue-500 text-white shadow-md' : 'bg-transparent text-slate-400'}`}
-                                        onClick={() => setFormData({ ...formData, isCongregation: false })}
-                                    >
-                                        <span className="material-symbols-outlined text-base notranslate">person</span>
-                                        <span>Sendiri</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {activityType === 'tadarus' && formData.type === 'quran' && (
-                        <div className="space-y-3.5">
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Nama Surat</label>
-                                <input
-                                    type="text"
-                                    placeholder="Contoh: Al-Mulk"
-                                    value={formData.surah || ''}
-                                    onChange={(e) => setFormData({ ...formData, surah: e.target.value })}
-                                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-blue-400 transition-all"
-                                />
-                            </div>
-                            <div className="flex gap-4">
-                                <div className="flex-1">
-                                    <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Ayat Mulai</label>
-                                    <input
-                                        type="number"
-                                        placeholder="1"
-                                        value={formData.ayatStart || ''}
-                                        onChange={(e) => setFormData({ ...formData, ayatStart: e.target.value })}
-                                        className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-blue-400 transition-all text-center"
-                                    />
-                                </div>
-                                <div className="flex-1">
-                                    <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Ayat Selesai</label>
-                                    <input
-                                        type="number"
-                                        placeholder="10"
-                                        value={formData.ayatEnd || ''}
-                                        onChange={(e) => setFormData({ ...formData, ayatEnd: e.target.value })}
-                                        className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-blue-400 transition-all text-center"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {activityType === 'tadarus' && formData.type === 'hijrati' && (
-                        <div className="flex gap-4">
-                            <div className="flex-1">
-                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Jilid</label>
-                                <input
-                                    type="text"
-                                    placeholder="Contoh: 1"
-                                    value={formData.jilid || ''}
-                                    onChange={(e) => setFormData({ ...formData, jilid: e.target.value })}
-                                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-amber-400 transition-all text-center"
-                                />
-                            </div>
-                            <div className="flex-1">
-                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Halaman</label>
-                                <input
-                                    type="number"
-                                    placeholder="1"
-                                    value={formData.page || ''}
-                                    onChange={(e) => setFormData({ ...formData, page: e.target.value })}
-                                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-amber-400 transition-all text-center"
-                                />
-                            </div>
-                        </div>
-                    )}
-
-                    {activityType === 'additional' && (
-                        <div>
-                            <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Catatan</label>
-                            <textarea
-                                placeholder="Tulis catatan..."
-                                value={formData.note || ''}
-                                onChange={(e) => setFormData({ ...formData, note: e.target.value })}
-                                rows={2}
-                                className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 outline-none focus:border-blue-400 transition-all resize-none"
-                            />
-                        </div>
-                    )}
-
-                    {activityType === 'literacy' && (
-                        <div className="space-y-4">
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Judul Buku</label>
-                                <input
-                                    type="text"
-                                    placeholder="Tulis judul buku..."
-                                    value={formData.title || ''}
-                                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-indigo-400 transition-all"
-                                />
-                            </div>
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Halaman</label>
-                                <input
-                                    type="number"
-                                    placeholder="Contoh: 10"
-                                    value={formData.page || ''}
-                                    onChange={(e) => setFormData({ ...formData, page: e.target.value })}
-                                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-extrabold text-slate-800 outline-none focus:border-indigo-400 transition-all text-center"
-                                />
-                            </div>
-                        </div>
-                    )}
-
-                    {activityType === 'note' && (
-                        <div>
-                            <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Catatan Tambahan</label>
-                            <textarea
-                                placeholder="Tulis catatan..."
-                                value={formData.notes || ''}
-                                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                                rows={2}
-                                className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 outline-none focus:border-blue-400 transition-all resize-none"
-                            />
-                        </div>
-                    )}
-                </div>
-
-                {/* Footer */}
-                <div className="px-4 pb-4 pt-0">
-                    <button
-                        onClick={handleSave}
-                        disabled={isSaving}
-                        className={`w-full py-3 rounded-2xl font-extrabold text-sm transition-all ${isSaving
-                            ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                            : 'bg-gradient-to-r from-blue-500 to-sky-500 text-white shadow-lg shadow-blue-200 active:scale-[0.98]'
-                            }`}
-                    >
-                        {isSaving ? (
-                            <span className="flex items-center justify-center gap-2">
-                                <div className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                Menyimpan...
-                            </span>
-                        ) : (
-                            'Simpan Perubahan'
-                        )}
-                    </button>
-                </div>
-            </div>
-        </div>,
-        document.body
-    );
-};
-
-const HistoryHeader = ({ user }) => {
-    const navigate = useNavigate();
-
-    return (
-        <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-                <div className="size-12 rounded-full ring-2 ring-teal-400/70 ring-offset-2 ring-offset-blue-50 shrink-0 overflow-hidden">
-                    {user?.photo ? (
-                        <img src={user.photo} alt="Avatar" className="size-full rounded-full object-cover" style={{ objectPosition: 'center 35%' }} />
-                    ) : (
-                        <div className={`size-full rounded-full bg-gradient-to-br ${user?.color || 'from-blue-400 to-blue-600'} flex items-center justify-center text-white font-bold text-lg`}>
-                            {user?.initials || user?.name?.substring(0, 2).toUpperCase() || 'S'}
-                        </div>
-                    )}
-                </div>
-                <div>
-                    <h1 className="text-lg font-extrabold text-slate-800 leading-tight">Riwayat Ibadahku ✨</h1>
-                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">Lihat semua kebaikanmu! 🤲</p>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-// Hero Stats Component - Fun & Colorful for Kids
-const HeroStats = ({ stats }) => {
-    const pendingCount = stats?.pendingCount || 0;
-    const monthCount = stats?.monthCount || 0;
-
-    // Calculate Monthly Target (approx days in month * daily target)
-    const dailyTarget = stats?.targetDaily || 8;
-    const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
-    const monthlyTarget = daysInMonth * dailyTarget;
-
-    return (
-        <div className="grid grid-cols-2 gap-4">
-            {/* Card 1: Verifikasi - Pending activities counter (styled like Total Ibadah) */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-tr from-emerald-400 via-green-500 to-teal-500 p-3.5 shadow-lg shadow-emerald-200/50 group hover:scale-[1.02] transition-all duration-500">
-                {/* Fun Background Blobs */}
-                <div className="absolute top-0 right-0 w-24 h-24 bg-white/20 rounded-full -mr-6 -mt-6 blur-2xl group-hover:blur-3xl transition-all duration-700"></div>
-                <div className="absolute bottom-0 left-0 w-20 h-20 bg-teal-300/20 rounded-full -ml-6 -mb-6 blur-xl"></div>
-
-                {/* Floating Icons */}
-                <div className="absolute top-3 right-8 text-white/20 text-sm">✓</div>
-                <div className="absolute bottom-4 right-4 text-white/10 text-xl rotate-12">✦</div>
-
-                <div className="relative z-10 flex flex-col justify-between h-full min-h-[90px]">
-                    <div className="flex items-center justify-between mb-2">
-                        <div className="size-8 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-md shadow-inner border border-white/20 ring-1 ring-white/10">
-                            <span className="text-base drop-shadow-sm">⏳</span>
-                        </div>
-                        <div className="px-2 py-0.5 rounded-full bg-white/20 border border-white/20 backdrop-blur-md shadow-sm flex items-center justify-center">
-                            <span className="text-[9px] font-bold text-white tracking-wide uppercase">VERIFIKASI</span>
-                        </div>
-                    </div>
-
-                    <div>
-                        <p className="text-[10px] font-bold text-emerald-50 uppercase tracking-wider mb-0.5 opacity-90">Belum dinilai
-
-                        </p>
-                        <h2 className="text-2xl font-black text-white tracking-tight leading-none drop-shadow-sm">
-                            {pendingCount}
-                        </h2>
-                    </div>
-                </div>
-            </div>
-
-            {/* Card 2: Ibadahku (Activities) - Fun & Playful Purple */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-tr from-purple-500 via-indigo-500 to-violet-500 p-3.5 shadow-lg shadow-purple-200/50 group hover:scale-[1.02] transition-all duration-500">
-                {/* Fun Background Blobs */}
-                <div className="absolute top-0 right-0 w-24 h-24 bg-white/20 rounded-full -mr-6 -mt-6 blur-2xl group-hover:blur-3xl transition-all duration-700"></div>
-                <div className="absolute bottom-0 left-0 w-20 h-20 bg-fuchsia-300/20 rounded-full -ml-6 -mb-6 blur-xl"></div>
-
-                {/* Floating Icons */}
-                <FaMosque className="absolute top-3 right-8 text-white/20 text-sm" />
-                <FaHeart className="absolute bottom-4 right-4 text-white/10 text-xl rotate-12 animate-pulse" />
-
-                <div className="relative z-10 flex flex-col justify-between h-full min-h-[90px]">
-                    <div className="flex items-center justify-between mb-2">
-                        <div className="size-8 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-md shadow-inner border border-white/20 ring-1 ring-white/10">
-                            <span className="text-base drop-shadow-sm">🕌</span>
-                        </div>
-                        <div className="px-2 py-0.5 rounded-full bg-white/20 border border-white/20 backdrop-blur-md shadow-sm flex items-center justify-center">
-                            <span className="text-[9px] font-bold text-white tracking-wide uppercase">Bulan Ini</span>
-                        </div>
-                    </div>
-
-                    <div>
-                        <p className="text-[10px] font-bold text-indigo-50 uppercase tracking-wider mb-0.5 opacity-90">Total Ibadah</p>
-                        <h2 className="text-2xl font-black text-white tracking-tight leading-none drop-shadow-sm">
-                            {monthCount}
-                        </h2>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
 
 
 
@@ -1214,29 +491,28 @@ const HistoryMobile = () => {
                                                         </div>
 
                                                         {/* Activities for this date */}
-                                                        <div className="space-y-0">
+                                                        <div className="px-4 pt-3 pb-4 space-y-3">
                                                             {dateActivities.map((activity) => {
                                                                 const statusConfig = getStatusConfig(activity.status);
                                                                 const activityConfig = getActivityConfig(activity.category, activity.title);
                                                                 const isExpanded = expandedCards[activity.id];
 
                                                                 return (
-                                                                    <div key={activity.id} className="mb-4 mx-4">
+                                                                    <div
+                                                                        key={activity.id}
+                                                                        className="bg-white rounded-[1.5rem] shadow-sm border border-slate-100 overflow-hidden transition-all duration-300 ring-1 ring-slate-100/50"
+                                                                    >
+                                                                        {/* Ticket Stub (Main Header) */}
                                                                         <div
-                                                                            className={`bg-white rounded-2xl p-4 transition-all duration-300 border border-slate-200 shadow-sm ${isExpanded ? 'ring-1 ring-blue-100 border-blue-200' : ''}`}
+                                                                            onClick={() => toggleCardExpansion(activity.id)}
+                                                                            className="p-4 relative cursor-pointer active:bg-slate-50 transition-colors"
                                                                         >
-                                                                            {/* Header Section */}
-                                                                            <div
-                                                                                className="flex items-start gap-3.5 cursor-pointer"
-                                                                                onClick={() => toggleCardExpansion(activity.id)}
-                                                                            >
+                                                                            <div className="flex items-start gap-4">
                                                                                 {/* Icon Box - Activity Based Color from worshipConfig */}
                                                                                 {(() => {
-                                                                                    // Get icon config from worshipConfig using activity.originalId (e.g. 'subuh', 'dhuha')
                                                                                     let iconConfig = getIconConfig(activity.originalId);
 
                                                                                     // Fallback: If no config found (legacy data), try to match by title
-                                                                                    // Check if config is missing OR if it returned the default 'slate' fallback
                                                                                     if (!iconConfig || !activity.originalId || iconConfig.colorName === 'slate') {
                                                                                         const lowerTitle = activity.title?.toLowerCase() || '';
                                                                                         if (lowerTitle.includes("qur'an") || lowerTitle.includes('alquran')) {
@@ -1250,130 +526,165 @@ const HistoryMobile = () => {
 
                                                                                     const IconComponent = iconConfig?.icon || FaStar;
                                                                                     const colorConfig = getColorById(iconConfig?.colorName || 'blue');
+
+                                                                                    // Custom override for Prestasi/Pelanggaran
+                                                                                    const isPrestasi = activity.type === 'Prestasi' || activity.title === 'Prestasi' || activity.category === 'Prestasi';
+                                                                                    const isPelanggaran = activity.type === 'Pelanggaran' || activity.title === 'Pelanggaran' || activity.category === 'Pelanggaran';
+
+                                                                                    let FinalIcon = IconComponent;
+                                                                                    let finalBg = colorConfig?.bg || 'bg-blue-100';
+
+                                                                                    if (isPrestasi) {
+                                                                                        FinalIcon = FaTrophy;
+                                                                                        finalBg = 'bg-blue-500';
+                                                                                    } else if (isPelanggaran) {
+                                                                                        FinalIcon = FaExclamationTriangle;
+                                                                                        finalBg = 'bg-red-500';
+                                                                                    }
+
                                                                                     return (
-                                                                                        <div className={`size-10 rounded-xl ${colorConfig?.bg || 'bg-blue-100'} flex items-center justify-center shrink-0`}>
-                                                                                            <IconComponent className={`text-xl text-white`} />
+                                                                                        <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${finalBg}`}>
+                                                                                            <FinalIcon className="text-xl text-white" />
                                                                                         </div>
                                                                                     );
                                                                                 })()}
 
-                                                                                {/* Main Info */}
+                                                                                {/* Content */}
                                                                                 <div className="flex-1 min-w-0 pt-0.5">
-                                                                                    <div className="flex justify-between items-start">
-                                                                                        <div className="pr-2">
-                                                                                            <h4 className="font-semibold text-slate-800 text-[13px] leading-snug mb-1">
-                                                                                                {activity.title?.toLowerCase() === 'tadarus iqro' ? 'Hijrati' : formatToTitleCase(activity.title)}
-                                                                                            </h4>
-
-                                                                                            {/* Modern Date Pill */}
-                                                                                            <div className="flex items-center gap-2">
-                                                                                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-50 border border-slate-100 text-[10px] font-medium text-slate-500">
-                                                                                                    <span>{activity.rawDate === today ? 'Hari ini' : new Date(activity.rawDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>
-                                                                                                    <span className="size-0.5 bg-slate-300 rounded-full"></span>
-                                                                                                    <span>{activity.time}</span>
-                                                                                                </span>
-                                                                                            </div>
-                                                                                        </div>
-
-                                                                                        {/* Right Side: Points & Status */}
-                                                                                        <div className="flex flex-col items-end shrink-0 pl-1">
-                                                                                            {activity.points > 0 && (
-                                                                                                <span className="text-blue-500 font-bold text-xs mb-0.5">+{activity.points}</span>
-                                                                                            )}
-                                                                                            <span className={`text-[9px] font-semibold ${statusConfig.isPending ? 'text-yellow-600' : statusConfig.color}`}>
-                                                                                                {statusConfig.label}
-                                                                                            </span>
-                                                                                        </div>
+                                                                                    <h4 className="text-[13px] font-semibold text-slate-800 line-clamp-2 leading-snug mb-1">
+                                                                                        {activity.title?.toLowerCase() === 'tadarus iqro' ? 'Hijrati' : formatToTitleCase(activity.title)}
+                                                                                    </h4>
+                                                                                    {/* Date Badge */}
+                                                                                    <div className="flex items-center gap-2">
+                                                                                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-50 border border-slate-100 text-[10px] font-medium text-slate-500">
+                                                                                            <span>{(() => {
+                                                                                                const now = new Date();
+                                                                                                const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                                                                                                return activity.rawDate === todayStr ? 'Hari ini' : new Date(activity.rawDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                                                                                            })()}</span>
+                                                                                            <span className="size-0.5 bg-slate-300 rounded-full"></span>
+                                                                                            <span>{activity.time || '00:00'}</span>
+                                                                                        </span>
                                                                                     </div>
                                                                                 </div>
 
-                                                                                {/* Chevron */}
-                                                                                <FaChevronDown className={`text-slate-300 text-lg transition-transform duration-300 pt-1 ${isExpanded ? 'rotate-180' : ''}`} />
-                                                                            </div>
-
-                                                                            {/* Expanded Content */}
-                                                                            {
-                                                                                isExpanded && (
-                                                                                    <div className="mt-4 pt-4 border-t border-dashed border-slate-200 animate-fadeIn relative">
-                                                                                        {/* Decorative Circles for 'Ticket' Look */}
-                                                                                        <div className="absolute -left-6 top-[-9px] w-5 h-5 bg-white rounded-full border border-slate-100"></div>
-                                                                                        <div className="absolute -right-6 top-[-9px] w-5 h-5 bg-white rounded-full border border-slate-100"></div>
-
-                                                                                        <div className="space-y-4 px-1">
-                                                                                            {/* Kategori */}
-                                                                                            <div className="flex items-center">
-                                                                                                <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Kategori</span>
-                                                                                                <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
-                                                                                                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${activityConfig.bg || activity.categoryBg || 'bg-pink-100'} ${activityConfig.color || activity.categoryColor || 'text-pink-600'}`}>
-                                                                                                    {activity.category}
-                                                                                                </span>
-                                                                                            </div>
-
-                                                                                            {/* Keterangan */}
-                                                                                            <div className="flex items-start">
-                                                                                                <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0 pt-px">Keterangan</span>
-                                                                                                <span className="text-[10px] font-bold text-slate-400 mr-2 pt-px">:</span>
-                                                                                                <div className="flex-1">
-                                                                                                    {(activity.subtitle || activity.notes) ? (
-                                                                                                        <p className="text-[11px] text-slate-700 font-medium leading-relaxed italic">
-                                                                                                            "{activity.subtitle || activity.notes}"
-                                                                                                        </p>
-                                                                                                    ) : (
-                                                                                                        <p className="text-[11px] text-slate-400 font-medium italic">
-                                                                                                            -
-                                                                                                        </p>
-                                                                                                    )}
-                                                                                                </div>
-                                                                                            </div>
-
-                                                                                            {/* Status */}
-                                                                                            <div className="flex items-center">
-                                                                                                <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Status</span>
-                                                                                                <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
-                                                                                                <div className="flex items-center gap-2">
-                                                                                                    {statusConfig.isPending ? (
-                                                                                                        <div className="flex items-center gap-2 animate-pulse">
-                                                                                                            <FaHourglassHalf className="text-yellow-600 text-sm" />
-                                                                                                            <span className="text-[11px] font-semibold text-yellow-600">
-                                                                                                                {statusConfig.label}
-                                                                                                            </span>
-                                                                                                        </div>
-                                                                                                    ) : (
-                                                                                                        <div className="flex items-center gap-1.5 text-[11px] font-semibold">
-                                                                                                            <span className="material-symbols-outlined notranslate text-base text-slate-400">calendar_month</span>
-                                                                                                            <span>{statusConfig.label}</span>
-                                                                                                        </div>
-                                                                                                    )}
-                                                                                                </div>
-                                                                                            </div>
-
-                                                                                            {/* Edit Button - Disabled when verified */}
-                                                                                            <div className="mt-4 pt-3 border-t border-slate-100">
-                                                                                                {statusConfig.isPending ? (
-                                                                                                    <button
-                                                                                                        onClick={(e) => {
-                                                                                                            e.stopPropagation();
-                                                                                                            setEditingActivity(activity);
-                                                                                                        }}
-                                                                                                        className="w-full py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center gap-2 transition-all hover:bg-blue-100 active:scale-[0.98] border border-blue-100"
-                                                                                                    >
-                                                                                                        <FaPen className="text-xs" />
-                                                                                                        <span>Edit Laporan</span>
-                                                                                                    </button>
-                                                                                                ) : (
-                                                                                                    <button
-                                                                                                        disabled
-                                                                                                        className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-slate-200"
-                                                                                                    >
-                                                                                                        <FaCheckCircle className="text-xs" />
-                                                                                                        <span>Sudah Diverifikasi</span>
-                                                                                                    </button>
-                                                                                                )}
-                                                                                            </div>
+                                                                                {/* Right Side - Points & Chevron */}
+                                                                                <div className="flex items-start gap-2 shrink-0 pl-1">
+                                                                                    <div className="text-right">
+                                                                                        <div className={`text-xs font-bold mb-0.5 ${activity.points >= 0 ? 'text-blue-500' : 'text-red-500'}`}>
+                                                                                            {activity.points >= 0 ? '+' : ''}{activity.points}
+                                                                                        </div>
+                                                                                        <div className={`text-[9px] font-semibold ${statusConfig.isPending ? 'text-yellow-600' : 'text-slate-400'}`}>
+                                                                                            {statusConfig.isPending ? 'Menunggu' : statusConfig.label}
                                                                                         </div>
                                                                                     </div>
-                                                                                )
-                                                                            }
+                                                                                    <div className={`text-slate-300 transition-transform duration-300 mt-1 ${isExpanded ? 'rotate-180' : ''}`}>
+                                                                                        <FaChevronDown className="text-lg" />
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        {/* Expanded Ticket Body */}
+                                                                        <div className={`transition-all duration-300 ease-in-out ${isExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'} overflow-hidden`}>
+                                                                            {/* Dashed Separator with Cutouts */}
+                                                                            <div className="relative flex items-center h-4 overflow-hidden">
+                                                                                <div className="w-full border-t border-dashed border-slate-100"></div>
+                                                                                {/* Left Cutout */}
+                                                                                <div className="absolute -left-2 size-4 bg-[#F8FAFC] rounded-full shadow-[inset_-1px_0_2px_rgba(0,0,0,0.02)]"></div>
+                                                                                {/* Right Cutout */}
+                                                                                <div className="absolute -right-2 size-4 bg-[#F8FAFC] rounded-full shadow-[inset_1px_0_2px_rgba(0,0,0,0.02)]"></div>
+                                                                            </div>
+
+                                                                            {/* Detail Content */}
+                                                                            <div className="px-4 pb-4 pt-1 space-y-4">
+                                                                                {/* Kategori */}
+                                                                                <div className="flex items-center">
+                                                                                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Kategori</span>
+                                                                                    <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
+                                                                                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${activityConfig.bg || activity.categoryBg || 'bg-blue-100'} ${activityConfig.color || activity.categoryColor || 'text-blue-600'}`}>
+                                                                                        {activity.category}
+                                                                                    </span>
+                                                                                </div>
+
+                                                                                {/* Keterangan */}
+                                                                                <div className="flex items-start">
+                                                                                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0 pt-px">Keterangan</span>
+                                                                                    <span className="text-[10px] font-bold text-slate-400 mr-2 pt-px">:</span>
+                                                                                    <div className="flex-1">
+                                                                                        {(() => {
+                                                                                            const rawNote = activity.subtitle || activity.notes;
+                                                                                            if (!rawNote) {
+                                                                                                return (
+                                                                                                    <p className="text-[11px] text-slate-400 font-medium italic">-</p>
+                                                                                                );
+                                                                                            }
+                                                                                            // EYD formatting for Prestasi/Pelanggaran notes
+                                                                                            const isPrestasi = activity.category === 'Prestasi' || activity.type === 'Prestasi';
+                                                                                            const isPelanggaran = activity.category === 'Pelanggaran' || activity.type === 'Pelanggaran';
+                                                                                            let displayNote = rawNote;
+                                                                                            if (isPrestasi || isPelanggaran) {
+                                                                                                // EYD: Capitalize first letter and ensure ends with period
+                                                                                                displayNote = rawNote.trim();
+                                                                                                displayNote = displayNote.charAt(0).toUpperCase() + displayNote.slice(1);
+                                                                                                if (!/[.!?]$/.test(displayNote)) {
+                                                                                                    displayNote += '.';
+                                                                                                }
+                                                                                            }
+                                                                                            return (
+                                                                                                <p className="text-[11px] text-slate-700 font-medium leading-relaxed italic">
+                                                                                                    "{displayNote}"
+                                                                                                </p>
+                                                                                            );
+                                                                                        })()}
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                {/* Status */}
+                                                                                <div className="flex items-center">
+                                                                                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Status</span>
+                                                                                    <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
+                                                                                    <div className="flex items-center gap-2">
+                                                                                        {statusConfig.isPending ? (
+                                                                                            <div className="flex items-center gap-2 animate-pulse">
+                                                                                                <FaHourglassHalf className="text-yellow-600 text-sm" />
+                                                                                                <span className="text-[11px] font-semibold text-yellow-600">
+                                                                                                    {statusConfig.label}
+                                                                                                </span>
+                                                                                            </div>
+                                                                                        ) : (
+                                                                                            <div className={`flex items-center gap-2 ${statusConfig.color}`}>
+                                                                                                {statusConfig.icon}
+                                                                                                <span className="text-[11px] font-semibold">{statusConfig.label}</span>
+                                                                                            </div>
+                                                                                        )}
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                {/* Edit/Verified Button */}
+                                                                                <div className="mt-4 pt-3 border-t border-slate-100">
+                                                                                    {statusConfig.isPending ? (
+                                                                                        <button
+                                                                                            onClick={(e) => {
+                                                                                                e.stopPropagation();
+                                                                                                setEditingActivity(activity);
+                                                                                            }}
+                                                                                            className="w-full py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center gap-2 transition-all hover:bg-blue-100 active:scale-[0.98] border border-blue-100"
+                                                                                        >
+                                                                                            <FaPen className="text-xs" />
+                                                                                            <span>Edit Laporan</span>
+                                                                                        </button>
+                                                                                    ) : (
+                                                                                        <button
+                                                                                            disabled
+                                                                                            className="w-full py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-blue-100"
+                                                                                        >
+                                                                                            <FaCheckCircle className="text-xs" />
+                                                                                            <span>Sudah Diverifikasi</span>
+                                                                                        </button>
+                                                                                    )}
+                                                                                </div>
+                                                                            </div>
                                                                         </div>
                                                                     </div>
                                                                 );
@@ -1384,6 +695,7 @@ const HistoryMobile = () => {
                                             })}
                                         </div>
                                     )}
+
                                     {totalPages > 1 && (
                                         <div className="flex flex-col items-center mt-6 mb-8 pt-6 border-t border-slate-50 mx-6">
                                             <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-100">
@@ -1455,46 +767,41 @@ const HistoryMobile = () => {
                                 </div>
                             </div>
 
-
                         </div>
 
-                    </div >
-                </div >
+                    </div>
+                </div>
+            </div>
 
-                {/* Achievement Popup */}
-                {
-                    showPopup && (
-                        <AchievementPopup
-                            onClose={() => setShowPopup(false)}
-                            title="Target Tercapai! 🎯"
-                            message="Masya Allah! Kamu hebat sekali sudah menyelesaikan 8 ibadah wajib hari ini."
-                            points="+50 XP"
-                        />
-                    )
-                }
-
-                {/* Calendar Picker Modal */}
-                <CalendarPicker
-                    isOpen={isCalendarOpen}
-                    onClose={() => setIsCalendarOpen(false)}
-                    selectedDate={dateFilter}
-                    onDateSelect={(date) => {
-                        setDateFilter(date);
-                        if (date) setFilter("Semua");
-                    }}
+            {/* Achievement Popup */}
+            {showPopup && (
+                <AchievementPopup
+                    onClose={() => setShowPopup(false)}
+                    title="Target Tercapai! 🎯"
+                    message="Masya Allah! Kamu hebat sekali sudah menyelesaikan 8 ibadah wajib hari ini."
+                    points="+50 XP"
                 />
+            )}
 
-                {/* Edit Activity Modal */}
-                <EditActivityModal
-                    isOpen={!!editingActivity}
-                    onClose={() => setEditingActivity(null)}
-                    activity={editingActivity}
-                    onSave={handleSaveEdit}
-                />
-            </div >
+            {/* Calendar Picker Modal */}
+            <CalendarPicker
+                isOpen={isCalendarOpen}
+                onClose={() => setIsCalendarOpen(false)}
+                selectedDate={dateFilter}
+                onDateSelect={(date) => {
+                    setDateFilter(date);
+                    if (date) setFilter("Semua");
+                }}
+            />
 
-
-        </div >
+            {/* Edit Activity Modal */}
+            <EditActivityModal
+                isOpen={!!editingActivity}
+                onClose={() => setEditingActivity(null)}
+                activity={editingActivity}
+                onSave={handleSaveEdit}
+            />
+        </div>
     );
 };
 

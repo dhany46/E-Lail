@@ -80,7 +80,11 @@ const Dashboard = () => {
 
         const todayPoints = verifiedTodayActivities.reduce((sum, a) => sum + a.points, 0);
         const pendingCount = activities.filter(a => a.status === 'Menunggu').length;
-        const todayCount = todayActivities.length; // Show all reported activities for today as progress
+        // Exclude Prestasi/Pelanggaran from daily target count (only student worship activities)
+        const todayCount = todayActivities.filter(a =>
+            a.category !== 'Prestasi' && a.category !== 'Pelanggaran' &&
+            a.type !== 'Prestasi' && a.type !== 'Pelanggaran'
+        ).length;
 
         setStats({
             totalPoints, // Now stores Semester Verified Points

@@ -672,12 +672,17 @@ const ActivityList = ({ activities }) => {
                                                     // Check if config is missing OR if it returned the default 'slate' fallback
                                                     if (!iconConfig || !activity.originalId || iconConfig.colorName === 'slate') {
                                                         const lowerTitle = activity.title?.toLowerCase() || '';
+                                                        const lowerCat = activity.category?.toLowerCase() || '';
                                                         if (lowerTitle.includes("qur'an") || lowerTitle.includes('alquran')) {
                                                             iconConfig = getIconConfig('alquran');
                                                         } else if (lowerTitle.includes('buku') || lowerTitle.includes('literasi')) {
                                                             iconConfig = getIconConfig('literasi');
                                                         } else if (lowerTitle.includes('hijrati') || lowerTitle.includes('iqro')) {
                                                             iconConfig = getIconConfig('hijrati');
+                                                        } else if (lowerTitle.includes('prestasi') || lowerCat.includes('prestasi')) {
+                                                            iconConfig = getIconConfig('prestasi');
+                                                        } else if (lowerTitle.includes('pelanggaran') || lowerCat.includes('pelanggaran')) {
+                                                            iconConfig = getIconConfig('pelanggaran');
                                                         }
                                                     }
 
@@ -698,7 +703,11 @@ const ActivityList = ({ activities }) => {
                                                     {/* Date Badge - Matching History Page Format */}
                                                     <div className="flex items-center gap-2">
                                                         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-50 border border-slate-100 text-[10px] font-medium text-slate-500">
-                                                            <span>{activity.date === new Date().toISOString().split('T')[0] ? 'Hari ini' : new Date(activity.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>
+                                                            <span>{(() => {
+                                                                const now = new Date();
+                                                                const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                                                                return activity.date === todayStr ? 'Hari ini' : new Date(activity.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                                                            })()}</span>
                                                             <span className="size-0.5 bg-slate-300 rounded-full"></span>
                                                             <span>{activity.time}</span>
                                                         </span>
@@ -708,8 +717,8 @@ const ActivityList = ({ activities }) => {
                                                 {/* Right Side Info & Chevron Wrapper */}
                                                 <div className="flex items-start gap-2 shrink-0 pl-1">
                                                     <div className="text-right">
-                                                        <div className="text-xs font-bold text-blue-500 mb-0.5">
-                                                            +{activity.points}
+                                                        <div className={`text-xs font-bold mb-0.5 ${activity.points >= 0 ? 'text-blue-500' : 'text-red-500'}`}>
+                                                            {activity.points >= 0 ? '+' : ''}{activity.points}
                                                         </div>
                                                         <div className={`text-[9px] font-semibold ${statusConfig.isPending ? 'text-yellow-600' : 'text-slate-400'}`}>
                                                             {statusConfig.isPending ? 'Menunggu' : statusConfig.label}

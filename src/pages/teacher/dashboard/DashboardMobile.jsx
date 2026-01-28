@@ -6,12 +6,15 @@ import { getStudents } from '@/services/studentDataService';
 import { getLeaderboard } from '@/services/leaderboardService';
 import { fetchActivitiesForStudents } from '@/services/activityService';
 import MessageModal from '@/components/teacher/messages/MessageModal';
+import InputPointsModal from '@/components/teacher/input/InputPointsModal';
+import { getStudentsByClassName } from '@/services/studentDataService';
 
 const TeacherDashboardMobile = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
     const [toast, setToast] = useState(null);
     const [isMessageModalOpen, setIsMessageModalOpen] = useState(false);
+    const [isInputPointsModalOpen, setIsInputPointsModalOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
     // Data State
@@ -93,12 +96,9 @@ const TeacherDashboardMobile = () => {
         const activeCount = activeStudentIds.size;
 
         // 2. Calculate Rates
-        // Mocking "yesterday" for growth comparison as we don't fetch full history efficiently yet 
-        // For now, let's keep growth logic simple or simulated based on rate
         const currentRate = Math.round((activeCount / totalStudents) * 100);
 
         // Simulate previous rate slightly lower/higher for dynamic effect if real data missing
-        // Or just use 0 if no historical data available in this view
         const prevRate = Math.max(0, currentRate - (Math.random() > 0.5 ? 5 : -5));
         const growth = currentRate - prevRate;
 
@@ -266,6 +266,54 @@ const TeacherDashboardMobile = () => {
 
     if (!user) return null;
 
+    if (isLoading) {
+        return (
+            <div className="pb-32 pt-4 space-y-6 px-2 max-w-md mx-auto animate-pulse">
+                {/* Hero Skeleton */}
+                <div className="h-48 bg-slate-200 rounded-2xl w-full relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]"></div>
+                </div>
+
+                {/* Stats Grid Skeleton */}
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="h-24 bg-slate-100 rounded-2xl"></div>
+                    <div className="h-24 bg-slate-100 rounded-2xl"></div>
+                </div>
+
+                {/* Menu Skeleton */}
+                <div className="bg-white p-4 rounded-2xl ring-1 ring-slate-100 shadow-sm space-y-4">
+                    <div className="w-24 h-4 bg-slate-100 rounded-full"></div>
+                    <div className="flex justify-between gap-2">
+                        {[1, 2, 3, 4, 5].map(i => (
+                            <div key={i} className="flex flex-col items-center gap-2">
+                                <div className="size-14 bg-slate-100 rounded-2xl"></div>
+                                <div className="w-10 h-2 bg-slate-100 rounded-lg"></div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Leaderboard Skeleton */}
+                <div className="bg-white rounded-2xl ring-1 ring-slate-100 shadow-sm p-4 space-y-4">
+                    <div className="flex justify-between items-center">
+                        <div className="w-32 h-4 bg-slate-100 rounded-full"></div>
+                        <div className="w-16 h-6 bg-slate-100 rounded-lg"></div>
+                    </div>
+                    {[1, 2, 3].map(i => (
+                        <div key={i} className="flex items-center gap-3">
+                            <div className="size-11 bg-slate-100 rounded-full shrink-0"></div>
+                            <div className="flex-1 space-y-2">
+                                <div className="w-32 h-3 bg-slate-100 rounded-full"></div>
+                                <div className="w-20 h-2 bg-slate-100 rounded-full"></div>
+                            </div>
+                            <div className="size-8 bg-slate-100 rounded-lg"></div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="pb-32 pt-4 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-700 px-2 max-w-md mx-auto">
 
@@ -337,7 +385,7 @@ const TeacherDashboardMobile = () => {
                 </div>
                 <div className="flex justify-between">
                     <ActionButton icon="face_6" label="Cek Siswa" color="bg-gradient-to-br from-indigo-400 to-indigo-600" onClick={() => navigate('/teacher/students')} />
-                    <ActionButton icon="edit_note" label="Input Nilai" color="bg-gradient-to-br from-rose-400 to-rose-600" />
+                    <ActionButton icon="edit_note" label="Input Nilai" color="bg-gradient-to-br from-rose-400 to-rose-600" onClick={() => setIsInputPointsModalOpen(true)} />
                     <ActionButton icon="volunteer_activism" label="Pesan" color="bg-gradient-to-br from-amber-400 to-orange-500" onClick={() => setIsMessageModalOpen(true)} />
                     <ActionButton icon="description" label="Laporan" color="bg-gradient-to-br from-emerald-400 to-teal-600" onClick={() => navigate('/teacher/reports')} />
                     <ActionButton icon="event_available" label="Absensi" color="bg-gradient-to-br from-blue-400 to-blue-600" />
@@ -395,6 +443,11 @@ const TeacherDashboardMobile = () => {
             <MessageModal
                 isOpen={isMessageModalOpen}
                 onClose={() => setIsMessageModalOpen(false)}
+            />
+
+            <InputPointsModal
+                isOpen={isInputPointsModalOpen}
+                onClose={() => setIsInputPointsModalOpen(false)}
             />
         </div>
     );

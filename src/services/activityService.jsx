@@ -149,6 +149,22 @@ export const getActivityDisplayConfig = (category, title) => {
             categoryBg: 'bg-orange-100',
             categoryColor: 'text-orange-600'
         };
+    } else if (lowerCat.includes('prestasi') || lowerTitle.includes('prestasi')) {
+        config = {
+            bg: 'bg-blue-100',
+            color: 'text-blue-600',
+            icon: 'trophy',
+            categoryBg: 'bg-blue-100',
+            categoryColor: 'text-blue-600'
+        };
+    } else if (lowerCat.includes('pelanggaran') || lowerTitle.includes('pelanggaran')) {
+        config = {
+            bg: 'bg-red-100',
+            color: 'text-red-600',
+            icon: 'report_problem',
+            categoryBg: 'bg-red-100',
+            categoryColor: 'text-red-600'
+        };
     }
 
     return config;

@@ -4,6 +4,7 @@ import { FaWhatsapp } from "react-icons/fa";
 import { useAuth } from '@/context/auth/AuthContext';
 import { getStudentsByClassName } from '@/services/studentDataService';
 import { formatToTitleCase } from '../../../utils/textUtils';
+import { exportToExcel } from '../../../utils/exportUtils';
 import EditStudentModal from '../../../components/ui/modals/EditStudentModal';
 
 const StudentsMobile = () => {
@@ -42,6 +43,42 @@ const StudentsMobile = () => {
             s.nis.includes(searchQuery);
         return matchesSearch;
     });
+
+    const handleExportExcel = () => {
+        if (!students || students.length === 0) {
+            alert('Tidak ada data siswa untuk diekspor');
+            return;
+        }
+
+        // Format data for export
+        const exportData = filteredStudents.map((s, index) => ({
+            "No": index + 1,
+            "Nama Siswa": s.name,
+            "NIS": s.nis,
+            "Kelas": s.class,
+            "Jenis Kelamin": s.gender,
+            "Total Poin": s.totalPoints || 0
+        }));
+
+        const fileName = `Data_Siswa_Kelas_${user.class}_${new Date().toISOString().split('T')[0]}`;
+
+        const columnWidths = [
+            { wch: 5 },  // No
+            { wch: 30 }, // Nama
+            { wch: 15 }, // NIS
+            { wch: 10 }, // Kelas
+            { wch: 15 }, // Gender
+            { wch: 12 }  // Points
+        ];
+
+        const result = exportToExcel(exportData, fileName, "Data Siswa", columnWidths);
+
+        if (result.success) {
+            console.log('Export successful');
+        } else {
+            alert('Gagal mengekspor data: ' + result.error);
+        }
+    };
 
     // Helper to format date
     const formatDateDisplay = (dateString) => {
@@ -84,8 +121,17 @@ const StudentsMobile = () => {
                                 <h3 className="text-lg font-bold text-white">Siswa Kelas {user.class}</h3>
                                 <p className="text-blue-200 text-[11px] font-normal">Total {students.length} Siswa</p>
                             </div>
-                            <div className="size-10 rounded-xl bg-white/20 text-white flex items-center justify-center backdrop-blur-sm border border-white/20">
-                                <Users size={20} />
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={handleExportExcel}
+                                    title="Export to Excel"
+                                    className="size-10 rounded-xl bg-white/20 text-white flex items-center justify-center backdrop-blur-sm border border-white/20 active:scale-95 transition-all"
+                                >
+                                    <span className="material-symbols-outlined text-[20px]">download</span>
+                                </button>
+                                <div className="size-10 rounded-xl bg-white/20 text-white flex items-center justify-center backdrop-blur-sm border border-white/20">
+                                    <Users size={20} />
+                                </div>
                             </div>
                         </div>
 

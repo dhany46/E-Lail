@@ -1,4 +1,4 @@
-import { FaMosque, FaStar, FaBookOpen, FaBook, FaHeart, FaCloudSun, FaSmileWink, FaMagic, FaHandHoldingHeart, FaCommentSlash, FaPray, FaHandsHelping, FaSeedling, FaLeaf, FaGraduationCap, FaPencilAlt, FaUsers, FaHome, FaChild, FaRunning, FaMoon, FaWater, FaHandPaper, FaBroom, FaUtensils, FaBed, FaClock, FaCalendarCheck, FaClipboardCheck, FaThumbsUp, FaHandshake } from 'react-icons/fa';
+import { FaMosque, FaStar, FaBookOpen, FaBook, FaHeart, FaCloudSun, FaSmileWink, FaMagic, FaHandHoldingHeart, FaCommentSlash, FaPray, FaHandsHelping, FaSeedling, FaLeaf, FaGraduationCap, FaPencilAlt, FaUsers, FaHome, FaChild, FaRunning, FaMoon, FaWater, FaHandPaper, FaBroom, FaUtensils, FaBed, FaClock, FaCalendarCheck, FaClipboardCheck, FaThumbsUp, FaHandshake, FaTrophy, FaExclamationTriangle } from 'react-icons/fa';
 import { ConfigRepositorySync } from '../services/storage/repositories/configRepository.js';
 
 // Format text to proper Indonesian EYD (title case with exceptions)
@@ -218,6 +218,9 @@ export const ACTIVITY_CONFIG = {
     'magic_words': { icon: FaMagic, iconId: 'magic', color: 'bg-purple-500', colorName: 'purple' },
     'help_others': { icon: FaHandHoldingHeart, iconId: 'hand_heart', color: 'bg-blue-500', colorName: 'blue' },
     'no_bad_words': { icon: FaCommentSlash, iconId: 'no_talk', color: 'bg-teal-500', colorName: 'teal' },
+    // Prestasi & Pelanggaran
+    'prestasi': { icon: FaTrophy, iconId: 'prestasi', color: 'bg-blue-500', colorName: 'blue' },
+    'pelanggaran': { icon: FaExclamationTriangle, iconId: 'pelanggaran', color: 'bg-red-500', colorName: 'red' },
 };
 
 // Category icons mapping

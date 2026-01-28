@@ -4,6 +4,7 @@ import { FaWhatsapp } from 'react-icons/fa';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
 import { getStudents, getClasses, addStudent, updateStudent, deleteStudent } from '../../../services/studentDataService';
+import { exportToExcel } from '../../../utils/exportUtils';
 
 // --- Custom Date Picker Component ---
 const CustomDatePicker = ({ isOpen, onClose, onSelect, initialDate }) => {
@@ -539,6 +540,43 @@ const StudentsMobile = () => {
         setNewStudent({ nis: '', name: '', class: '', gender: 'Laki-laki', birthPlace: '', birthDate: '', parentPhone: '', photo: '' });
     };
 
+    const handleExportExcel = () => {
+        if (!students || students.length === 0) {
+            alert('Tidak ada data siswa untuk diekspor');
+            return;
+        }
+
+        // Format data for export
+        const exportData = filteredStudents.map((s, index) => ({
+            "No": index + 1,
+            "Nama Siswa": s.name,
+            "NIS": s.nis,
+            "Kelas": s.class,
+            "Jenis Kelamin": s.gender,
+            "No HP Ortu": s.parentPhone || '-'
+        }));
+
+        const fileName = `Data_Siswa_${selectedGrade === 'Semua' ? 'Semua_Kelas' : 'Kelas_' + selectedGrade}_${new Date().toISOString().split('T')[0]}`;
+
+        const columnWidths = [
+            { wch: 5 },  // No
+            { wch: 30 }, // Nama
+            { wch: 15 }, // NIS
+            { wch: 10 }, // Kelas
+            { wch: 15 }, // Gender
+            { wch: 20 }  // Phone
+        ];
+
+        const result = exportToExcel(exportData, fileName, "Data Siswa", columnWidths);
+
+        if (result.success) {
+            // Optional: Show toast or notification
+            console.log('Export successful');
+        } else {
+            alert('Gagal mengekspor data: ' + result.error);
+        }
+    };
+
     const openEditModal = (student) => {
         setEditingStudent(student);
         setNewStudent({
@@ -677,6 +715,15 @@ const StudentsMobile = () => {
                                             className="size-9 rounded-xl bg-white/20 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-white/30 backdrop-blur-sm"
                                         >
                                             <Trash2 size={18} />
+                                        </button>
+                                    )}
+                                    {students.length > 0 && (
+                                        <button
+                                            onClick={handleExportExcel}
+                                            title="Export to Excel"
+                                            className="size-9 rounded-xl bg-white/20 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-white/30 backdrop-blur-sm"
+                                        >
+                                            <span className="material-symbols-outlined text-[20px]">download</span>
                                         </button>
                                     )}
                                     <button

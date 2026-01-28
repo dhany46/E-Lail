@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaExclamationTriangle, FaCheckCircle, FaTrash } from "react-icons/fa";
+import { FaArrowLeft, FaExclamationTriangle, FaCheckCircle, FaTrash, FaHourglassHalf } from "react-icons/fa";
 import { BookOpen, User, Mail, Sparkles, Phone, Camera, ZoomIn, ZoomOut, Check, X } from 'lucide-react';
 import { useAuth } from '../../../context/auth/AuthContext';
 import StudentHeader from '../../../components/student/header/StudentHeader';
@@ -43,6 +43,8 @@ const ProfileMobile = () => {
     const [showLogoutModal, setShowLogoutModal] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
     const [showAboutModal, setShowAboutModal] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
+    const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
 
     // Placeholder handlers to prevent crashing if not defined in truncated view
     const handlePhotoUpload = (e) => {
@@ -51,10 +53,33 @@ const ProfileMobile = () => {
             const reader = new FileReader();
             reader.onload = () => {
                 setCropImageSrc(reader.result);
+                setCropPosition({ x: 0, y: 0 });
+                setCropScale(1);
                 setIsCropModalOpen(true);
             };
             reader.readAsDataURL(file);
         }
+    };
+
+    const handleDragStart = (e) => {
+        setIsDragging(true);
+        const clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+        const clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
+        setDragStart({ x: clientX - cropPosition.x, y: clientY - cropPosition.y });
+    };
+
+    const handleDragMove = (e) => {
+        if (!isDragging) return;
+        const clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+        const clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+        setCropPosition({
+            x: clientX - dragStart.x,
+            y: clientY - dragStart.y
+        });
+    };
+
+    const handleDragEnd = () => {
+        setIsDragging(false);
     };
 
     const handleCropComplete = async () => {
@@ -632,6 +657,13 @@ const ProfileMobile = () => {
                         <div
                             ref={cropAreaRef}
                             className="relative size-[260px] rounded-full border-[4px] border-white/30 shadow-[0_0_0_9999px_rgba(0,0,0,0.7)] z-10 overflow-hidden cursor-move touch-none select-none"
+                            onMouseDown={handleDragStart}
+                            onMouseMove={handleDragMove}
+                            onMouseUp={handleDragEnd}
+                            onMouseLeave={handleDragEnd}
+                            onTouchStart={handleDragStart}
+                            onTouchMove={handleDragMove}
+                            onTouchEnd={handleDragEnd}
                         >
                             <img
                                 src={cropImageSrc}

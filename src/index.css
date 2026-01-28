@@ -107,6 +107,34 @@ body {
   animation: fadeOut 0.5s ease-out forwards;
 }
 
+/* Slide Out Right Animation for Approved Reports */
+@keyframes slideOutRight {
+  0% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    max-height: 150px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+
+  50% {
+    opacity: 0;
+    transform: translateX(30px) scale(0.95);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(50px) scale(0.9);
+    max-height: 0;
+    padding: 0;
+    margin-bottom: 0;
+  }
+}
+
+.animate-slide-out-right {
+  animation: slideOutRight 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
 @keyframes popIn {
   from {
     opacity: 0;
