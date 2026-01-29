@@ -136,8 +136,7 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
                 {/* Points + Action Button (Stacked) */}
                 <div className="shrink-0 flex flex-col items-center gap-1">
                     {/* Points */}
-                    <div className={`flex items-center gap-0.5 ${isPelanggaran ? 'text-red-500' : 'text-blue-500'}`}>
-                        <FaStar className="text-[8px]" />
+                    <div className={`${isPelanggaran ? 'text-red-500' : 'text-blue-500'}`}>
                         <span className="font-bold text-[12px]">{activity.points > 0 ? '+' : ''}{activity.points || 0}</span>
                     </div>
 

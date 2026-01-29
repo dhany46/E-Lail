@@ -6,6 +6,7 @@ import { getStudentsByClassName } from '@/services/studentDataService';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { exportToExcel } from '../../../utils/exportUtils';
 import EditStudentModal from '../../../components/ui/modals/EditStudentModal';
+import InputPointsModal from '@/components/teacher/input/InputPointsModal';
 
 const StudentsMobile = () => {
     const { user } = useAuth();
@@ -14,6 +15,8 @@ const StudentsMobile = () => {
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [editingStudent, setEditingStudent] = useState(null);
     const [expandedId, setExpandedId] = useState(null);
+    const [isInputPointsModalOpen, setIsInputPointsModalOpen] = useState(false);
+    const [selectedStudentForInput, setSelectedStudentForInput] = useState(null);
 
     // Initial Data Load
     const loadStudents = async () => {
@@ -35,6 +38,11 @@ const StudentsMobile = () => {
 
     const toggleExpand = (id) => {
         setExpandedId(expandedId === id ? null : id);
+    };
+
+    const handleInputNilai = (student) => {
+        setSelectedStudentForInput(student);
+        setIsInputPointsModalOpen(true);
     };
 
     // Filter Logic
@@ -105,6 +113,15 @@ const StudentsMobile = () => {
                 onClose={() => setIsEditModalOpen(false)}
                 student={editingStudent}
                 onUpdate={loadStudents}
+            />
+
+            <InputPointsModal
+                isOpen={isInputPointsModalOpen}
+                onClose={() => {
+                    setIsInputPointsModalOpen(false);
+                    setSelectedStudentForInput(null);
+                }}
+                preSelectedStudent={selectedStudentForInput}
             />
             {/* Header Card */}
             <div className="bg-white rounded-[2rem] border border-gray-100 shadow-xl shadow-blue-100/50 relative overflow-hidden">
@@ -229,7 +246,13 @@ const StudentsMobile = () => {
                                                     >
                                                         Edit Detail
                                                     </button>
-                                                    <button className="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-[11px] font-bold shadow-lg shadow-blue-200 hover:bg-blue-700 transition-colors">
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleInputNilai(student);
+                                                        }}
+                                                        className="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-[11px] font-bold shadow-lg shadow-blue-200 hover:bg-blue-700 transition-colors"
+                                                    >
                                                         Input Nilai
                                                     </button>
                                                 </div>
