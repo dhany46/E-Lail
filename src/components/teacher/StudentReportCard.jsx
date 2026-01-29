@@ -130,23 +130,18 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
                         <span>{dateInfo.label}</span>
                         <span>•</span>
                         <span>{inputTime}</span>
-                        {isSalatWajib && executionTime && (
-                            <>
-                                <span>•</span>
-                                <span className="text-emerald-500">{executionTime}</span>
-                            </>
-                        )}
                     </div>
                 </div>
 
-                {/* Points */}
-                <div className={`flex items-center gap-1 shrink-0 ${isPelanggaran ? 'text-red-500' : 'text-blue-500'}`}>
-                    <FaStar className="text-[8px]" />
-                    <span className="font-bold text-[12px]">{activity.points > 0 ? '+' : ''}{activity.points || 0}</span>
-                </div>
+                {/* Points + Action Button (Stacked) */}
+                <div className="shrink-0 flex flex-col items-center gap-1">
+                    {/* Points */}
+                    <div className={`flex items-center gap-0.5 ${isPelanggaran ? 'text-red-500' : 'text-blue-500'}`}>
+                        <FaStar className="text-[8px]" />
+                        <span className="font-bold text-[12px]">{activity.points > 0 ? '+' : ''}{activity.points || 0}</span>
+                    </div>
 
-                {/* Action Button */}
-                <div className="shrink-0">
+                    {/* Action Button */}
                     {isPending ? (
                         <button
                             onClick={handleApprove}
