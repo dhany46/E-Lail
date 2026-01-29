@@ -359,7 +359,7 @@ const ReportManagementMobile = () => {
     if (!user) return null;
 
     return (
-        <div className="pb-32 pt-2 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 px-4">
+        <div className="pb-32 pt-2 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 px-2">
 
             {/* Loading State */}
             {isLoading && (

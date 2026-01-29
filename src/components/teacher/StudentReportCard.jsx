@@ -103,14 +103,14 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
 
     return (
         <div
-            className={`p-3 rounded-xl border bg-white border-slate-100 hover:shadow-sm overflow-hidden transition-all ${!isLast ? 'mb-2' : ''} ${isExiting
+            className={`p-2.5 rounded-xl border bg-white border-slate-100 hover:shadow-sm overflow-hidden transition-all ${!isLast ? 'mb-2' : ''} ${isExiting
                 ? 'animate-slide-out-right'
                 : ''
                 }`}
             style={isExiting ? { animationFillMode: 'forwards' } : {}}
         >
             {/* Main Row: Icon + Title + Points + Button */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
                 {/* Icon */}
                 <div className={`size-8 rounded-lg ${colorConfig?.bg || 'bg-blue-500'} flex items-center justify-center shrink-0 shadow-sm`}>
                     {IconComponent && <IconComponent className="text-xs text-white" />}
@@ -151,12 +151,12 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
                         <button
                             onClick={handleApprove}
                             disabled={isApproving}
-                            className={`px-2.5 py-1.5 rounded-lg font-semibold text-[11px] flex items-center gap-1 transition-all duration-300 overflow-hidden ${isApproving
-                                ? 'bg-emerald-600 text-white scale-110 shadow-lg shadow-emerald-300'
-                                : 'bg-emerald-500 text-white hover:bg-emerald-600 active:scale-[0.97]'
+                            className={`px-2.5 py-1.5 rounded-lg font-semibold text-[11px] flex items-center gap-1 ${isApproving
+                                ? 'bg-emerald-600 text-white opacity-70'
+                                : 'bg-emerald-500 text-white hover:bg-emerald-600'
                                 }`}
                         >
-                            <FaCheck className={`text-[8px] transition-transform duration-300 ${isApproving ? 'scale-125 animate-bounce' : ''}`} />
+                            <FaCheck className="text-[8px]" />
                             {isApproving ? '✓' : 'Setujui'}
                         </button>
                     ) : (

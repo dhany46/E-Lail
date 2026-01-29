@@ -168,12 +168,12 @@ const TeacherDashboardMobile = () => {
     const ActionButton = ({ icon, label, color, onClick }) => (
         <button
             onClick={onClick}
-            className="flex flex-col items-center gap-1.5 min-w-[70px] group"
+            className="flex flex-col items-center gap-1.5 w-full group"
         >
-            <div className={`size-14 rounded-2xl ${color} flex items-center justify-center text-white shadow-lg shadow-current/20 group-active:scale-90 transition-all border-[3px] border-white`}>
-                <span className="material-symbols-outlined text-2xl font-bold">{icon}</span>
+            <div className={`size-12 sm:size-14 rounded-2xl ${color} flex items-center justify-center text-white shadow-lg shadow-current/20 group-active:scale-90 transition-all border-[3px] border-white`}>
+                <span className="material-symbols-outlined text-xl sm:text-2xl font-bold">{icon}</span>
             </div>
-            <span className="text-[9px] font-black text-gray-500 text-center leading-tight uppercase tracking-wide px-1">{label}</span>
+            <span className="text-[8px] sm:text-[9px] font-black text-gray-500 text-center leading-tight uppercase tracking-wide px-0.5 line-clamp-2">{label}</span>
         </button>
     );
 
@@ -383,7 +383,7 @@ const TeacherDashboardMobile = () => {
                     <div className="w-1 h-4 bg-indigo-500 rounded-full"></div>
                     <h3 className="font-black text-gray-800 uppercase tracking-widest text-[10px]">Menu Utama</h3>
                 </div>
-                <div className="flex justify-between">
+                <div className="grid grid-cols-5 gap-2">
                     <ActionButton icon="face_6" label="Cek Siswa" color="bg-gradient-to-br from-indigo-400 to-indigo-600" onClick={() => navigate('/teacher/students')} />
                     <ActionButton icon="edit_note" label="Input Nilai" color="bg-gradient-to-br from-rose-400 to-rose-600" onClick={() => setIsInputPointsModalOpen(true)} />
                     <ActionButton icon="volunteer_activism" label="Pesan" color="bg-gradient-to-br from-amber-400 to-orange-500" onClick={() => setIsMessageModalOpen(true)} />
