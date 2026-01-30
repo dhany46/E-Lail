@@ -93,7 +93,7 @@ export const getStudents = async () => {
         .from('students')
         .select(`
             *,
-            classes ( name )
+            classes!class_id ( name )
         `)
         .order('name');
 
