@@ -4,7 +4,7 @@ import { useAuth } from '@/context/auth/AuthContext';
 import { getStudentsByClassName } from '@/services/studentDataService';
 import Toast from '@/components/ui/feedback/Toast';
 
-const InputPointsModal = ({ isOpen, onClose }) => {
+const InputPointsModal = ({ isOpen, onClose, preSelectedStudent = null }) => {
     const { user } = useAuth();
     const [students, setStudents] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -30,6 +30,14 @@ const InputPointsModal = ({ isOpen, onClose }) => {
             loadStudents();
         }
     }, [user, isOpen]);
+
+    // Auto-select preSelectedStudent when provided
+    useEffect(() => {
+        if (preSelectedStudent && isOpen) {
+            setSelectedStudentId(preSelectedStudent.id);
+            setSearchQuery(preSelectedStudent.name);
+        }
+    }, [preSelectedStudent, isOpen]);
 
     // Body class for scroll lock
     useEffect(() => {

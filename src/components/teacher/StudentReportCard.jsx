@@ -103,14 +103,14 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
 
     return (
         <div
-            className={`p-3 rounded-xl border bg-white border-slate-100 hover:shadow-sm overflow-hidden transition-all ${!isLast ? 'mb-2' : ''} ${isExiting
+            className={`p-2.5 rounded-xl border bg-white border-slate-100 hover:shadow-sm overflow-hidden transition-all ${!isLast ? 'mb-2' : ''} ${isExiting
                 ? 'animate-slide-out-right'
                 : ''
                 }`}
             style={isExiting ? { animationFillMode: 'forwards' } : {}}
         >
             {/* Main Row: Icon + Title + Points + Button */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
                 {/* Icon */}
                 <div className={`size-8 rounded-lg ${colorConfig?.bg || 'bg-blue-500'} flex items-center justify-center shrink-0 shadow-sm`}>
                     {IconComponent && <IconComponent className="text-xs text-white" />}
@@ -130,33 +130,27 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
                         <span>{dateInfo.label}</span>
                         <span>•</span>
                         <span>{inputTime}</span>
-                        {isSalatWajib && executionTime && (
-                            <>
-                                <span>•</span>
-                                <span className="text-emerald-500">{executionTime}</span>
-                            </>
-                        )}
                     </div>
                 </div>
 
-                {/* Points */}
-                <div className={`flex items-center gap-1 shrink-0 ${isPelanggaran ? 'text-red-500' : 'text-blue-500'}`}>
-                    <FaStar className="text-[8px]" />
-                    <span className="font-bold text-[12px]">{activity.points > 0 ? '+' : ''}{activity.points || 0}</span>
-                </div>
+                {/* Points + Action Button (Stacked) */}
+                <div className="shrink-0 flex flex-col items-center gap-1">
+                    {/* Points */}
+                    <div className={`${isPelanggaran ? 'text-red-500' : 'text-blue-500'}`}>
+                        <span className="font-bold text-[12px]">{activity.points > 0 ? '+' : ''}{activity.points || 0}</span>
+                    </div>
 
-                {/* Action Button */}
-                <div className="shrink-0">
+                    {/* Action Button */}
                     {isPending ? (
                         <button
                             onClick={handleApprove}
                             disabled={isApproving}
-                            className={`px-2.5 py-1.5 rounded-lg font-semibold text-[11px] flex items-center gap-1 transition-all duration-300 overflow-hidden ${isApproving
-                                ? 'bg-emerald-600 text-white scale-110 shadow-lg shadow-emerald-300'
-                                : 'bg-emerald-500 text-white hover:bg-emerald-600 active:scale-[0.97]'
+                            className={`px-2.5 py-1.5 rounded-lg font-semibold text-[11px] flex items-center gap-1 ${isApproving
+                                ? 'bg-emerald-600 text-white opacity-70'
+                                : 'bg-emerald-500 text-white hover:bg-emerald-600'
                                 }`}
                         >
-                            <FaCheck className={`text-[8px] transition-transform duration-300 ${isApproving ? 'scale-125 animate-bounce' : ''}`} />
+                            <FaCheck className="text-[8px]" />
                             {isApproving ? '✓' : 'Setujui'}
                         </button>
                     ) : (

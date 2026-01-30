@@ -45,6 +45,11 @@ const TeacherLeaderboardMobile = () => {
         loadData();
     }, [period, user]);
 
+    // Scroll to top when page loads
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, []);
+
     const formatName = (name) => formatToTitleCase(name);
 
     if (isLoading) {
@@ -228,12 +233,6 @@ const TeacherLeaderboardMobile = () => {
                 </div>
             </div>
 
-            {/* Footer Update Info */}
-            <div className="fixed bottom-0 left-0 right-0 p-6 pointer-events-none">
-                <div className="max-w-md mx-auto bg-white/80 backdrop-blur-md py-3 px-6 rounded-full border border-white/50 shadow-lg text-center">
-                    <p className="text-[8px] font-black text-gray-400 uppercase tracking-[0.2em]">Update Terakhir: {lastUpdate}</p>
-                </div>
-            </div>
 
             {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
         </div>
