@@ -4,10 +4,10 @@ import { FaBell } from "react-icons/fa";
 // --- Helpers ---
 
 const getGreetingMessage = (variant, user) => {
-    // Basic formatting for name
+    // Basic formatting for name - now returns full name
     const formatName = (name) => {
         if (!name) return 'Guru';
-        return name.split(' ')[0]; // Just first name
+        return name; // Full name
     };
 
     const firstName = formatName(user?.name);
