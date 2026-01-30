@@ -176,9 +176,10 @@ const getWeeklyLabel = () => {
  * @param {string} period - 'weekly' or 'semester'
  * @param {string} scope - 'global' or 'class' (Default: 'global')
  * @param {Object} userContext - Current logged in user object (required for 'class' scope)
- * @returns {Promise<{data: Array, currentUser: Object, lastUpdated: number, meta: Object}>}
+ * @param {number|null} limit - Maximum number of students to return (null = all students)
+ * @returns {Promise<{data: Array, currentUser: Object, lastUpdated: number, meta: Object, hasMore: boolean, totalCount: number}>}
  */
-export const getLeaderboard = async (period = 'weekly', scope = 'global', userContext = null) => {
+export const getLeaderboard = async (period = 'weekly', scope = 'global', userContext = null, limit = null) => {
     // Simulate API delay
     await new Promise(resolve => setTimeout(resolve, 400));
 
@@ -221,13 +222,20 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
     // Sort descending
     data.sort((a, b) => b.points - a.points);
 
-    // Add Rank
+    // Add Rank (before limiting)
     const rankedData = data.map((student, index) => ({
         ...student,
         rank: index + 1
     }));
 
-    // Find current user in the ranked data
+    // Store total count before limiting
+    const totalCount = rankedData.length;
+
+    // Apply limit if specified (for lazy loading)
+    const limitedData = limit ? rankedData.slice(0, limit) : rankedData;
+    const hasMore = limit ? rankedData.length > limit : false;
+
+    // Find current user in the FULL ranked data (not limited)
     let currentUser = null;
     if (userContext) {
         // Try to find by ID first (most reliable)
@@ -270,12 +278,14 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
     }
 
     const result = {
-        data: rankedData,
+        data: limitedData,
         currentUser,
         timestamp: Date.now(),
         meta: {
             periodLabel
-        }
+        },
+        hasMore,
+        totalCount
     };
 
     // Save to cache

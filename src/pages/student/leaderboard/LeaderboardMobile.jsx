@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaStar, FaTrophy, FaCrown, FaMedal, FaSearch, FaTimes, FaUsers, FaSchool } from "react-icons/fa";
+import { FaArrowLeft, FaStar, FaTrophy, FaCrown, FaMedal, FaSearch, FaTimes, FaUsers, FaSchool, FaChevronDown, FaChevronUp } from "react-icons/fa";
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { formatToTitleCase } from '../../../utils/textUtils';
@@ -26,6 +26,15 @@ const LeaderboardMobile = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [showAllClass, setShowAllClass] = useState(false);
+
+    // Lazy loading states
+    const [hasMore, setHasMore] = useState(false);
+    const [totalCount, setTotalCount] = useState(0);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+    // Number of students to load initially
+    const INITIAL_LOAD_LIMIT = 10;
 
     // Filtered data based on search query
     const filteredData = useMemo(() => {
@@ -35,9 +44,12 @@ const LeaderboardMobile = () => {
         );
     }, [leaderboardData, searchQuery]);
 
-    // Effect for fetching data
+    // Effect for fetching initial data (only 10 students for class scope)
     useEffect(() => {
         const loadData = async () => {
+            // Reset showAllClass when period or scope changes
+            setShowAllClass(false);
+
             // Only set major loading on first load or if data is empty
             if (leaderboardData.length === 0) {
                 setIsLoading(true);
@@ -48,11 +60,16 @@ const LeaderboardMobile = () => {
             try {
                 const userContext = user ? { ...user, class: user.class || '1 Ar-Rahman' } : { class: '1 Ar-Rahman' };
 
-                const result = await getLeaderboard(period, scope, userContext);
+                // For class scope, initially load only 10 students to reduce database load
+                const limit = scope === 'class' ? INITIAL_LOAD_LIMIT : null;
+                const result = await getLeaderboard(period, scope, userContext, limit);
+
                 setLeaderboardData(result.data);
                 setCurrentUser(result.currentUser);
                 setLastUpdate(formatLastUpdate(result.timestamp));
                 setPeriodLabel(result.meta?.periodLabel || '');
+                setHasMore(result.hasMore || false);
+                setTotalCount(result.totalCount || result.data.length);
             } catch (error) {
                 console.error("Failed to load leaderboard:", error);
             } finally {
@@ -63,6 +80,39 @@ const LeaderboardMobile = () => {
 
         loadData();
     }, [period, scope, user]); // Re-fetch when scope/period/user changes
+
+    // Function to load all students when "View All" is clicked
+    const loadAllStudents = async () => {
+        if (!hasMore || isLoadingMore) return;
+
+        setIsLoadingMore(true);
+        try {
+            const userContext = user ? { ...user, class: user.class || '1 Ar-Rahman' } : { class: '1 Ar-Rahman' };
+
+            // Fetch all students (no limit)
+            const result = await getLeaderboard(period, scope, userContext, null);
+
+            setLeaderboardData(result.data);
+            setHasMore(false);
+            setTotalCount(result.totalCount || result.data.length);
+            setShowAllClass(true);
+        } catch (error) {
+            console.error("Failed to load all students:", error);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    };
+
+    // Handle toggle view all - if expanding and hasMore, load more data
+    const handleToggleViewAll = () => {
+        if (!showAllClass && hasMore) {
+            // Need to load more data from database
+            loadAllStudents();
+        } else {
+            // Just toggle the UI (data already loaded)
+            setShowAllClass(!showAllClass);
+        }
+    };
 
     // Loading state (Full screen only for initial load)
     if (isLoading) {
@@ -398,7 +448,7 @@ const LeaderboardMobile = () => {
                         {/* List */}
                         <div className={`space-y-1.5 px-7 pb-6 transition-opacity duration-300 ${isRefreshing ? 'opacity-50' : 'opacity-100'}`}>
                             <AnimatePresence mode='popLayout'>
-                                {(searchQuery ? filteredData : leaderboardData.slice(3, searchQuery ? 100 : 10)).map((student, index) => {
+                                {(searchQuery ? filteredData : leaderboardData.slice(3, showAllClass ? leaderboardData.length : 10)).map((student, index) => {
                                     const rankChange = student.previousRank ? student.previousRank - student.rank : 0;
                                     return (
                                         <motion.div
@@ -473,6 +523,49 @@ const LeaderboardMobile = () => {
                                     className="text-center py-10"
                                 >
                                     <p className="text-slate-400 text-sm">Tidak ada siswa bernama "{searchQuery}"</p>
+                                </motion.div>
+                            )}
+
+                            {/* View All Class Students Button - Only show for class scope when there are more students */}
+                            {scope === 'class' && !searchQuery && (hasMore || totalCount > 10) && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="pt-4"
+                                >
+                                    <button
+                                        onClick={handleToggleViewAll}
+                                        disabled={isLoadingMore}
+                                        className={`w-full py-3.5 px-4 bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 border border-blue-200 rounded-2xl flex items-center justify-center gap-2 transition-all duration-300 group ${isLoadingMore ? 'opacity-70 cursor-wait' : ''}`}
+                                    >
+                                        {isLoadingMore ? (
+                                            <>
+                                                <div className="size-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                                                <span className="font-bold text-blue-600 text-[13px]">
+                                                    Memuat semua siswa...
+                                                </span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <FaUsers className="text-blue-500 text-sm" />
+                                                <span className="font-bold text-blue-600 text-[13px]">
+                                                    {showAllClass ? 'Sembunyikan' : `Lihat Semua ${totalCount} Siswa Kelas`}
+                                                </span>
+                                                {showAllClass ? (
+                                                    <FaChevronUp className="text-blue-500 text-xs group-hover:-translate-y-0.5 transition-transform" />
+                                                ) : (
+                                                    <FaChevronDown className="text-blue-500 text-xs group-hover:translate-y-0.5 transition-transform" />
+                                                )}
+                                            </>
+                                        )}
+                                    </button>
+
+                                    {/* Show remaining count when collapsed */}
+                                    {!showAllClass && !isLoadingMore && totalCount > 10 && (
+                                        <p className="text-center text-slate-400 text-[11px] mt-2">
+                                            +{totalCount - 10} siswa lainnya di kelasmu
+                                        </p>
+                                    )}
                                 </motion.div>
                             )}
                         </div>
