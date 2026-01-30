@@ -1,22 +1,40 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { auth } from '../../services/auth';
+import { updateLastActivity } from '../../services/auth/supabaseAuthAdapter';
 import PwaLoading from '../../components/ui/common/PwaLoading';
 
 const AuthContext = createContext(null);
 
+// Idle timeout duration (30 minutes in milliseconds)
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
-    // Initialize user from localStorage synchronously to prevent flash redirect
+    // Initialize user from sessionStorage synchronously to prevent flash redirect
     const getInitialUser = () => {
         if (typeof window === 'undefined') return null;
         try {
-            const session = localStorage.getItem('auth_session');
-            return session ? JSON.parse(session)?.user : null;
+            const session = sessionStorage.getItem('auth_session');
+            if (!session) return null;
+
+            // Check if session expired due to idle
+            const lastActivity = sessionStorage.getItem('last_activity');
+            if (lastActivity) {
+                const elapsed = Date.now() - parseInt(lastActivity, 10);
+                if (elapsed > IDLE_TIMEOUT_MS) {
+                    sessionStorage.removeItem('auth_session');
+                    sessionStorage.removeItem('last_activity');
+                    return null;
+                }
+            }
+
+            return JSON.parse(session)?.user;
         } catch { return null; }
     };
 
     const [user, setUser] = useState(getInitialUser);
+    const idleTimerRef = useRef(null);
 
     // Compute if we need PWA splash screen
     const needsPwaSplash = () => {
@@ -38,6 +56,52 @@ export const AuthProvider = ({ children }) => {
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
         return isPwa && isMobile;
     };
+
+    // Handle user activity - reset idle timer
+    const handleUserActivity = useCallback(() => {
+        if (!user) return;
+
+        // Update last activity timestamp
+        updateLastActivity();
+
+        // Reset idle timer
+        if (idleTimerRef.current) {
+            clearTimeout(idleTimerRef.current);
+        }
+
+        idleTimerRef.current = setTimeout(async () => {
+            // Auto logout after idle timeout
+            console.log('[Auth] Idle timeout reached, logging out...');
+            await auth.signOut();
+            setUser(null);
+            window.location.href = '/login';
+        }, IDLE_TIMEOUT_MS);
+    }, [user]);
+
+    // Set up activity listeners for idle detection
+    useEffect(() => {
+        if (!user) return;
+
+        const activityEvents = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'click'];
+
+        // Start idle timer
+        handleUserActivity();
+
+        // Add event listeners
+        activityEvents.forEach(event => {
+            window.addEventListener(event, handleUserActivity, { passive: true });
+        });
+
+        return () => {
+            // Cleanup
+            activityEvents.forEach(event => {
+                window.removeEventListener(event, handleUserActivity);
+            });
+            if (idleTimerRef.current) {
+                clearTimeout(idleTimerRef.current);
+            }
+        };
+    }, [user, handleUserActivity]);
 
     // Initialize auth state from session on mount
     useEffect(() => {
@@ -116,15 +180,14 @@ export const AuthProvider = ({ children }) => {
      */
     const login = (userData) => {
         setUser(userData);
-        // Save to session for compatibility
+        // Save to sessionStorage for browser-close auto logout
         const session = {
             user: userData,
             access_token: `legacy_${Date.now()}`,
             expires_at: Date.now() + (24 * 60 * 60 * 1000)
         };
-        localStorage.setItem('auth_session', JSON.stringify(session));
-        // Also keep legacy key
-        localStorage.setItem('user', JSON.stringify(userData));
+        sessionStorage.setItem('auth_session', JSON.stringify(session));
+        sessionStorage.setItem('last_activity', Date.now().toString());
     };
 
     /**
@@ -145,20 +208,19 @@ export const AuthProvider = ({ children }) => {
         const updatedUser = { ...user, photo: photoUrl };
         setUser(updatedUser);
 
-        // Update session in localStorage to persist across reloads
+        // Update session in sessionStorage
         try {
-            const sessionStr = localStorage.getItem('auth_session');
+            const sessionStr = sessionStorage.getItem('auth_session');
             if (sessionStr) {
                 const session = JSON.parse(sessionStr);
                 if (session.user) {
                     session.user.photo = photoUrl;
-                    // Also update photo_url if that's what we use in session
                     if (session.user.photo_url) session.user.photo_url = photoUrl;
-                    localStorage.setItem('auth_session', JSON.stringify(session));
+                    sessionStorage.setItem('auth_session', JSON.stringify(session));
                 }
             }
         } catch (e) {
-            console.error("Failed to update local session", e);
+            console.error("Failed to update session", e);
         }
     };
 

@@ -1,13 +1,17 @@
 /**
  * Clean Supabase Auth Adapter
  * Connects directly to 'teachers' and 'students' tables.
- * Uses simple session management via localStorage.
+ * Uses sessionStorage for browser-close auto logout.
+ * Includes idle timeout (30 minutes).
  */
 
 import { supabase } from '../../lib/supabaseClient';
 
 // Subscribers for auth state changes
 let authSubscribers = [];
+
+// Idle timeout duration (30 minutes in milliseconds)
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 
 // Notify subscribers
 const notifyAuthChange = (event, session) => {
@@ -16,15 +20,44 @@ const notifyAuthChange = (event, session) => {
     });
 };
 
-// Session Management
+// Session Management - Using sessionStorage for browser close detection
 const saveSession = (session) => {
-    if (session) localStorage.setItem('auth_session', JSON.stringify(session));
-    else localStorage.removeItem('auth_session');
+    if (session) {
+        sessionStorage.setItem('auth_session', JSON.stringify(session));
+        // Track last activity time
+        sessionStorage.setItem('last_activity', Date.now().toString());
+    } else {
+        sessionStorage.removeItem('auth_session');
+        sessionStorage.removeItem('last_activity');
+    }
+};
+
+// Update last activity timestamp
+export const updateLastActivity = () => {
+    if (sessionStorage.getItem('auth_session')) {
+        sessionStorage.setItem('last_activity', Date.now().toString());
+    }
+};
+
+// Check if session is expired due to idle timeout
+const isSessionExpired = () => {
+    const lastActivity = sessionStorage.getItem('last_activity');
+    if (!lastActivity) return false;
+
+    const elapsed = Date.now() - parseInt(lastActivity, 10);
+    return elapsed > IDLE_TIMEOUT_MS;
 };
 
 const getStoredSession = () => {
     try {
-        const session = localStorage.getItem('auth_session');
+        // Check idle timeout first
+        if (isSessionExpired()) {
+            sessionStorage.removeItem('auth_session');
+            sessionStorage.removeItem('last_activity');
+            return null;
+        }
+
+        const session = sessionStorage.getItem('auth_session');
         return session ? JSON.parse(session) : null;
     } catch { return null; }
 };
