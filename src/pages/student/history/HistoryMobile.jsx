@@ -643,7 +643,13 @@ const HistoryMobile = () => {
                                                                                             <span>{(() => {
                                                                                                 const now = new Date();
                                                                                                 const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-                                                                                                return activity.rawDate === todayStr ? 'Hari ini' : new Date(activity.rawDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                                                                                                if (activity.rawDate === todayStr) {
+                                                                                                    return 'Hari ini';
+                                                                                                }
+                                                                                                const activityDate = new Date(activity.rawDate);
+                                                                                                const dayName = activityDate.toLocaleDateString('id-ID', { weekday: 'short' });
+                                                                                                const dateStr = activityDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                                                                                                return `${dayName}, ${dateStr}`;
                                                                                             })()}</span>
                                                                                             <span className="size-0.5 bg-slate-300 rounded-full"></span>
                                                                                             <span>{(() => {

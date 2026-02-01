@@ -425,8 +425,8 @@ export const saveActivity = async (activityId, updateData) => {
 
     // Reconstruct detail based on activity type from form data
     if (updateData.type === 'prayer') {
-        // Prayer activity: format "Berjamaah • 04:45" or "Sendiri • 12:15"
-        const method = updateData.isCongregation ? 'Berjamaah' : 'Sendiri';
+        // Prayer activity: format "Berjamaah • 04:45" or "Sendiri/Munfarid • 12:15"
+        const method = updateData.isCongregation ? 'Berjamaah' : (updateData.aloneLabel || 'Sendiri');
         const time = updateData.time || '12:00';
         payload.detail = `${method} • ${time}`;
     } else if (updateData.type === 'quran') {
