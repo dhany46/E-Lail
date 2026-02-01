@@ -61,14 +61,14 @@ const AboutModal = ({ show, onClose }) => {
                 </button>
 
                 {/* Header Section - Compact */}
-                <div className="bg-gradient-to-b from-cyan-600 to-cyan-900 pt-6 pb-4 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[2rem]">
+                <div className="bg-gradient-to-b from-blue-600 to-indigo-800 pt-6 pb-4 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[2rem]">
 
                     {/* Decorative Background Pattern */}
                     <div className="absolute inset-0 opacity-[0.07]"
                         style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '12px 12px' }}>
                     </div>
                     <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-                    <div className="absolute bottom-0 left-0 w-24 h-24 bg-cyan-500/20 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2"></div>
+                    <div className="absolute bottom-0 left-0 w-24 h-24 bg-blue-500/20 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2"></div>
 
                     <div className="relative z-10 flex flex-col items-center">
                         <style>{`
@@ -84,7 +84,7 @@ const AboutModal = ({ show, onClose }) => {
                             <div
                                 className="absolute -inset-2 rounded-full blur-[2px]"
                                 style={{
-                                    background: 'conic-gradient(from 0deg, #22d3ee, #ffffff, #0891b2, #ffffff, #22d3ee)',
+                                    background: 'conic-gradient(from 0deg, #3b82f6, #ffffff, #6366f1, #ffffff, #3b82f6)',
                                     animation: 'rotateRing 10s linear infinite'
                                 }}
                             ></div>
@@ -98,7 +98,7 @@ const AboutModal = ({ show, onClose }) => {
                             </div>
                         </div>
                         <h3 className="text-white text-xl font-bold tracking-wider mb-1" style={{ fontFamily: '"Poppins", sans-serif' }}>JINGA LAIL</h3>
-                        <p className="text-cyan-50/90 text-[9px] font-semibold tracking-wide uppercase mb-3">Laporan Akhlak Ibadah Literasi</p>
+                        <p className="text-blue-50/90 text-[9px] font-semibold tracking-wide uppercase mb-3">Laporan Akhlak Ibadah Literasi</p>
 
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/10 backdrop-blur-md rounded-full border border-white/20 shadow-inner">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -113,7 +113,7 @@ const AboutModal = ({ show, onClose }) => {
                     {/* App Description based on Subtitle */}
                     <div className="text-center px-1 pb-1">
                         <p className="text-slate-600 text-[10px] leading-relaxed font-medium">
-                            Platform digital untuk <span className="text-cyan-700 font-bold">Laporan</span> perkembangan siswa <span className="text-cyan-700 font-bold">SD Plus 3 Al-Muhajirin</span> yang berfokus pada pembentukan <span className="text-cyan-700 font-bold">Akhlak</span>, ketaatan <span className="text-cyan-700 font-bold">Ibadah</span>, dan budaya <span className="text-cyan-700 font-bold">Literasi</span>.
+                            Platform digital untuk <span className="text-blue-700 font-bold">Laporan</span> perkembangan siswa <span className="text-blue-700 font-bold">SD Plus 3 Al-Muhajirin</span> yang berfokus pada pembentukan <span className="text-blue-700 font-bold">Akhlak</span>, ketaatan <span className="text-blue-700 font-bold">Ibadah</span>, dan budaya <span className="text-blue-700 font-bold">Literasi</span>.
                         </p>
                     </div>
 
@@ -149,18 +149,18 @@ const AboutModal = ({ show, onClose }) => {
                         <div className="bg-slate-50/80 rounded-xl p-2.5 border border-slate-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[0_4px_12px_rgba(37,99,235,0.08)] hover:border-blue-200 transition-all duration-300 relative overflow-hidden group">
 
                             <div className="flex items-center gap-3 relative z-10">
-                                <div className="size-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform duration-300">
+                                <div className="size-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform duration-300">
                                     <User size={14} strokeWidth={2.5} />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <p className="text-slate-800 font-bold text-[10px] truncate" style={{ fontFamily: '"Poppins", sans-serif' }}>Dani Ramdani, S.Kom</p>
-                                    <p className="text-cyan-600 text-[8px] font-semibold truncate">Full Stack Developer</p>
+                                    <p className="text-blue-600 text-[8px] font-semibold truncate">Full Stack Developer</p>
                                 </div>
                             </div>
 
                             {/* Contact Actions - Horizontal Compact */}
                             <div className="flex gap-2 mt-2.5 pt-2 border-t border-slate-200/60">
-                                <a href="mailto:dhany46@gmail.com" className="flex-1 flex items-center justify-center gap-1.5 py-1 text-[9px] font-semibold text-slate-600 bg-white border border-slate-100 hover:bg-cyan-50 hover:text-cyan-600 hover:border-cyan-100 rounded-lg transition-all shadow-sm">
+                                <a href="mailto:dhany46@gmail.com" className="flex-1 flex items-center justify-center gap-1.5 py-1 text-[9px] font-semibold text-slate-600 bg-white border border-slate-100 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-100 rounded-lg transition-all shadow-sm">
                                     <Mail size={10} /> Email
                                 </a>
                                 <a href="https://wa.me/6283820374734" className="flex-1 flex items-center justify-center gap-1.5 py-1 text-[9px] font-semibold text-slate-600 bg-white border border-slate-100 hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-100 rounded-lg transition-all shadow-sm">
@@ -174,7 +174,7 @@ const AboutModal = ({ show, onClose }) => {
                     <div className="pt-1 pb-1">
                         <button
                             onClick={onClose}
-                            className="w-full py-2 bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-500 hover:to-cyan-600 text-white font-bold text-[10px] rounded-xl shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-300 tracking-wide flex items-center justify-center gap-2 group"
+                            className="w-full py-2 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-bold text-[10px] rounded-xl shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-300 tracking-wide flex items-center justify-center gap-2 group"
                             style={{ fontFamily: '"Poppins", sans-serif' }}
                         >
                             <span>Tutup</span>

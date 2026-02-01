@@ -38,11 +38,8 @@ const TeacherDashboardMobile = () => {
             if (user) {
                 setIsLoading(true);
                 try {
-                    const allStudents = await getStudents();
-                    // Filter students by teacher's class
-                    const filtered = user.class
-                        ? allStudents.filter(s => s.class === user.class)
-                        : [];
+                    // Optimized: Fetch only students for this class
+                    const { students: filtered } = await getStudentsByClassName(user.class, { limit: 1000 });
 
                     setClassStudents(filtered);
 

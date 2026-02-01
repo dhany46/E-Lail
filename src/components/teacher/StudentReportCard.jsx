@@ -26,6 +26,8 @@ const resolveIconConfig = (activity) => {
     return iconConfig;
 };
 
+import ConfirmModal from '../../components/ui/modals/ConfirmModal';
+
 // Mini Activity Item inside the card - Responsive layout for small screens
 const ActivityItem = ({ activity, onVerify, onReject, isLast }) => {
     const iconConfig = resolveIconConfig(activity);
@@ -47,6 +49,9 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast }) => {
     const isPending = activity.status === 'Menunggu';
     const [isApproving, setIsApproving] = useState(false);
     const [isExiting, setIsExiting] = useState(false);
+
+    // Modal State
+    const [showRejectModal, setShowRejectModal] = useState(false);
 
     // Smart Date Logic
     const getSmartDateLabel = () => {
@@ -103,8 +108,13 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast }) => {
 
     const [isRejecting, setIsRejecting] = useState(false);
 
-    const handleReject = async (e) => {
+    const handleRejectClick = (e) => {
         e.stopPropagation();
+        setShowRejectModal(true);
+    };
+
+    const handleConfirmReject = async () => {
+        setShowRejectModal(false);
         setIsRejecting(true);
 
         const success = await onReject(activity.id);
@@ -124,6 +134,17 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast }) => {
                 }`}
             style={isExiting ? { animationFillMode: 'forwards' } : {}}
         >
+            <ConfirmModal
+                isOpen={showRejectModal}
+                onClose={() => setShowRejectModal(false)}
+                onConfirm={handleConfirmReject}
+                title="Tolak Laporan?"
+                message="Apakah Anda yakin ingin menolak laporan ini? Poin tidak akan diberikan kepada siswa."
+                confirmText="Tolak Laporan"
+                cancelText="Batal"
+                type="danger"
+            />
+
             {/* Header: Icon + Activity Info */}
             <div className="flex items-start gap-3">
                 {/* Icon */}
@@ -173,7 +194,7 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast }) => {
                 {isPending ? (
                     <div className="flex gap-2.5">
                         <button
-                            onClick={handleReject}
+                            onClick={handleRejectClick}
                             disabled={isApproving || isRejecting}
                             className={`px-4 py-2 rounded-lg font-semibold text-[12px] flex items-center gap-1.5 transition-all shadow-sm ${isRejecting
                                 ? 'bg-red-600 text-white opacity-70'

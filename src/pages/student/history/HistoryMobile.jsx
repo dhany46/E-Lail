@@ -79,7 +79,7 @@ const HistoryMobile = () => {
     const [showPopup, setShowPopup] = useState(false);
     const [expandedCards, setExpandedCards] = useState({});
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(5);
+    const [itemsPerPage] = useState(50);
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [dateFilter, setDateFilter] = useState('');
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -225,7 +225,14 @@ const HistoryMobile = () => {
             // Calculate today's activities count from ALL activities (not paginated)
             const todayCount = allActivities.filter(a => a.rawDate === today).length;
 
-            setStats({ totalPoints, monthCount, pendingCount, todayCount });
+            // Calculate daily counts for all dates
+            const dailyCounts = allActivities.reduce((acc, curr) => {
+                const d = curr.rawDate;
+                acc[d] = (acc[d] || 0) + 1;
+                return acc;
+            }, {});
+
+            setStats({ totalPoints, monthCount, pendingCount, todayCount, dailyCounts });
         };
 
         loadStats();
@@ -512,8 +519,11 @@ const HistoryMobile = () => {
                                     ) : (
                                         <div className="space-y-6 pt-4">
                                             {Object.entries(groupedActivities).map(([date, dateActivities], index) => {
-                                                // Calculate total points for this day
-                                                const dayPointTotal = dateActivities.reduce((sum, item) => sum + item.points, 0);
+                                                // Calculate total points for this day (exclude Ditolak)
+                                                const dayPointTotal = dateActivities.reduce((sum, item) => {
+                                                    if (item.status === 'Ditolak') return sum;
+                                                    return sum + item.points;
+                                                }, 0);
                                                 const totalCountForDate = dateCounts[date] || 0;
 
                                                 return (
@@ -529,7 +539,7 @@ const HistoryMobile = () => {
                                                             </div>
                                                             <div className="flex items-center gap-2">
                                                                 <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100/50 shadow-sm flex items-center gap-1.5">
-                                                                    {totalCountForDate} Aktivitas
+                                                                    {stats.dailyCounts?.[date] || totalCountForDate} Aktivitas
                                                                 </span>
                                                             </div>
                                                         </div>
@@ -540,6 +550,8 @@ const HistoryMobile = () => {
                                                                 const statusConfig = getStatusConfig(activity.status);
                                                                 const activityConfig = getActivityConfig(activity.category, activity.title);
                                                                 const isExpanded = expandedCards[activity.id];
+                                                                const isRejected = activity.status === 'Ditolak';
+                                                                const displayPoints = isRejected ? 0 : activity.points;
 
                                                                 return (
                                                                     <div
@@ -626,9 +638,12 @@ const HistoryMobile = () => {
                                                                                 {/* Right Side - Points & Chevron */}
                                                                                 <div className="flex items-start gap-2 shrink-0 pl-1">
                                                                                     <div className="text-right">
-                                                                                        <div className={`text-xs font-bold mb-0.5 ${activity.points >= 0 ? 'text-blue-500' : 'text-red-500'}`}>
-                                                                                            {activity.points >= 0 ? '+' : ''}{activity.points}
+                                                                                        <div className={`text-xs font-bold mb-0.5 ${isRejected ? 'text-slate-400 line-through decoration-red-500' : (displayPoints >= 0 ? 'text-blue-500' : 'text-red-500')}`}>
+                                                                                            {isRejected ? activity.points : (displayPoints >= 0 ? '+' : '') + displayPoints}
                                                                                         </div>
+                                                                                        {isRejected && (
+                                                                                            <div className="text-[10px] font-bold text-red-500">0 Poin</div>
+                                                                                        )}
                                                                                         <div className={`text-[9px] font-semibold ${statusConfig.isPending ? 'text-yellow-600' : 'text-slate-400'}`}>
                                                                                             {statusConfig.isPending ? 'Menunggu' : statusConfig.label}
                                                                                         </div>
@@ -742,6 +757,14 @@ const HistoryMobile = () => {
                                                                                                 <span>{deletingActivityId === activity.id ? 'Menghapus...' : 'Hapus'}</span>
                                                                                             </button>
                                                                                         </div>
+                                                                                    ) : isRejected ? (
+                                                                                        <button
+                                                                                            disabled
+                                                                                            className="w-full py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-red-100 opacity-80"
+                                                                                        >
+                                                                                            <FaTimesCircle className="text-xs" />
+                                                                                            <span>Laporan Ditolak</span>
+                                                                                        </button>
                                                                                     ) : (
                                                                                         <button
                                                                                             disabled

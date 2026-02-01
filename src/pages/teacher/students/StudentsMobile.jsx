@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, ChevronDown, ChevronUp, Users, School, Calendar, Phone, Trash2 } from 'lucide-react';
+import { Search, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Users, School, Calendar, Phone, Trash2 } from 'lucide-react';
 import { FaWhatsapp } from "react-icons/fa";
 import { useAuth } from '@/context/auth/AuthContext';
 import { getStudentsByClassName } from '@/services/studentDataService';
@@ -18,18 +18,37 @@ const StudentsMobile = () => {
     const [isInputPointsModalOpen, setIsInputPointsModalOpen] = useState(false);
     const [selectedStudentForInput, setSelectedStudentForInput] = useState(null);
 
+    // Pagination State
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalItems, setTotalItems] = useState(0);
+    const [isLoading, setIsLoading] = useState(false);
+    const itemsPerPage = 10;
+
     // Initial Data Load
     const loadStudents = async () => {
         if (user && user.class) {
-            // Fetch students only for the teacher's assigned class
-            const classStudents = await getStudentsByClassName(user.class);
-            setStudents(classStudents);
+            setIsLoading(true);
+            try {
+                // Fetch students with pagination
+                const { students: classStudents, total } = await getStudentsByClassName(user.class, {
+                    page: currentPage,
+                    limit: itemsPerPage
+                });
+                setStudents(classStudents);
+                setTotalPages(Math.ceil(total / itemsPerPage));
+                setTotalItems(total);
+            } catch (error) {
+                console.error("Failed to load students", error);
+            } finally {
+                setIsLoading(false);
+            }
         }
     };
 
     useEffect(() => {
         loadStudents();
-    }, [user]);
+    }, [user, currentPage]);
 
     const handleEdit = (student) => {
         setEditingStudent(student);
@@ -272,6 +291,37 @@ const StudentsMobile = () => {
                         </div>
                     )}
                 </div>
+
+                {/* Pagination Controls - Reports Style */}
+                {totalPages > 1 && (
+                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-col items-center justify-between gap-4 mt-4">
+                        <div className="flex items-center gap-2 order-1">
+                            <button
+                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                disabled={currentPage === 1 || isLoading}
+                                className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50 transition-all active:scale-95"
+                            >
+                                <ChevronLeft size={16} />
+                            </button>
+
+                            <span className="text-xs font-bold text-gray-600 px-2">
+                                Halaman {currentPage}
+                            </span>
+
+                            <button
+                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                disabled={currentPage === totalPages || isLoading}
+                                className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50 transition-all active:scale-95"
+                            >
+                                <ChevronRight size={16} />
+                            </button>
+                        </div>
+
+                        <p className="text-xs font-bold text-gray-400 order-2">
+                            {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, totalItems)} dari {totalItems}
+                        </p>
+                    </div>
+                )}
             </div>
 
 

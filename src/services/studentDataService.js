@@ -180,8 +180,13 @@ export const deleteStudent = async (id) => {
 };
 
 // Fetch students by class name (for Teacher Reports)
-export const getStudentsByClassName = async (className) => {
-    if (!className) return [];
+// Fetch students by class name (for Teacher Reports)
+// Now supports pagination
+export const getStudentsByClassName = async (className, { page = 1, limit = 10 } = {}) => {
+    if (!className) return { students: [], total: 0 };
+
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
 
     // First, get the class ID by name
     const { data: classData, error: classError } = await supabase
@@ -192,19 +197,20 @@ export const getStudentsByClassName = async (className) => {
 
     if (classError || !classData) {
         console.error('Error finding class:', classError);
-        return [];
+        return { students: [], total: 0 };
     }
 
-    // Then get all students in that class
-    const { data: students, error: studentError } = await supabase
+    // Then get students in that class with pagination
+    const { data: students, count, error: studentError } = await supabase
         .from('students')
-        .select('*')
+        .select('*', { count: 'exact' })
         .eq('class_id', classData.id)
-        .order('name');
+        .order('name')
+        .range(from, to);
 
     if (studentError) {
         console.error('Error fetching students by class:', studentError);
-        return [];
+        return { students: [], total: 0 };
     }
 
     // Get activities for these students to calculate total points
@@ -229,7 +235,7 @@ export const getStudentsByClassName = async (className) => {
         }
     }
 
-    return (students || []).map(s => ({
+    const formattedStudents = (students || []).map(s => ({
         id: s.id,
         nis: s.nis,
         name: s.name,
@@ -243,6 +249,11 @@ export const getStudentsByClassName = async (className) => {
         avatar: s.photo_url,
         totalPoints: pointsMap[s.id] || 0
     }));
+
+    return {
+        students: formattedStudents,
+        total: count || 0
+    };
 };
 export const seedClassAndStudentData = () => ({});
 export const seedAdminDemoData = () => ({});

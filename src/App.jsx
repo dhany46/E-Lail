@@ -96,6 +96,8 @@ function App() {
               <Route path="progress" element={<PagePlaceholder title="Misi Harian" />} />
               <Route path="pending" element={<PagePlaceholder title="Menunggu Verifikasi" />} />
               <Route path="notes" element={<PagePlaceholder title="Catatan Guru" />} />
+              <Route path="help" element={<PagePlaceholder title="Bantuan" />} />
+              <Route path="about" element={<PagePlaceholder title="Tentang Aplikasi" />} />
             </Route>
 
             {/* Teacher Routes */}

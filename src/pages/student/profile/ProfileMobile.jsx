@@ -554,61 +554,103 @@ const ProfileMobile = () => {
                         </div>
                     </div>
 
-                    {/* Menu List - Native iOS Style */}
-                    <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
-                        <div
-                            onClick={() => navigate('/student/input')}
-                            className="flex items-center justify-between p-4 border-b border-gray-50 active:bg-gray-50 transition-colors cursor-pointer"
-                        >
-                            <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-500 flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-lg">edit_square</span>
+                    {/* Menu List - Split Sections */}
+                    <div className="space-y-4">
+                        {/* Section 1: Main Features */}
+                        <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
+                            <div className="p-4 bg-gray-50/50 border-b border-gray-100">
+                                <h3 className="font-bold text-xs text-gray-400 uppercase tracking-wider">Aktivitas</h3>
+                            </div>
+                            <div>
+                                <div
+                                    onClick={() => navigate('/student/input')}
+                                    className="flex items-center justify-between p-4 border-b border-gray-50 active:bg-gray-50 transition-colors cursor-pointer"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-500 flex items-center justify-center">
+                                            <span className="material-symbols-outlined text-lg">edit_square</span>
+                                        </div>
+                                        <span className="text-sm font-bold text-gray-800">Catat Ibadah</span>
+                                    </div>
+                                    <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
                                 </div>
-                                <span className="text-sm font-bold text-gray-800">Catat Ibadah 📝</span>
-                            </div>
-                            <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
-                        </div>
-                        <div
-                            onClick={() => navigate('/student/history')}
-                            className="flex items-center justify-between p-4 border-b border-gray-50 active:bg-gray-50 transition-colors cursor-pointer"
-                        >
-                            <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-orange-50 text-orange-500 flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-lg">history_edu</span>
+                                <div
+                                    onClick={() => navigate('/student/history')}
+                                    className="flex items-center justify-between p-4 border-b border-gray-50 active:bg-gray-50 transition-colors cursor-pointer"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-lg bg-orange-50 text-orange-500 flex items-center justify-center">
+                                            <span className="material-symbols-outlined text-lg">history_edu</span>
+                                        </div>
+                                        <span className="text-sm font-bold text-gray-800">Riwayat Ibadah</span>
+                                    </div>
+                                    <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
                                 </div>
-                                <span className="text-sm font-bold text-gray-800">Riwayat Ibadah 📜</span>
-                            </div>
-                            <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
-                        </div>
 
-                        <div
-                            onClick={() => navigate('/student/leaderboard')}
-                            className="flex items-center justify-between p-4 active:bg-gray-50 transition-colors cursor-pointer"
-                        >
-                            <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-yellow-50 text-yellow-500 flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-lg">military_tech</span>
+                                <div
+                                    onClick={() => navigate('/student/leaderboard')}
+                                    className="flex items-center justify-between p-4 active:bg-gray-50 transition-colors cursor-pointer"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-lg bg-yellow-50 text-yellow-500 flex items-center justify-center">
+                                            <span className="material-symbols-outlined text-lg">military_tech</span>
+                                        </div>
+                                        <span className="text-sm font-bold text-gray-800">Leaderboard</span>
+                                    </div>
+                                    <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
                                 </div>
-                                <span className="text-sm font-bold text-gray-800">Leaderboard 🏆</span>
                             </div>
-                            <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
                         </div>
-                    </div>
 
-
-
-                    {/* Logout Button */}
-                    <div className="px-6 pb-8 mt-4">
-                        <button
-                            onClick={() => setShowLogoutModal(true)}
-                            className="group w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-red-500 text-white font-bold active:scale-[0.96] transition-all duration-300 flex items-center justify-center gap-2.5 shadow-lg shadow-rose-300/40 hover:shadow-xl hover:shadow-rose-300/50 outline-none ring-0 border-none"
-                        >
-                            <div className="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center transition-colors group-hover:bg-white/30">
-                                <span className="material-symbols-outlined notranslate text-base group-hover:-translate-x-0.5 transition-transform text-white">logout</span>
+                        {/* Section 2: Others */}
+                        <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
+                            <div className="p-4 bg-gray-50/50 border-b border-gray-100">
+                                <h3 className="font-bold text-xs text-gray-400 uppercase tracking-wider">Lainnya</h3>
                             </div>
-                            <span className="text-xs tracking-wide">Keluar Akun</span>
-                        </button>
+                            <div>
+                                <div
+                                    onClick={() => navigate('/student/help')}
+                                    className="flex items-center justify-between p-4 border-b border-gray-50 active:bg-gray-50 transition-colors cursor-pointer"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-500 flex items-center justify-center">
+                                            <span className="material-symbols-outlined text-lg">contact_support</span>
+                                        </div>
+                                        <span className="text-sm font-bold text-gray-800">Bantuan</span>
+                                    </div>
+                                    <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
+                                </div>
 
+                                <div
+                                    onClick={() => setShowAboutModal(true)}
+                                    className="flex items-center justify-between p-4 border-b border-gray-50 active:bg-gray-50 transition-colors cursor-pointer"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-500 flex items-center justify-center">
+                                            <span className="material-symbols-outlined text-lg">info</span>
+                                        </div>
+                                        <span className="text-sm font-bold text-gray-800">Tentang Aplikasi</span>
+                                    </div>
+                                    <span className="material-symbols-outlined text-gray-400 text-lg">chevron_right</span>
+                                </div>
+
+                                <div
+                                    onClick={() => setShowLogoutModal(true)}
+                                    className="flex items-center justify-between p-4 bg-red-50/50 hover:bg-red-50 transition-colors cursor-pointer group"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center group-active:scale-95 transition-transform shadow-sm shadow-red-100">
+                                            <span className="material-symbols-outlined text-lg">logout</span>
+                                        </div>
+                                        <div>
+                                            <h4 className="font-bold text-sm text-red-600">Keluar Akun</h4>
+                                            <p className="text-[10px] text-red-400 font-medium">Logout dari aplikasi</p>
+                                        </div>
+                                    </div>
+                                    <span className="material-symbols-outlined text-red-300 group-hover:text-red-400 text-lg">chevron_right</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                 </div>

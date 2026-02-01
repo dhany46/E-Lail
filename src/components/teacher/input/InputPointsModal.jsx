@@ -23,7 +23,8 @@ const InputPointsModal = ({ isOpen, onClose, preSelectedStudent = null }) => {
         if (user?.class && isOpen) {
             const loadStudents = async () => {
                 setLoading(true);
-                const data = await getStudentsByClassName(user.class);
+                setLoading(true);
+                const { students: data } = await getStudentsByClassName(user.class, { limit: 1000 });
                 setStudents(data);
                 setLoading(false);
             };

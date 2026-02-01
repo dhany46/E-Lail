@@ -37,7 +37,8 @@ const ReportManagementMobile = () => {
             setIsLoading(true);
             try {
                 // 1. Get Students in Class
-                const students = await getStudentsByClassName(user.class);
+                // 1. Get Students in Class (limit 1000 to get all)
+                const { students } = await getStudentsByClassName(user.class, { limit: 1000 });
                 setAllStudents(students); // Save all students
 
                 if (students.length === 0) {
@@ -514,7 +515,7 @@ const ReportManagementMobile = () => {
                         </div>
 
                         {/* Filter Tabs */}
-                        <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                        <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-1 pb-4">
                             <button
                                 onClick={() => { setFilterStatus('all'); setCurrentPage(1); }}
                                 className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all border ${filterStatus === 'all'

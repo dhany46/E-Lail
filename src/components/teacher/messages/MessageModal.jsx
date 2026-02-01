@@ -25,7 +25,7 @@ const MessageModal = ({ isOpen, onClose }) => {
         if (user?.class && isOpen) {
             const loadStudents = async () => {
                 setLoading(true);
-                const data = await getStudentsByClassName(user.class);
+                const { students: data } = await getStudentsByClassName(user.class, { limit: 1000 });
                 setStudents(data);
                 setLoading(false);
             };
