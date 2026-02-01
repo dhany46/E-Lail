@@ -118,78 +118,91 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast }) => {
 
     return (
         <div
-            className={`p-2.5 rounded-xl border bg-white border-slate-100 hover:shadow-sm overflow-hidden transition-all ${!isLast ? 'mb-2' : ''} ${isExiting
+            className={`p-3.5 rounded-xl border bg-white border-slate-100 hover:shadow-sm overflow-hidden transition-all ${!isLast ? 'mb-2.5' : ''} ${isExiting
                 ? 'animate-slide-out-right'
                 : ''
                 }`}
             style={isExiting ? { animationFillMode: 'forwards' } : {}}
         >
-            {/* Main Row: Icon + Title + Points + Button */}
-            <div className="flex items-center gap-2">
+            {/* Header: Icon + Activity Info */}
+            <div className="flex items-start gap-3">
                 {/* Icon */}
-                <div className={`size-8 rounded-lg ${colorConfig?.bg || 'bg-blue-500'} flex items-center justify-center shrink-0 shadow-sm`}>
-                    {IconComponent && <IconComponent className="text-xs text-white" />}
+                <div className={`size-10 rounded-xl ${colorConfig?.bg || 'bg-blue-500'} flex items-center justify-center shrink-0 shadow-sm`}>
+                    {IconComponent && <IconComponent className="text-base text-white" />}
                 </div>
 
                 {/* Content */}
                 <div className="flex-1 min-w-0">
-                    <h5 className="font-semibold text-[13px] text-slate-700 leading-tight truncate">
+                    {/* Activity Title */}
+                    <h5 className="font-bold text-[14px] text-slate-800 leading-snug">
                         {formatToTitleCase(activity.title)}
                     </h5>
+
+                    {/* Subtitle/Description */}
                     {activity.subtitle && (
-                        <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-1">
+                        <p className="text-[12px] text-slate-500 mt-1">
+                            <span className="font-medium text-slate-400">Ket: </span>
                             {formatToTitleCase(activity.subtitle)}
                         </p>
                     )}
-                    <div className="flex items-center gap-1.5 mt-1 text-[11px] text-slate-400">
-                        <span>{dateInfo.label}</span>
-                        <span>•</span>
-                        <span>{inputTime}</span>
-                    </div>
-                </div>
 
-                {/* Points + Action Buttons (Stacked) */}
-                <div className="shrink-0 flex flex-col items-end gap-1.5">
-                    {/* Points */}
-                    <div className={`${isPelanggaran ? 'text-red-500' : 'text-blue-500'}`}>
-                        <span className="font-bold text-[13px]">{activity.points > 0 ? '+' : ''}{activity.points || 0}</span>
-                    </div>
-
-                    {/* Action Buttons */}
-                    {isPending ? (
-                        <div className="flex gap-2">
-                            <button
-                                onClick={handleReject}
-                                disabled={isApproving || isRejecting}
-                                className={`px-3 py-1.5 rounded-lg font-semibold text-[11px] flex items-center gap-1.5 transition-all ${isRejecting
-                                    ? 'bg-red-600 text-white opacity-70'
-                                    : 'bg-red-500 text-white hover:bg-red-600 active:scale-95'
-                                    }`}
-                            >
-                                <FaTimes className="text-[10px]" />
-                                <span>{isRejecting ? 'OK' : 'Tolak'}</span>
-                            </button>
-                            <button
-                                onClick={handleApprove}
-                                disabled={isApproving || isRejecting}
-                                className={`px-3 py-1.5 rounded-lg font-semibold text-[11px] flex items-center gap-1.5 transition-all ${isApproving
-                                    ? 'bg-emerald-600 text-white opacity-70'
-                                    : 'bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95'
-                                    }`}
-                            >
-                                <FaCheck className="text-[10px]" />
-                                <span>{isApproving ? 'OK' : 'Setujui'}</span>
-                            </button>
-                        </div>
-                    ) : (
-                        <span className={`px-2 py-1 rounded-lg text-[10px] font-semibold ${activity.status === 'Ditolak'
-                            ? 'bg-red-50 text-red-500'
-                            : 'bg-emerald-50 text-emerald-500'
-                            }`}>
-                            {activity.status === 'Disetujui' ? 'Selesai' : activity.status}
+                    {/* Time Info Row */}
+                    <div className="flex items-center gap-2 mt-2">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-50 rounded-md text-[11px] text-slate-500">
+                            <FaCalendarDay className="text-[9px] text-slate-400" />
+                            {dateInfo.label}
                         </span>
-                    )}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-50 rounded-md text-[11px] text-slate-500">
+                            <FaClock className="text-[9px] text-slate-400" />
+                            {inputTime}
+                        </span>
+                    </div>
                 </div>
+
+                {/* Points Badge */}
+                <div className={`shrink-0 flex flex-col items-center px-2.5 py-1.5 rounded-lg ${isPelanggaran ? 'bg-red-50' : 'bg-blue-50'}`}>
+                    <span className={`font-bold text-[15px] ${isPelanggaran ? 'text-red-500' : 'text-blue-600'}`}>
+                        {activity.points > 0 ? '+' : ''}{activity.points || 0}
+                    </span>
+                    <span className="text-[9px] text-slate-400 uppercase font-medium">Poin</span>
+                </div>
+            </div>
+
+            {/* Divider + Action Buttons */}
+            <div className="mt-3 pt-3 border-t border-dashed border-slate-100 flex justify-end">
+                {isPending ? (
+                    <div className="flex gap-2.5">
+                        <button
+                            onClick={handleReject}
+                            disabled={isApproving || isRejecting}
+                            className={`px-4 py-2 rounded-lg font-semibold text-[12px] flex items-center gap-1.5 transition-all shadow-sm ${isRejecting
+                                ? 'bg-red-600 text-white opacity-70'
+                                : 'bg-red-500 text-white hover:bg-red-600 active:scale-95'
+                                }`}
+                        >
+                            <FaTimes className="text-[10px]" />
+                            <span>{isRejecting ? 'OK' : 'Tolak'}</span>
+                        </button>
+                        <button
+                            onClick={handleApprove}
+                            disabled={isApproving || isRejecting}
+                            className={`px-4 py-2 rounded-lg font-semibold text-[12px] flex items-center gap-1.5 transition-all shadow-sm ${isApproving
+                                ? 'bg-emerald-600 text-white opacity-70'
+                                : 'bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95'
+                                }`}
+                        >
+                            <FaCheck className="text-[10px]" />
+                            <span>{isApproving ? 'OK' : 'Setujui'}</span>
+                        </button>
+                    </div>
+                ) : (
+                    <span className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold ${activity.status === 'Ditolak'
+                        ? 'bg-red-50 text-red-500'
+                        : 'bg-emerald-50 text-emerald-500'
+                        }`}>
+                        {activity.status === 'Disetujui' ? '✓ Disetujui' : activity.status}
+                    </span>
+                )}
             </div>
         </div>
     );

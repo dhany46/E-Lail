@@ -29,6 +29,7 @@ const ReportManagementMobile = () => {
     // Data State
     const [allStudents, setAllStudents] = useState([]); // Store all students
     const [reports, setReports] = useState([]);
+    const [initialSortOrder, setInitialSortOrder] = useState([]); // Store initial sort order to prevent jumping
 
     // Load Data
     const fetchData = async () => {
@@ -209,6 +210,7 @@ const ReportManagementMobile = () => {
     };
 
     // Master Logic: Group Students & Apply Filters
+    // Sort only runs on initial load, filter change, or search change - NOT on status updates
     const filteredStudentGroups = useMemo(() => {
         if (!allStudents.length) return [];
 
@@ -226,14 +228,10 @@ const ReportManagementMobile = () => {
             hasPending: (activityMap[student.id] || []).some(a => a.status === 'Menunggu'),
             hasReportedToday: (activityMap[student.id] || []).some(a => {
                 const actDate = a.rawDate || a.date;
-                const today = new Date().toISOString().split('T')[0]; // Simple YYYY-MM-DD
-                // Adjust for timezone if needed, but for now simple comparison
-                // Ideally use shared date util
                 const now = new Date();
                 const offset = now.getTimezoneOffset();
                 const localDate = new Date(now.getTime() - (offset * 60 * 1000));
                 const localToday = localDate.toISOString().split('T')[0];
-
                 return actDate === localToday;
             })
         }));
@@ -242,10 +240,8 @@ const ReportManagementMobile = () => {
         if (filterStatus === 'pending') {
             groups = groups.filter(g => g.hasPending);
         } else if (filterStatus === 'today_no_report') {
-            // Exclude students who have pending reports - they should only appear in pending tab
             groups = groups.filter(g => !g.hasReportedToday && !g.hasPending);
         }
-        // 'all' returns everyone
 
         // 3.5 Apply Search Filter
         if (searchQuery.trim()) {
@@ -256,18 +252,29 @@ const ReportManagementMobile = () => {
             );
         }
 
-        // 4. Sort
-        // Priority: Pending > Most Activities > Name
+        // 4. Sort using stable order from initialSortOrder
+        // If we have initial sort order, use it to maintain stable positions
+        if (initialSortOrder.length > 0) {
+            const orderMap = {};
+            initialSortOrder.forEach((id, index) => {
+                orderMap[id] = index;
+            });
+
+            return groups.sort((a, b) => {
+                const aIndex = orderMap[a.student.id] ?? 999999;
+                const bIndex = orderMap[b.student.id] ?? 999999;
+                return aIndex - bIndex;
+            });
+        }
+
+        // Fallback: Initial sort by pending count then by name (only used before initialSortOrder is set)
         return groups.sort((a, b) => {
-            // Sort by pending first if viewing 'all' or 'pending'
             if (filterStatus !== 'today_no_report') {
                 const aPending = a.activities.filter(act => act.status === 'Menunggu').length;
                 const bPending = b.activities.filter(act => act.status === 'Menunggu').length;
                 if (bPending !== aPending) return bPending - aPending;
             }
 
-            // Then by un-reported today count (reverse logic?)
-            // If viewing 'today_no_report', just sort by name maybe?
             if (filterStatus === 'today_no_report') {
                 return a.student.name.localeCompare(b.student.name);
             }
@@ -275,7 +282,76 @@ const ReportManagementMobile = () => {
             return b.activities.length - a.activities.length;
         });
 
-    }, [allStudents, reports, filterStatus, searchQuery]);
+    }, [allStudents, reports, filterStatus, searchQuery, initialSortOrder]);
+
+    // NEW: Effect to set initial stable sort order
+    // This runs only when filters change or data is loaded/reloaded
+    // It DOES NOT run when reports are just updated (verified/rejected) because we exclude reports from dep array
+    // We use a ref mechanism or just rely on isLoading/isLoadingMore triggers to snap the sort snapshot
+    useEffect(() => {
+        if (isLoading || isLoadingMore || !allStudents.length) return;
+
+        // Calculate the sort order based on current state
+        const activityMap = {};
+        reports.forEach(r => {
+            if (!activityMap[r.studentId]) activityMap[r.studentId] = [];
+            activityMap[r.studentId].push(r);
+        });
+
+        let groups = allStudents.map(student => ({
+            student: student,
+            activities: activityMap[student.id] || [],
+            hasPending: (activityMap[student.id] || []).some(a => a.status === 'Menunggu'),
+            hasReportedToday: (activityMap[student.id] || []).some(a => {
+                const actDate = a.rawDate || a.date;
+                const now = new Date();
+                const offset = now.getTimezoneOffset();
+                const localDate = new Date(now.getTime() - (offset * 60 * 1000));
+                const localToday = localDate.toISOString().split('T')[0];
+                return actDate === localToday;
+            })
+        }));
+
+        // Apply Filters (Same logic as render)
+        if (filterStatus === 'pending') {
+            groups = groups.filter(g => g.hasPending);
+        } else if (filterStatus === 'today_no_report') {
+            groups = groups.filter(g => !g.hasReportedToday && !g.hasPending);
+        }
+
+        if (searchQuery.trim()) {
+            const query = searchQuery.toLowerCase().trim();
+            groups = groups.filter(g =>
+                g.student.name.toLowerCase().includes(query) ||
+                g.student.nis?.toLowerCase().includes(query)
+            );
+        }
+
+        // Sort Strategy
+        groups.sort((a, b) => {
+            if (filterStatus !== 'today_no_report') {
+                const aPending = a.activities.filter(act => act.status === 'Menunggu').length;
+                const bPending = b.activities.filter(act => act.status === 'Menunggu').length;
+                if (bPending !== aPending) return bPending - aPending;
+            }
+            if (filterStatus === 'today_no_report') {
+                return a.student.name.localeCompare(b.student.name);
+            }
+            return b.activities.length - a.activities.length;
+        });
+
+        const sortedIds = groups.map(g => g.student.id);
+
+        // Only update if order actually changes to avoid loops (though useMemo protects render)
+        // JSON.stringify simple check for array equality
+        setInitialSortOrder(prev => {
+            if (JSON.stringify(prev) !== JSON.stringify(sortedIds)) {
+                return sortedIds;
+            }
+            return prev;
+        });
+
+    }, [filterStatus, searchQuery, isLoading, isLoadingMore, allStudents]); // Exclude 'reports' to prevent resorting on status change
 
     // Calculate filter counts for display
     const filterCounts = useMemo(() => {
