@@ -607,7 +607,18 @@ const HistoryMobile = () => {
                                                                                                 return activity.rawDate === todayStr ? 'Hari ini' : new Date(activity.rawDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
                                                                                             })()}</span>
                                                                                             <span className="size-0.5 bg-slate-300 rounded-full"></span>
-                                                                                            <span>{activity.time || '00:00'}</span>
+                                                                                            <span>{(() => {
+                                                                                                // Try to extract time from subtitle (Format: "Berjamaah • 12:00")
+                                                                                                if (activity.subtitle && activity.subtitle.includes('•')) {
+                                                                                                    const parts = activity.subtitle.split('•');
+                                                                                                    const potentialTime = parts[parts.length - 1].trim();
+                                                                                                    // Simple regex to check if it looks like HH:mm
+                                                                                                    if (/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(potentialTime)) {
+                                                                                                        return potentialTime;
+                                                                                                    }
+                                                                                                }
+                                                                                                return activity.time || '00:00';
+                                                                                            })()}</span>
                                                                                         </span>
                                                                                     </div>
                                                                                 </div>

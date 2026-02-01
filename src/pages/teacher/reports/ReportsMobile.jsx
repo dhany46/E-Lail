@@ -476,69 +476,71 @@ const ReportManagementMobile = () => {
             {!isLoading && (
                 <>
                     {/* Header Section */}
-                    <div className="bg-white rounded-2xl ring-1 ring-gray-100 shadow-sm p-4 mt-2">
+                    <div className="bg-white rounded-[1.5rem] shadow-sm border border-slate-100 p-5 mt-2">
                         {/* Title Row */}
-                        <div className="flex items-center justify-between mb-3">
-                            <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-blue-600 text-xl">history_edu</span>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-base font-bold text-slate-800 flex items-center gap-2.5">
+                                <div className="size-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+                                    <span className="material-symbols-outlined text-lg">history_edu</span>
+                                </div>
                                 Laporan Siswa
                             </h3>
                             <button
                                 onClick={() => setIsExportModalOpen(true)}
-                                className="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 hover:bg-indigo-100 transition-colors"
+                                className="size-8 rounded-full bg-slate-50 text-slate-500 hover:bg-slate-100 flex items-center justify-center transition-colors hover:text-blue-600"
                             >
-                                <span className="material-symbols-outlined text-sm">download</span>
+                                <span className="material-symbols-outlined text-lg">download</span>
                             </button>
                         </div>
 
                         {/* Search Input */}
-                        <div className="relative mb-3">
-                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg">search</span>
+                        <div className="relative mb-5 group">
+                            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xl transition-colors group-focus-within:text-blue-500">search</span>
                             <input
                                 type="text"
                                 placeholder="Cari nama siswa..."
                                 value={searchQuery}
                                 onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                                className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder:text-gray-400"
+                                className="w-full pl-11 pr-10 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-slate-400"
                             />
                             {searchQuery && (
                                 <button
                                     onClick={() => setSearchQuery('')}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 bg-slate-200/50 hover:bg-slate-200 rounded-full p-0.5 transition-colors"
                                 >
-                                    <span className="material-symbols-outlined text-lg">close</span>
+                                    <span className="material-symbols-outlined text-base block">close</span>
                                 </button>
                             )}
                         </div>
 
                         {/* Filter Tabs */}
-                        <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                        <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
                             <button
                                 onClick={() => { setFilterStatus('all'); setCurrentPage(1); }}
-                                className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'all'
-                                    ? 'bg-blue-600 text-white shadow-md shadow-blue-200'
-                                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                                className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all border ${filterStatus === 'all'
+                                    ? 'bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-200 ring-2 ring-blue-100'
+                                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                     }`}
                             >
-                                Semua ({allStudents.length})
+                                Semua <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[10px] ${filterStatus === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>{allStudents.length}</span>
                             </button>
                             <button
                                 onClick={() => { setFilterStatus('today_no_report'); setCurrentPage(1); }}
-                                className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'today_no_report'
-                                    ? 'bg-rose-500 text-white shadow-md shadow-rose-200'
-                                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                                className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all border ${filterStatus === 'today_no_report'
+                                    ? 'bg-rose-500 text-white border-rose-500 shadow-lg shadow-rose-200 ring-2 ring-rose-100'
+                                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                     }`}
                             >
-                                Belum Lapor ({filterCounts.notReportedToday})
+                                Belum Lapor <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[10px] ${filterStatus === 'today_no_report' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>{filterCounts.notReportedToday}</span>
                             </button>
                             <button
                                 onClick={() => { setFilterStatus('pending'); setCurrentPage(1); }}
-                                className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all ${filterStatus === 'pending'
-                                    ? 'bg-amber-500 text-white shadow-md shadow-amber-200'
-                                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                                className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all border ${filterStatus === 'pending'
+                                    ? 'bg-amber-500 text-white border-amber-500 shadow-lg shadow-amber-200 ring-2 ring-amber-100'
+                                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                     }`}
                             >
-                                Menunggu ({filterCounts.pending})
+                                Menunggu <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[10px] ${filterStatus === 'pending' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>{filterCounts.pending}</span>
                             </button>
                         </div>
                     </div>
