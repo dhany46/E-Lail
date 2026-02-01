@@ -36,7 +36,7 @@ export const getActivityInfo = (activityId) => {
 
     // Check Additional
     const additionalItem = additional.find(a => a.id === activityId);
-    if (additionalItem) return { ...additionalItem, category: 'Ibadah Tambahan' };
+    if (additionalItem) return { ...additionalItem, category: 'Kebaikan & Karakter' };
 
     // Check Tadarus category items (includes alquran, hijrati, literasi)
     // This reads from admin-configured points via getWorshipCategories
@@ -173,11 +173,19 @@ export const getActivityDisplayConfig = (category, title) => {
 // --- Async Data Services with Supabase ---
 
 /**
- * Fetch all activities for a student (by ID or NIS).
- * Note: It's recommended to pass the UUID (user_id), but NIS is supported via lookup (slower).
+ * Fetch activities for a student (by ID or NIS) with pagination support.
+ * @param {string} studentIdentifier - Student UUID or NIS
+ * @param {Object} options - Pagination options
+ * @param {number} options.limit - Max records per page (default: 10)
+ * @param {number} options.offset - Number of records to skip (default: 0)
+ * @param {string} options.category - Filter by category/type
+ * @param {string} options.dateFilter - Filter by specific date (YYYY-MM-DD)
+ * @returns {Object} { activities: [], totalCount: number }
  */
-export const fetchActivities = async (studentIdentifier) => {
-    if (!studentIdentifier) return [];
+export const fetchActivities = async (studentIdentifier, options = {}) => {
+    if (!studentIdentifier) return { activities: [], totalCount: 0 };
+
+    const { limit = 10, offset = 0, category = null, dateFilter = null } = options;
 
     let userId = studentIdentifier;
 
@@ -194,25 +202,42 @@ export const fetchActivities = async (studentIdentifier) => {
 
         if (userError || !userData) {
             console.error("Could not resolve student NIS to UUID:", studentIdentifier);
-            return [];
+            return { activities: [], totalCount: 0 };
         }
         userId = userData.id;
     }
 
-    const { data, error } = await supabase
+    // Build query
+    let query = supabase
         .from('activities')
-        .select('*')
-        .eq('student_id', userId)
+        .select('*', { count: 'exact' })
+        .eq('student_id', userId);
+
+    // Apply category filter
+    if (category && category !== 'Semua') {
+        query = query.ilike('type', `%${category}%`);
+    }
+
+    // Apply date filter
+    if (dateFilter) {
+        query = query.eq('activity_date', dateFilter);
+    }
+
+    // Apply ordering and pagination
+    query = query
         .order('activity_date', { ascending: false })
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .range(offset, offset + limit - 1);
+
+    const { data, error, count } = await query;
 
     if (error) {
         console.error("Error fetching activities:", error);
-        return [];
+        return { activities: [], totalCount: 0 };
     }
 
     // Map Supabase rows to Frontend Activity Model
-    return data.map(row => {
+    const activities = data.map(row => {
         const metadata = row.metadata || {};
 
         // Determine Config/Style
@@ -246,6 +271,8 @@ export const fetchActivities = async (studentIdentifier) => {
             categoryColor: style.categoryColor
         };
     });
+
+    return { activities, totalCount: count || 0 };
 };
 
 /**
@@ -395,11 +422,48 @@ export const saveActivity = async (activityId, updateData) => {
     const payload = {};
     if (updateData.status) payload.status = updateData.status;
     if (updateData.points !== undefined) payload.points = updateData.points;
-    if (updateData.detail) payload.detail = updateData.detail;
-    if (updateData.subtitle) payload.detail = updateData.subtitle; // alias
 
-    // Add logic to update 'detail' if specific fields like 'surah' provided (reconstruct string)
-    // For now, assume updateData contains direct column mappings or we rely on frontend to format 'detail'.
+    // Reconstruct detail based on activity type from form data
+    if (updateData.type === 'prayer') {
+        // Prayer activity: format "Berjamaah • 04:45" or "Sendiri • 12:15"
+        const method = updateData.isCongregation ? 'Berjamaah' : 'Sendiri';
+        const time = updateData.time || '12:00';
+        payload.detail = `${method} • ${time}`;
+    } else if (updateData.type === 'quran') {
+        // Quran tadarus: format "Surat Al-Fatihah • Ayat 1 - 7"
+        const surah = updateData.surah || '';
+        const ayatStart = updateData.ayatStart || '1';
+        const ayatEnd = updateData.ayatEnd || '1';
+        payload.detail = `Surat ${surah} • Ayat ${ayatStart} - ${ayatEnd}`;
+    } else if (updateData.type === 'hijrati') {
+        // Hijrati/Iqro: format "Jilid 1 • Halaman 5"
+        const jilid = updateData.jilid || '1';
+        const page = updateData.page || '1';
+        payload.detail = `Jilid ${jilid} • Halaman ${page}`;
+    } else if (updateData.type === 'literacy') {
+        // Literacy: format "Judul Buku • Halaman 10"
+        const title = updateData.title || '';
+        const page = updateData.page || '1';
+        payload.detail = `${title} • Halaman ${page}`;
+    } else if (updateData.type === 'additional') {
+        // Additional worship with note
+        payload.detail = updateData.note || '';
+    } else if (updateData.type === 'note') {
+        // Note type
+        payload.detail = updateData.notes || '';
+    } else if (updateData.detail) {
+        // Direct detail provided
+        payload.detail = updateData.detail;
+    } else if (updateData.subtitle) {
+        // Alias for detail
+        payload.detail = updateData.subtitle;
+    }
+
+    // Only proceed if there's something to update
+    if (Object.keys(payload).length === 0) {
+        console.warn("No valid fields to update");
+        return false;
+    }
 
     const { error } = await supabase
         .from('activities')

@@ -550,7 +550,8 @@ const InputMobile = () => {
             let dbAdditional = [];
             if (user?.id) {
                 try {
-                    const activities = await fetchActivities(user.id);
+                    const result = await fetchActivities(user.id, { limit: 100, offset: 0 });
+                    const activities = result.activities || [];
                     // Filter activities for selected date
                     const dateActivities = activities.filter(a => a.date === selectedDate || a.rawDate === selectedDate);
 
@@ -773,7 +774,7 @@ const InputMobile = () => {
                     const item = allCustomItems.find(i => i.id === id) || getActivityInfo(id);
                     activitiesToSubmit.push({
                         id: item.id,
-                        category: item.category || 'Ibadah Tambahan',
+                        category: item.category || 'Kebaikan & Karakter',
                         title: item.label || item.title,
                         subtitle: additionalNotes[id] || item.subtitle || '',
                         points: item.points || 10,
@@ -789,7 +790,7 @@ const InputMobile = () => {
                     if (!selectedAdditionalWorships[item.id]) {
                         activitiesToSubmit.push({
                             id: item.id,
-                            category: item.category || 'Ibadah Tambahan',
+                            category: item.category || 'Kebaikan & Karakter',
                             title: item.label,
                             subtitle: additionalNotes[item.id],
                             points: item.points || 10,

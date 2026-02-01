@@ -92,14 +92,12 @@ const HistoryMobile = () => {
         { id: "Ibadah Sunah", label: "Ibadah Sunah", icon: "⭐", color: "text-amber-600", bg: "bg-amber-50" },
         { id: "Tadarus", label: "Tadarus", icon: "📖", color: "text-amber-600", bg: "bg-amber-50" },
         { id: "Literasi", label: "Literasi", icon: "📚", color: "text-indigo-600", bg: "bg-indigo-50" },
-        { id: "Ibadah Lainnya", label: "Ibadah Lainnya", icon: "❤️", color: "text-pink-600", bg: "bg-pink-50" },
+        { id: "Kebaikan & Karakter", label: "Kebaikan & Karakter", icon: "❤️", color: "text-pink-600", bg: "bg-pink-50" },
         { id: "Poin Guru", label: "Prestasi / Pelanggaran", icon: "🏆", color: "text-emerald-600", bg: "bg-emerald-50" }
     ];
 
-    // Calculate today's progress - count ALL activities for today (matching desktop logic)
-    const todayDate = new Date();
-    const today = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
-    const todayActivitiesCount = activities.filter(a => a.rawDate === today).length;
+    // Calculate today's progress - use stats.todayCount from ALL activities (not paginated)
+    const todayActivitiesCount = stats.todayCount || 0;
     const dailyTarget = getAppConfig().dailyTarget;
     const progressPercent = Math.min((todayActivitiesCount / dailyTarget) * 100, 100);
 
@@ -116,11 +114,8 @@ const HistoryMobile = () => {
         try {
             const success = await saveActivity(activityId, formData);
             if (success) {
-                // Reload activities to reflect changes
-                if (user?.id || user?.nis) {
-                    const latestData = await fetchActivities(user.id || user.nis);
-                    setActivities(latestData);
-                }
+                // Reload activities to reflect changes - refetch current page
+                loadActivitiesPage(currentPage, filter, dateFilter);
                 toast.success("Laporan berhasil diperbarui! ✨");
             }
             return success;
@@ -155,42 +150,90 @@ const HistoryMobile = () => {
         }
     };
 
-    // Load activities from Supabase
-    useEffect(() => {
-        const loadActivities = async () => {
-            if (user?.id || user?.nis) {
-                try {
-                    const loadedActivities = await fetchActivities(user.id || user.nis);
-                    setActivities(loadedActivities);
-                } catch (error) {
-                    console.error("Failed to load activities:", error);
-                }
-            }
-        };
+    // State for pagination
+    const [totalCount, setTotalCount] = useState(0);
+    const [isLoading, setIsLoading] = useState(false);
 
-        loadActivities();
+    // Load activities from Supabase with pagination
+    const loadActivitiesPage = async (page = 1, categoryFilter = filter, date = dateFilter) => {
+        if (!user?.id && !user?.nis) return;
+
+        setIsLoading(true);
+        try {
+            const offset = (page - 1) * itemsPerPage;
+            const result = await fetchActivities(user.id || user.nis, {
+                limit: itemsPerPage,
+                offset: offset,
+                category: categoryFilter !== 'Semua' ? categoryFilter : null,
+                dateFilter: date || null
+            });
+
+            setActivities(result.activities);
+            setTotalCount(result.totalCount);
+        } catch (error) {
+            console.error("Failed to load activities:", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    // Initial load
+    useEffect(() => {
+        loadActivitiesPage(1, filter, dateFilter);
     }, [user]);
 
-    // Calculate stats
+    // Handle page change - fetch new data from server
+    const handlePageChange = (newPage) => {
+        setCurrentPage(newPage);
+        loadActivitiesPage(newPage, filter, dateFilter);
+    };
+
+    // Handle filter change - reset to page 1 and fetch
+    const handleFilterChange = (newFilter) => {
+        setFilter(newFilter);
+        setCurrentPage(1);
+        loadActivitiesPage(1, newFilter, dateFilter);
+    };
+
+    // Handle date filter change
+    const handleDateFilterChange = (newDate) => {
+        setDateFilter(newDate);
+        setCurrentPage(1);
+        loadActivitiesPage(1, filter, newDate);
+    };
+
+    // Calculate stats (fetch all for stats separately - lighter query)
     useEffect(() => {
-        const totalPoints = activities.reduce((sum, a) => sum + a.points, 0);
+        const loadStats = async () => {
+            if (!user?.id && !user?.nis) return;
 
-        // Calculate monthly activity count
-        const now = new Date();
-        // Use local time instead of UTC (toISOString) to ensure correct month match
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const currentMonthPrefix = `${year}-${month}`; // YYYY-MM
+            // Fetch all activities without pagination for stats calculation
+            const result = await fetchActivities(user.id || user.nis, { limit: 1000, offset: 0 });
+            const allActivities = result.activities || [];
 
-        const monthCount = activities.filter(a => a.rawDate.startsWith(currentMonthPrefix)).length;
-        const pendingCount = activities.filter(a => a.status === 'Menunggu').length;
+            const totalPoints = allActivities.reduce((sum, a) => sum + a.points, 0);
 
-        setStats({ totalPoints, monthCount, pendingCount });
-    }, [activities]);
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const today = `${year}-${month}-${day}`;
+            const currentMonthPrefix = `${year}-${month}`;
 
-    // Check for achievement
+            const monthCount = allActivities.filter(a => a.rawDate?.startsWith(currentMonthPrefix)).length;
+            const pendingCount = allActivities.filter(a => a.status === 'Menunggu').length;
+            // Calculate today's activities count from ALL activities (not paginated)
+            const todayCount = allActivities.filter(a => a.rawDate === today).length;
+
+            setStats({ totalPoints, monthCount, pendingCount, todayCount });
+        };
+
+        loadStats();
+    }, [user]);
+
+    // Check for achievement (uses stats.todayCount which is calculated from ALL activities)
     useEffect(() => {
-        if (activities.length === 0) return;
+        if (stats.todayCount === undefined || stats.todayCount === 0) return;
 
         // Use Local Date (en-CA gives YYYY-MM-DD) to match storage keys
         const now = new Date();
@@ -199,9 +242,6 @@ const HistoryMobile = () => {
         const day = String(now.getDate()).padStart(2, '0');
         const today = `${year}-${month}-${day}`;
 
-        // Count ALL activities for today
-        const todayCount = activities.filter(a => a.rawDate === today).length;
-
         // Get current daily target from config
         const currentDailyTarget = getAppConfig().dailyTarget;
 
@@ -209,7 +249,7 @@ const HistoryMobile = () => {
         const hasShownAchievement = localStorage.getItem(achievementKey);
 
         // Show popup when daily target is reached
-        if (todayCount >= currentDailyTarget && !hasShownAchievement) {
+        if (stats.todayCount >= currentDailyTarget && !hasShownAchievement) {
             // Small delay to ensure UI is ready
             const timer = setTimeout(() => {
                 setShowPopup(true);
@@ -217,29 +257,13 @@ const HistoryMobile = () => {
             }, 1000);
             return () => clearTimeout(timer);
         }
-    }, [activities]);
+    }, [stats.todayCount]);
 
-    // Filter activities
-    const filteredActivities = activities.filter(a => {
-        // Filter by Category
-        // Filter by Category
-        const matchCategory = filter === "Semua" ||
-            a.category === filter ||
-            (filter === 'Tadarus' && (a.category === "Tadarus Al-Qur'an" || a.category === 'Hijrati'));
+    // Pagination logic - now using server-side count
+    const totalPages = Math.ceil(totalCount / itemsPerPage);
 
-        // Filter by Date
-        const matchDate = dateFilter === '' || a.rawDate === dateFilter;
-
-        return matchCategory && matchDate;
-    });
-
-    // Pagination logic
-    const totalPages = Math.ceil(filteredActivities.length / itemsPerPage);
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const paginatedActivities = filteredActivities.slice(startIndex, startIndex + itemsPerPage);
-
-    // Group activities by date
-    const groupedActivities = paginatedActivities.reduce((groups, activity) => {
+    // Group activities by date (activities are already paginated from server)
+    const groupedActivities = activities.reduce((groups, activity) => {
         const date = activity.rawDate;
         if (!groups[date]) {
             groups[date] = [];
@@ -247,11 +271,6 @@ const HistoryMobile = () => {
         groups[date].push(activity);
         return groups;
     }, {});
-
-    // Reset to page 1 when filter changes
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [filter, dateFilter]);
 
     const getStatusConfig = (status) => {
         if (status === 'Terverifikasi' || status === 'Disetujui') {
@@ -301,8 +320,8 @@ const HistoryMobile = () => {
     // Derived state for notifications
     const verifiedActivities = activities.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui');
 
-    // Calculate total counts per date from the FULL filtered list (not paginated)
-    const dateCounts = filteredActivities.reduce((acc, curr) => {
+    // Calculate total counts per date from the current page activities
+    const dateCounts = activities.reduce((acc, curr) => {
         const date = curr.rawDate;
         acc[date] = (acc[date] || 0) + 1;
         return acc;
@@ -418,7 +437,7 @@ const HistoryMobile = () => {
                                                 <button
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        setDateFilter('');
+                                                        handleDateFilterChange('');
                                                     }}
                                                     className="absolute right-1 top-1/2 -translate-y-1/2 size-5 bg-white text-rose-500 rounded-full flex items-center justify-center shadow-md hover:bg-rose-50 transition-colors pointer-events-auto z-[60]"
                                                 >
@@ -459,9 +478,8 @@ const HistoryMobile = () => {
                                                 <button
                                                     key={opt.id}
                                                     onClick={() => {
-                                                        setFilter(opt.id);
+                                                        handleFilterChange(opt.id);
                                                         setIsFilterOpen(false);
-                                                        setDateFilter('');
                                                     }}
                                                     className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all border outline-none ${filter === opt.id
                                                         ? `${opt.bg} ${opt.color} border-current ring-1 ring-current font-bold`
@@ -739,7 +757,7 @@ const HistoryMobile = () => {
                                         <div className="flex flex-col items-center mt-6 mb-8 pt-6 border-t border-slate-50 mx-6">
                                             <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-100">
                                                 <button
-                                                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                                    onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
                                                     disabled={currentPage === 1}
                                                     className="size-9 flex items-center justify-center rounded-xl text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-slate-50 active:scale-95 transition-all"
                                                 >
@@ -775,7 +793,7 @@ const HistoryMobile = () => {
                                                                     <span className="w-8 flex justify-center text-xs text-slate-400 font-bold tracking-widest select-none">...</span>
                                                                 ) : (
                                                                     <button
-                                                                        onClick={() => setCurrentPage(page)}
+                                                                        onClick={() => handlePageChange(page)}
                                                                         className={`size-9 flex items-center justify-center rounded-xl text-sm font-bold transition-all duration-300 ${currentPage === page
                                                                             ? 'bg-gradient-to-tr from-blue-500 to-sky-500 text-white shadow-lg shadow-blue-200 scale-110 z-10'
                                                                             : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
@@ -790,7 +808,7 @@ const HistoryMobile = () => {
                                                 </div>
 
                                                 <button
-                                                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                                    onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
                                                     disabled={currentPage === totalPages}
                                                     className="size-9 flex items-center justify-center rounded-xl text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-slate-50 active:scale-95 transition-all"
                                                 >
@@ -828,8 +846,7 @@ const HistoryMobile = () => {
                 onClose={() => setIsCalendarOpen(false)}
                 selectedDate={dateFilter}
                 onDateSelect={(date) => {
-                    setDateFilter(date);
-                    if (date) setFilter("Semua");
+                    handleDateFilterChange(date);
                 }}
             />
 

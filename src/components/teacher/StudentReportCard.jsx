@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FaChevronDown, FaCheck, FaCheckDouble, FaCalendarDay, FaClock, FaStar, FaClipboardList, FaTrophy, FaExclamationTriangle } from 'react-icons/fa';
+import { FaChevronDown, FaCheck, FaCheckDouble, FaCalendarDay, FaClock, FaStar, FaClipboardList, FaTrophy, FaExclamationTriangle, FaTimes } from 'react-icons/fa';
 import { getActivityConfig as getIconConfig, getColorById } from '../../utils/worshipConfig';
 import { formatToTitleCase } from '../../utils/textUtils';
 
@@ -27,7 +27,7 @@ const resolveIconConfig = (activity) => {
 };
 
 // Mini Activity Item inside the card - Responsive layout for small screens
-const ActivityItem = ({ activity, onVerify, isLast }) => {
+const ActivityItem = ({ activity, onVerify, onReject, isLast }) => {
     const iconConfig = resolveIconConfig(activity);
     // Custom override for Prestasi/Pelanggaran
     const isPrestasi = activity.type === 'Prestasi' || activity.title === 'Prestasi';
@@ -101,6 +101,21 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
         }
     };
 
+    const [isRejecting, setIsRejecting] = useState(false);
+
+    const handleReject = async (e) => {
+        e.stopPropagation();
+        setIsRejecting(true);
+
+        const success = await onReject(activity.id);
+
+        if (success) {
+            setIsExiting(true);
+        } else {
+            setIsRejecting(false);
+        }
+    };
+
     return (
         <div
             className={`p-2.5 rounded-xl border bg-white border-slate-100 hover:shadow-sm overflow-hidden transition-all ${!isLast ? 'mb-2' : ''} ${isExiting
@@ -133,26 +148,39 @@ const ActivityItem = ({ activity, onVerify, isLast }) => {
                     </div>
                 </div>
 
-                {/* Points + Action Button (Stacked) */}
-                <div className="shrink-0 flex flex-col items-center gap-1">
+                {/* Points + Action Buttons (Stacked) */}
+                <div className="shrink-0 flex flex-col items-end gap-1.5">
                     {/* Points */}
                     <div className={`${isPelanggaran ? 'text-red-500' : 'text-blue-500'}`}>
-                        <span className="font-bold text-[12px]">{activity.points > 0 ? '+' : ''}{activity.points || 0}</span>
+                        <span className="font-bold text-[13px]">{activity.points > 0 ? '+' : ''}{activity.points || 0}</span>
                     </div>
 
-                    {/* Action Button */}
+                    {/* Action Buttons */}
                     {isPending ? (
-                        <button
-                            onClick={handleApprove}
-                            disabled={isApproving}
-                            className={`px-2.5 py-1.5 rounded-lg font-semibold text-[11px] flex items-center gap-1 ${isApproving
-                                ? 'bg-emerald-600 text-white opacity-70'
-                                : 'bg-emerald-500 text-white hover:bg-emerald-600'
-                                }`}
-                        >
-                            <FaCheck className="text-[8px]" />
-                            {isApproving ? '✓' : 'Setujui'}
-                        </button>
+                        <div className="flex gap-2">
+                            <button
+                                onClick={handleReject}
+                                disabled={isApproving || isRejecting}
+                                className={`px-3 py-1.5 rounded-lg font-semibold text-[11px] flex items-center gap-1.5 transition-all ${isRejecting
+                                    ? 'bg-red-600 text-white opacity-70'
+                                    : 'bg-red-500 text-white hover:bg-red-600 active:scale-95'
+                                    }`}
+                            >
+                                <FaTimes className="text-[10px]" />
+                                <span>{isRejecting ? 'OK' : 'Tolak'}</span>
+                            </button>
+                            <button
+                                onClick={handleApprove}
+                                disabled={isApproving || isRejecting}
+                                className={`px-3 py-1.5 rounded-lg font-semibold text-[11px] flex items-center gap-1.5 transition-all ${isApproving
+                                    ? 'bg-emerald-600 text-white opacity-70'
+                                    : 'bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95'
+                                    }`}
+                            >
+                                <FaCheck className="text-[10px]" />
+                                <span>{isApproving ? 'OK' : 'Setujui'}</span>
+                            </button>
+                        </div>
                     ) : (
                         <span className={`px-2 py-1 rounded-lg text-[10px] font-semibold ${activity.status === 'Ditolak'
                             ? 'bg-red-50 text-red-500'
@@ -171,6 +199,7 @@ const StudentReportCard = ({
     student,
     activities,
     onVerify,
+    onReject,
     onVerifyAll,
     isExpanded,
     onToggle
@@ -239,6 +268,7 @@ const StudentReportCard = ({
                     <ActivityItem
                         activity={activity}
                         onVerify={onVerify}
+                        onReject={onReject}
                         isLast={index === activityList.length - 1}
                     />
                 </React.Fragment>

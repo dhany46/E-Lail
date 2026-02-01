@@ -79,7 +79,7 @@ const loadLocalActivities = () => {
                         rawDate: dateStr,
                         rawTime: act.submittedAt ? act.submittedAt.substring(0, 5) : '00:00',
                         studentNis: keyNis,
-                        category: act.category || "Ibadah Lainnya",
+                        category: act.category || "Kebaikan & Karakter",
                         title: act.activityName || act.category,
                         subtitle: act.detail || '-',
                         status: act.status || "Menunggu",

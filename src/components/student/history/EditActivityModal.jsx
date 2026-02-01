@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { formatToTitleCase } from '@/utils/textUtils';
+import { getActivityConfig, getColorById } from '@/utils/worshipConfig';
 import ModernTimePicker from './ModernTimePicker';
 
 const EditActivityModal = ({ isOpen, onClose, activity, onSave }) => {
@@ -8,43 +9,111 @@ const EditActivityModal = ({ isOpen, onClose, activity, onSave }) => {
     const [isVisible, setIsVisible] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
+    // Helper to detect activity type from category/title
+    const detectActivityType = (activity) => {
+        if (!activity) return null;
+
+        const category = activity.category?.toLowerCase() || '';
+        const title = activity.title?.toLowerCase() || '';
+        const id = activity.id || '';
+
+        // Try parsing from ID first (legacy format: xxx-xxx-xxx-type-subtype)
+        const parts = id.split('-');
+        if (parts.length >= 4) {
+            const idType = parts[3];
+            if (idType === 'prayer') return { type: 'prayer' };
+            if (idType === 'tadarus') {
+                const subtype = parts[4];
+                if (subtype === 'quran') return { type: 'tadarus', subtype: 'quran' };
+                if (subtype === 'hijrati') return { type: 'tadarus', subtype: 'hijrati' };
+            }
+            if (idType === 'additional') return { type: 'additional' };
+            if (idType === 'literacy') return { type: 'literacy' };
+            if (idType === 'note') return { type: 'note' };
+        }
+
+        // Fallback: detect from category/title
+        if (category.includes('salat') || title.includes('salat')) {
+            return { type: 'prayer' };
+        }
+        if (category.includes("tadarus al-qur'an") || category.includes('tadarus') || title.includes("al-qur'an") || title.includes('alquran') || title.includes('tadarus')) {
+            return { type: 'tadarus', subtype: 'quran' };
+        }
+        if (category.includes('hijrati') || title.includes('hijrati') || title.includes('iqro') || title.includes("tadarus iqro")) {
+            return { type: 'tadarus', subtype: 'hijrati' };
+        }
+        if (category.includes('literasi') || title.includes('literasi') || title.includes('buku')) {
+            return { type: 'literacy' };
+        }
+        if (category.includes('ibadah sunah') || category.includes('ibadah lainnya')) {
+            return { type: 'additional' };
+        }
+
+        // Default to note type
+        return { type: 'note' };
+    };
+
+    // Helper to get originalId from activity for icon lookup
+    const getOriginalId = (activity) => {
+        if (activity?.originalId) return activity.originalId;
+
+        const title = activity?.title?.toLowerCase() || '';
+        // Map common titles to originalId
+        if (title.includes('subuh')) return 'subuh';
+        if (title.includes('zuhur') || title.includes('dzuhur')) return 'zuhur';
+        if (title.includes('asar') || title.includes('ashar')) return 'asar';
+        if (title.includes('magrib') || title.includes('maghrib')) return 'magrib';
+        if (title.includes('isya')) return 'isya';
+        if (title.includes("al-qur'an") || title.includes('alquran') || title.includes('tadarus al')) return 'alquran';
+        if (title.includes('hijrati') || title.includes('iqro')) return 'hijrati';
+        if (title.includes('literasi') || title.includes('buku')) return 'literasi';
+        if (title.includes('duha')) return 'duha';
+        if (title.includes('tahajud')) return 'tahajud';
+        if (title.includes('rawatib')) return 'rawatib';
+        if (title.includes('infaq') || title.includes('sedekah')) return 'infaq';
+        if (title.includes('berbakti')) return 'berbakti';
+        if (title.includes('bantu')) return 'help_others';
+
+        return null;
+    };
+
     useEffect(() => {
         if (isOpen) {
             requestAnimationFrame(() => setIsVisible(true));
             if (activity) {
-                const activityId = activity.id;
-                const parts = activityId.split('-');
-                const type = parts[3];
+                const activityInfo = detectActivityType(activity);
 
-                if (type === 'prayer') {
+                if (activityInfo?.type === 'prayer') {
                     const titleParts = activity.title.split(' ');
                     const prayerKey = titleParts[1]?.toLowerCase() || 'subuh';
                     const defaultTimes = { subuh: '04:45', zuhur: '12:15', asar: '15:30', magrib: '18:10', isya: '19:25' };
                     const defaultTime = defaultTimes[prayerKey] || '12:00';
-                    const isCongregation = activity.subtitle?.includes('berjamaah') || false;
-                    const timeMatch = activity.subtitle?.match(/(\d{1,2}:\d{2})/);
+                    const subtitle = activity.subtitle || activity.notes || '';
+                    const isCongregation = subtitle.includes('Berjamaah') || subtitle.includes('berjamaah');
+                    const timeMatch = subtitle.match(/(\d{1,2}:\d{2})/);
                     setFormData({ type: 'prayer', time: timeMatch ? timeMatch[1] : defaultTime, isCongregation });
-                } else if (type === 'tadarus') {
-                    const subtype = parts[4];
-                    if (subtype === 'quran') {
-                        const subtitleParts = activity.subtitle?.split('•') || [];
-                        const surah = subtitleParts[0]?.replace('Surat ', '').trim() || '';
-                        const ayatMatch = subtitleParts[1]?.match(/Ayat (\d+) - (\d+)/);
-                        setFormData({ type: 'quran', surah, ayatStart: ayatMatch ? ayatMatch[1] : '', ayatEnd: ayatMatch ? ayatMatch[2] : '' });
-                    } else if (subtype === 'hijrati') {
-                        const jilidMatch = activity.subtitle?.match(/Jilid (\S+)/);
-                        const pageMatch = activity.subtitle?.match(/Halaman (\S+)/);
-                        setFormData({ type: 'hijrati', jilid: jilidMatch ? jilidMatch[1] : '', page: pageMatch ? pageMatch[1] : '' });
-                    }
-                } else if (type === 'additional') {
-                    setFormData({ type: 'additional', note: activity.subtitle || '' });
-                } else if (type === 'literacy') {
-                    const subtitleParts = activity.subtitle?.split('•') || [];
+                } else if (activityInfo?.type === 'tadarus' && activityInfo?.subtype === 'quran') {
+                    const subtitle = activity.subtitle || activity.notes || '';
+                    const subtitleParts = subtitle.split('•');
+                    const surah = subtitleParts[0]?.replace('Surat ', '').trim() || '';
+                    const ayatMatch = subtitleParts[1]?.match(/Ayat (\d+) - (\d+)/);
+                    setFormData({ type: 'quran', surah, ayatStart: ayatMatch ? ayatMatch[1] : '', ayatEnd: ayatMatch ? ayatMatch[2] : '' });
+                } else if (activityInfo?.type === 'tadarus' && activityInfo?.subtype === 'hijrati') {
+                    const subtitle = activity.subtitle || activity.notes || '';
+                    const jilidMatch = subtitle.match(/Jilid (\S+)/);
+                    const pageMatch = subtitle.match(/Halaman (\S+)/);
+                    setFormData({ type: 'hijrati', jilid: jilidMatch ? jilidMatch[1] : '', page: pageMatch ? pageMatch[1] : '' });
+                } else if (activityInfo?.type === 'additional') {
+                    setFormData({ type: 'additional', note: activity.subtitle || activity.notes || '' });
+                } else if (activityInfo?.type === 'literacy') {
+                    const subtitle = activity.subtitle || activity.notes || '';
+                    const subtitleParts = subtitle.split('•');
                     const title = subtitleParts[0]?.trim() || '';
                     const pageMatch = subtitleParts[1]?.match(/Halaman (\S+)/);
                     setFormData({ type: 'literacy', title, page: pageMatch ? pageMatch[1] : '' });
-                } else if (type === 'note') {
-                    setFormData({ type: 'note', notes: activity.subtitle || '' });
+                } else {
+                    // Default: note type
+                    setFormData({ type: 'note', notes: activity.subtitle || activity.notes || '' });
                 }
             }
         } else {
@@ -65,11 +134,15 @@ const EditActivityModal = ({ isOpen, onClose, activity, onSave }) => {
 
     if (!isOpen || !activity) return null;
 
-    const getActivityType = () => {
-        const parts = activity.id.split('-');
-        return parts[3];
-    };
-    const activityType = getActivityType();
+    const activityInfo = detectActivityType(activity);
+    const activityType = activityInfo?.type || 'note';
+    const activitySubtype = activityInfo?.subtype;
+
+    // Get icon config using the same function as input page
+    const originalId = getOriginalId(activity);
+    const iconConfig = getActivityConfig(originalId);
+    const IconComponent = iconConfig?.icon;
+    const colorConfig = getColorById(iconConfig?.colorName || 'blue');
 
     return createPortal(
         <div
@@ -91,8 +164,8 @@ const EditActivityModal = ({ isOpen, onClose, activity, onSave }) => {
                 <div className="p-4 space-y-5 overflow-y-auto flex-1 scrollbar-hide">
                     {/* Activity Title Display */}
                     <div className="flex items-center gap-2.5 p-2.5 bg-slate-50 rounded-xl border border-slate-100">
-                        <div className={`size-8 rounded-lg ${activity.bg} flex items-center justify-center shrink-0`}>
-                            <span className={`${activity.color} text-xs`}>{activity.icon}</span>
+                        <div className={`size-8 rounded-lg flex items-center justify-center shrink-0 ${colorConfig?.bg || 'bg-blue-500'}`}>
+                            {IconComponent && <IconComponent className="text-white text-base" />}
                         </div>
                         <div className="flex-1 min-w-0">
                             <h4 className="font-extrabold text-slate-800 text-[13px] truncate">{formatToTitleCase(activity.title)}</h4>
@@ -123,7 +196,7 @@ const EditActivityModal = ({ isOpen, onClose, activity, onSave }) => {
                         </div>
                     )}
 
-                    {activityType === 'tadarus' && formData.type === 'quran' && (
+                    {activityType === 'tadarus' && activitySubtype === 'quran' && (
                         <div className="space-y-3.5">
                             <div>
                                 <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Nama Surat</label>
@@ -142,7 +215,7 @@ const EditActivityModal = ({ isOpen, onClose, activity, onSave }) => {
                         </div>
                     )}
 
-                    {activityType === 'tadarus' && formData.type === 'hijrati' && (
+                    {activityType === 'tadarus' && activitySubtype === 'hijrati' && (
                         <div className="flex gap-4">
                             <div className="flex-1">
                                 <label className="text-[11px] font-bold text-slate-500 mb-1.5 block">Jilid</label>

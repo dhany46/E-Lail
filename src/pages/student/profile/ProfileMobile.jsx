@@ -170,7 +170,8 @@ const ProfileMobile = () => {
     useEffect(() => {
         const loadProfileData = async () => {
             // Load activities for current student only
-            const allActivities = await fetchActivities(user?.id || user?.nis);
+            const result = await fetchActivities(user?.id || user?.nis, { limit: 500, offset: 0 });
+            const allActivities = result.activities || [];
             setActivities(allActivities);
 
             // Load classes for styling

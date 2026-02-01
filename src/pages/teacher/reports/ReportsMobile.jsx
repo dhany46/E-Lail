@@ -145,6 +145,29 @@ const ReportManagementMobile = () => {
         return success;
     };
 
+    // Rejection Handler - Teacher rejects student report
+    const handleReject = async (reportId) => {
+        const success = await updateActivity(reportId, { status: 'Ditolak' });
+
+        if (success) {
+            showToast('Laporan ditolak', 'info');
+
+            setTimeout(() => {
+                setReports(prevReports =>
+                    prevReports.map(report =>
+                        report.id === reportId
+                            ? { ...report, status: 'Ditolak' }
+                            : report
+                    )
+                );
+            }, 500);
+        } else {
+            showToast('Gagal menolak laporan', 'error');
+        }
+
+        return success;
+    };
+
     // Batch Verification Handler - Handle partial failures properly
     const handleVerifyAll = async (activityIds) => {
         if (!activityIds || activityIds.length === 0) return;
@@ -454,6 +477,7 @@ const ReportManagementMobile = () => {
                                         student={group.student}
                                         activities={group.activities}
                                         onVerify={handleVerify}
+                                        onReject={handleReject}
                                         onVerifyAll={handleVerifyAll}
                                         isExpanded={expandedStudentId === group.student.id}
                                         onToggle={() => setExpandedStudentId(prev => prev === group.student.id ? null : group.student.id)}

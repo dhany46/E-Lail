@@ -30,7 +30,8 @@ const ProfileDesktop = () => {
         const loadData = async () => {
             if (user?.id || user?.nis) {
                 try {
-                    const allActivities = await fetchActivities(user.id || user.nis);
+                    const result = await fetchActivities(user.id || user.nis, { limit: 500, offset: 0 });
+                    const allActivities = result.activities || [];
                     setActivities(allActivities);
 
                     // Calculate stats

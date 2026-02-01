@@ -75,7 +75,8 @@ export const getCacheInfo = () => {
 // Calculate actual points from VERIFIED activity reports for a specific student
 const calculateActualPoints = async (studentId = null) => {
     try {
-        const activities = await fetchActivities(studentId);
+        const result = await fetchActivities(studentId, { limit: 1000, offset: 0 });
+        const activities = result.activities || [];
         // Only count verified activities
         const verifiedActivities = activities.filter(a =>
             a.status === 'Terverifikasi' || a.status === 'Disetujui'

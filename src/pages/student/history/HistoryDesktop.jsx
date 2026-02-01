@@ -144,8 +144,8 @@ const HistoryDesktop = () => {
                     if (data.additional && Array.isArray(data.additional)) {
                         const additionalLabels = {
                             'dhuha': { label: 'Sholat Dhuha', points: 15, category: 'Shalat Sunnah' },
-                            'infaq': { label: 'Infaq / Sedekah', points: 10, category: 'Ibadah Lainnya' },
-                            'help': { label: 'Membantu Orang Tua', points: 25, category: 'Ibadah Lainnya' }
+                            'infaq': { label: 'Infaq / Sedekah', points: 10, category: 'Kebaikan & Karakter' },
+                            'help': { label: 'Membantu Orang Tua', points: 25, category: 'Kebaikan & Karakter' }
                         };
                         data.additional.forEach((item, idx) => {
                             // Handle both string ID and object format
@@ -161,7 +161,7 @@ const HistoryDesktop = () => {
                                 rawTime: itemTime || '23:59:59',
                                 time: itemTime ? `${itemTime.substring(0, 5)} WIB` : '-',
                                 title: info.label,
-                                subtitle: (isObject && item.note) ? item.note : 'Ibadah tambahan hari ini',
+                                subtitle: (isObject && item.note) ? item.note : 'Kebaikan hari ini',
                                 category: info.category,
                                 status: "Menunggu",
                                 points: info.points
@@ -259,7 +259,7 @@ const HistoryDesktop = () => {
             case "Shalat Wajib": return "text-teal-600 bg-teal-50 border-teal-200";
             case "Shalat Sunnah": return "text-purple-600 bg-purple-50 border-purple-200";
             case "Tadarus": return "text-amber-600 bg-amber-50 border-amber-200";
-            case "Ibadah Lainnya": return "text-pink-600 bg-pink-50 border-pink-200";
+            case "Kebaikan & Karakter": return "text-pink-600 bg-pink-50 border-pink-200";
             case "Catatan": return "text-blue-600 bg-blue-50 border-blue-200";
             default: return "text-gray-600 bg-gray-50 border-gray-200";
         }
@@ -271,7 +271,7 @@ const HistoryDesktop = () => {
             case "Shalat Wajib": return "🕌";
             case "Shalat Sunnah": return "🌙";
             case "Tadarus": return "📖";
-            case "Ibadah Lainnya": return "💝";
+            case "Kebaikan & Karakter": return "💝";
             case "Catatan": return "📝";
             default: return "✨";
         }
@@ -326,7 +326,7 @@ const HistoryDesktop = () => {
                             { id: "Shalat Wajib", icon: "🕌", label: "Shalat Wajib" },
                             { id: "Shalat Sunnah", icon: "🌙", label: "Shalat Sunnah" },
                             { id: "Tadarus", icon: "📖", label: "Tadarus" },
-                            { id: "Ibadah Lainnya", icon: "💝", label: "Lainnya" },
+                            { id: "Kebaikan & Karakter", icon: "💝", label: "Kebaikan" },
                             { id: "Catatan", icon: "📝", label: "Catatan" }
                         ].map((tag) => (
                             <button

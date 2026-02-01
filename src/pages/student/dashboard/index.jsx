@@ -30,8 +30,8 @@ const Dashboard = () => {
             if (user?.id || user?.nis) {
                 try {
                     // Prefer ID, fallback to NIS
-                    const allLoadedActivities = await fetchActivities(user.id || user.nis);
-                    setActivities(allLoadedActivities);
+                    const result = await fetchActivities(user.id || user.nis, { limit: 100, offset: 0 });
+                    setActivities(result.activities || []);
                 } catch (error) {
                     console.error("Failed to load activities:", error);
                 }
