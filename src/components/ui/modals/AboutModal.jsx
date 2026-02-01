@@ -7,18 +7,18 @@ const AboutModal = ({ show, onClose }) => {
     useEffect(() => {
         if (show) {
             setIsVisible(true);
-            // Add class to body to hide bottom navigation
-            document.body.classList.add('modal-open');
+            // Lock body scroll logic without hiding nav
+            document.body.style.overflow = 'hidden';
         } else {
             const timer = setTimeout(() => setIsVisible(false), 300);
-            // Remove class from body
-            document.body.classList.remove('modal-open');
+            // Unlock body scroll
+            document.body.style.overflow = 'unset';
             return () => clearTimeout(timer);
         }
 
         // Cleanup on unmount
         return () => {
-            document.body.classList.remove('modal-open');
+            document.body.style.overflow = 'unset';
         };
     }, [show]);
 
@@ -26,7 +26,7 @@ const AboutModal = ({ show, onClose }) => {
 
     return (
         <div
-            className={`fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}
+            className={`fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}
             onClick={(e) => {
                 if (e.target === e.currentTarget) onClose();
             }}
@@ -57,7 +57,7 @@ const AboutModal = ({ show, onClose }) => {
                 </button>
 
                 {/* Header Section - Compact */}
-                <div className="bg-gradient-to-b from-cyan-600 to-cyan-900 pt-8 pb-5 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[2rem]">
+                <div className="bg-gradient-to-b from-cyan-600 to-cyan-900 pt-6 pb-4 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[2rem]">
 
                     {/* Decorative Background Pattern */}
                     <div className="absolute inset-0 opacity-[0.07]"
@@ -104,7 +104,7 @@ const AboutModal = ({ show, onClose }) => {
                 </div>
 
                 {/* Content Section - Compact & Fit */}
-                <div className="p-4 space-y-3 bg-white rounded-b-[2rem]">
+                <div className="px-4 py-3 space-y-2.5 bg-white rounded-b-[2rem]">
 
                     {/* App Description based on Subtitle */}
                     <div className="text-center px-1 pb-1">
@@ -115,7 +115,7 @@ const AboutModal = ({ show, onClose }) => {
 
                     {/* Tech Stack - Compact */}
                     <div>
-                        <h4 className="text-slate-400 font-bold text-[9px] uppercase tracking-widest mb-2.5 flex items-center justify-center gap-1.5">
+                        <h4 className="text-slate-400 font-bold text-[9px] uppercase tracking-widest mb-1.5 flex items-center justify-center gap-1.5">
                             <Layers size={10} />
                             Teknologi
                         </h4>
@@ -127,8 +127,8 @@ const AboutModal = ({ show, onClose }) => {
                                 { name: 'PWA', color: 'text-blue-600', icon: null, custom: <Smartphone size={14} className="text-blue-600" /> }
                             ].map((item, idx) => (
                                 <div key={idx} className="flex flex-col items-center gap-1 group">
-                                    <div className="w-10 h-10 bg-white rounded-xl shadow-sm border border-slate-100 flex items-center justify-center hover:scale-110 hover:shadow-md hover:border-blue-100 transition-all duration-300">
-                                        {item.custom ? item.custom : <img src={item.icon} alt={item.name} className="w-5 h-5 object-contain" />}
+                                    <div className="w-9 h-9 bg-white rounded-xl shadow-sm border border-slate-100 flex items-center justify-center hover:scale-110 hover:shadow-md hover:border-blue-100 transition-all duration-300">
+                                        {item.custom ? item.custom : <img src={item.icon} alt={item.name} className="w-4 h-4 object-contain" />}
                                     </div>
                                     <span className={`text-[8px] font-bold tracking-wide ${item.color} opacity-80 group-hover:opacity-100 transition-opacity`}>{item.name}</span>
                                 </div>
@@ -138,24 +138,24 @@ const AboutModal = ({ show, onClose }) => {
 
                     {/* Developer Card - Compact */}
                     <div>
-                        <h4 className="text-slate-400 font-bold text-[9px] uppercase tracking-widest mb-2.5 flex items-center justify-center gap-1.5">
+                        <h4 className="text-slate-400 font-bold text-[9px] uppercase tracking-widest mb-1.5 flex items-center justify-center gap-1.5">
                             <Code size={10} />
                             Developer
                         </h4>
-                        <div className="bg-slate-50/80 rounded-xl p-3 border border-slate-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[0_4px_12px_rgba(37,99,235,0.08)] hover:border-blue-200 transition-all duration-300 relative overflow-hidden group">
+                        <div className="bg-slate-50/80 rounded-xl p-2.5 border border-slate-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[0_4px_12px_rgba(37,99,235,0.08)] hover:border-blue-200 transition-all duration-300 relative overflow-hidden group">
 
                             <div className="flex items-center gap-3 relative z-10">
-                                <div className="size-9 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform duration-300">
-                                    <User size={16} strokeWidth={2.5} />
+                                <div className="size-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform duration-300">
+                                    <User size={14} strokeWidth={2.5} />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-slate-800 font-bold text-[11px] truncate" style={{ fontFamily: '"Poppins", sans-serif' }}>Dani Ramdani, S.Kom</p>
-                                    <p className="text-cyan-600 text-[9px] font-semibold truncate">Full Stack Developer</p>
+                                    <p className="text-slate-800 font-bold text-[10px] truncate" style={{ fontFamily: '"Poppins", sans-serif' }}>Dani Ramdani, S.Kom</p>
+                                    <p className="text-cyan-600 text-[8px] font-semibold truncate">Full Stack Developer</p>
                                 </div>
                             </div>
 
                             {/* Contact Actions - Horizontal Compact */}
-                            <div className="flex gap-2 mt-3 pt-2.5 border-t border-slate-200/60">
+                            <div className="flex gap-2 mt-2.5 pt-2 border-t border-slate-200/60">
                                 <a href="mailto:dhany46@gmail.com" className="flex-1 flex items-center justify-center gap-1.5 py-1 text-[9px] font-semibold text-slate-600 bg-white border border-slate-100 hover:bg-cyan-50 hover:text-cyan-600 hover:border-cyan-100 rounded-lg transition-all shadow-sm">
                                     <Mail size={10} /> Email
                                 </a>
@@ -166,20 +166,16 @@ const AboutModal = ({ show, onClose }) => {
                         </div>
                     </div>
 
-                    {/* Footer & Close */}
-                    <div className="space-y-2 pt-1">
+                    {/* Footer & Close - Compacted & Version Removed */}
+                    <div className="pt-1 pb-1">
                         <button
                             onClick={onClose}
-                            className="w-full py-2.5 bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-500 hover:to-cyan-600 text-white font-bold text-[11px] rounded-xl shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-300 tracking-wide flex items-center justify-center gap-2 group"
+                            className="w-full py-2 bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-500 hover:to-cyan-600 text-white font-bold text-[10px] rounded-xl shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-300 tracking-wide flex items-center justify-center gap-2 group"
                             style={{ fontFamily: '"Poppins", sans-serif' }}
                         >
-                            <span>Tutup Aplikasi</span>
+                            <span>Tutup</span>
                             <X size={12} className="group-hover:rotate-90 transition-transform duration-300" />
                         </button>
-
-                        <p className="text-slate-300 text-[8px] font-medium tracking-wide text-center">
-                            © 2025 Jingga Lail v1.0.0
-                        </p>
                     </div>
                 </div>
             </div>

@@ -274,9 +274,7 @@ const StudentsMobile = () => {
                 </div>
             </div>
 
-            <div className="text-center">
-                <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest">E-Lail v1.0.0</p>
-            </div>
+
         </div>
     );
 };

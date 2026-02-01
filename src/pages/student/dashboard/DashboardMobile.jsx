@@ -871,7 +871,7 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
             <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-white/40 via-white/10 to-transparent pointer-events-none z-0"></div>
 
             <div className="h-full relative overflow-y-auto scrollbar-hide">
-                <div className="min-h-full pb-24">
+                <div className="min-h-full pb-40">
                     {/* Header */}
                     <div className="relative z-50">
                         <StudentHeader

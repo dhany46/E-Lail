@@ -608,14 +608,7 @@ const ProfileMobile = () => {
                             </div>
                             <span className="text-xs tracking-wide">Keluar Akun</span>
                         </button>
-                        <button
-                            onClick={() => setShowAboutModal(true)}
-                            className="w-full text-center mt-6 group"
-                        >
-                            <p className="text-[10px] text-slate-300 font-medium tracking-widest uppercase opacity-60 group-hover:text-blue-500 group-hover:opacity-100 transition-all underline decoration-dotted underline-offset-4">
-                                Versi Aplikasi 1.0.0
-                            </p>
-                        </button>
+
                     </div>
 
                 </div>

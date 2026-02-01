@@ -5,6 +5,7 @@ import { Camera, ZoomIn, ZoomOut, Check, X } from 'lucide-react';
 import { useAuth } from '@/context/auth/AuthContext';
 import { uploadTeacherPhoto, deleteTeacherPhoto } from '@/services/storageService';
 import { updateTeacher } from '@/services/teacherDataService';
+import AboutModal from '@/components/ui/modals/AboutModal';
 
 const SettingsMobile = () => {
     const { user, logout, updateUserPhoto } = useAuth();
@@ -17,6 +18,7 @@ const SettingsMobile = () => {
     const [cropPosition, setCropPosition] = useState({ x: 0, y: 0 });
     const [cropScale, setCropScale] = useState(1);
     const [isCompressing, setIsCompressing] = useState(false);
+    const [showAboutModal, setShowAboutModal] = useState(false);
 
     const handleLogout = async () => {
         await logout();
@@ -220,6 +222,22 @@ const SettingsMobile = () => {
                         </button>
                         <hr className="border-gray-50" />
                         <button
+                            onClick={() => setShowAboutModal(true)}
+                            className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors group"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className="size-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center group-active:scale-95 transition-transform">
+                                    <span className="material-symbols-outlined">info</span>
+                                </div>
+                                <div className="text-left">
+                                    <h4 className="font-bold text-sm text-gray-800">Tentang Aplikasi</h4>
+                                    <p className="text-[10px] text-gray-500">Informasi versi dan pengembang</p>
+                                </div>
+                            </div>
+                            <span className="material-symbols-outlined text-gray-300">chevron_right</span>
+                        </button>
+                        <hr className="border-gray-50" />
+                        <button
                             onClick={handleLogout}
                             className="w-full p-4 flex items-center justify-between hover:bg-red-50/50 transition-colors group"
                         >
@@ -238,9 +256,9 @@ const SettingsMobile = () => {
                 </div>
             </div>
 
-            <div className="text-center py-6">
-                <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest">E-Lail v1.0.0</p>
-            </div>
+
+
+            <AboutModal show={showAboutModal} onClose={() => setShowAboutModal(false)} />
 
             {/* Crop Modal - Using Portal */}
             {isCropModalOpen && cropImageSrc && createPortal(
