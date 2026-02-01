@@ -66,6 +66,8 @@ import { BiSolidDonateHeart } from "react-icons/bi";
 
 
 
+import ConfirmModal from '../../../components/ui/modals/ConfirmModal';
+
 const HistoryMobile = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -85,6 +87,7 @@ const HistoryMobile = () => {
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     const [editingActivity, setEditingActivity] = useState(null);
     const [deletingActivityId, setDeletingActivityId] = useState(null);
+    const [deleteModal, setDeleteModal] = useState({ isOpen: false, activityId: null });
 
     const filterOptions = [
         { id: "Semua", label: "Semua", icon: "✨", color: "text-blue-600", bg: "bg-blue-50" },
@@ -126,11 +129,17 @@ const HistoryMobile = () => {
         }
     };
 
-    // Handle deleting activity
-    const handleDeleteActivity = async (activityId) => {
-        if (!window.confirm('Yakin ingin menghapus kegiatan ini?')) {
-            return;
-        }
+    // Open Delete Modal
+    const handleDeleteClick = (activityId) => {
+        setDeleteModal({ isOpen: true, activityId });
+    };
+
+    // Handle Confirm Delete
+    const handleConfirmDelete = async () => {
+        const activityId = deleteModal.activityId;
+        setDeleteModal({ isOpen: false, activityId: null }); // Close modal first
+
+        if (!activityId) return;
 
         setDeletingActivityId(activityId);
         try {
@@ -336,6 +345,18 @@ const HistoryMobile = () => {
 
     return (
         <div className="h-screen bg-[#F8FAFC] font-sans relative touch-manipulation overflow-hidden notranslate" translate="no">
+            {/* Modal Konfirmasi Hapus */}
+            <ConfirmModal
+                isOpen={deleteModal.isOpen}
+                onClose={() => setDeleteModal({ isOpen: false, activityId: null })}
+                onConfirm={handleConfirmDelete}
+                title="Hapus Kegiatan?"
+                message="Laporan ini akan dihapus permanen. Kamu harus mengisi ulang jika ingin melaporkannya kembali."
+                confirmText="Hapus"
+                cancelText="Batal"
+                type="danger"
+            />
+
             {/* Main Scrollable Content */}
             <div className="h-full relative overflow-hidden">
 
@@ -379,8 +400,13 @@ const HistoryMobile = () => {
                                                     <span className="text-xl">🚀</span>
                                                 </div>
                                                 <div>
-                                                    <h3 className="text-base font-bold text-white">Misi Ibadah Harianmu</h3>
-                                                    <p className="text-[11px] font-medium text-blue-100 mt-0.5">
+                                                    <h3 className="text-base font-bold text-white">
+                                                        Misi Ibadah Harianmu
+                                                        <span className="block text-[10px] font-normal text-blue-100 opacity-90 mt-0.5">
+                                                            {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                                                        </span>
+                                                    </h3>
+                                                    <p className="text-[11px] font-medium text-blue-100 mt-1.5 hidden">
                                                         Kumpulkan 8 Kebaikan! ✨
                                                     </p>
                                                 </div>
@@ -748,7 +774,7 @@ const HistoryMobile = () => {
                                                                                             <button
                                                                                                 onClick={(e) => {
                                                                                                     e.stopPropagation();
-                                                                                                    handleDeleteActivity(activity.id);
+                                                                                                    handleDeleteClick(activity.id);
                                                                                                 }}
                                                                                                 disabled={deletingActivityId === activity.id}
                                                                                                 className="py-2.5 px-4 rounded-xl bg-red-50 text-red-500 font-bold text-xs flex items-center justify-center gap-2 transition-all hover:bg-red-100 active:scale-[0.98] border border-red-100 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -785,7 +811,8 @@ const HistoryMobile = () => {
                                                 );
                                             })}
                                         </div>
-                                    )}
+                                    )
+                                    }
 
                                     {totalPages > 1 && (
                                         <div className="flex flex-col items-center mt-6 mb-8 pt-6 border-t border-slate-50 mx-6">

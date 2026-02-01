@@ -62,6 +62,8 @@ const InputPointsModal = ({ isOpen, onClose, preSelectedStudent = null }) => {
     };
 
     const handleSubmit = async () => {
+        if (submitting) return;
+
         // Validation
         if (!selectedStudentId) {
             setToast({ type: 'error', message: 'Pilih siswa terlebih dahulu' });
@@ -146,45 +148,45 @@ const InputPointsModal = ({ isOpen, onClose, preSelectedStudent = null }) => {
             <div className="relative w-full max-w-sm bg-white rounded-[2rem] shadow-2xl overflow-hidden border border-indigo-50 flex flex-col max-h-[85vh] animate-in zoom-in-95 slide-in-from-bottom-8 duration-300">
 
                 {/* Header */}
-                <div className="bg-white p-5 pt-6 pb-2 border-b border-indigo-50/50 flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                        <div className="size-10 rounded-2xl bg-indigo-50 flex items-center justify-center border border-indigo-100">
-                            <span className="material-symbols-outlined text-indigo-500 text-xl">edit_note</span>
+                <div className="bg-white px-4 pt-5 pb-3 border-b border-indigo-50/50 flex justify-between items-center bg-white/80 backdrop-blur-md sticky top-0 z-10">
+                    <div className="flex items-center gap-2">
+                        <div className="size-9 rounded-xl bg-indigo-50 flex items-center justify-center border border-indigo-100">
+                            <span className="material-symbols-outlined text-indigo-500 text-lg">edit_note</span>
                         </div>
                         <div>
-                            <h3 className="font-black text-gray-800 text-lg leading-none">Input Nilai</h3>
-                            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mt-1">Poin Tambahan</p>
+                            <h3 className="font-black text-gray-800 text-base leading-none">Input Nilai</h3>
+                            <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider mt-0.5">TAMBAHAN / PENGURANGAN POIN</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="size-8 rounded-full bg-gray-50 flex items-center justify-center hover:bg-gray-100 transition-colors text-gray-400">
-                        <span className="material-symbols-outlined text-lg font-bold">close</span>
+                    <button onClick={onClose} className="size-7 rounded-full bg-gray-50 flex items-center justify-center hover:bg-gray-100 transition-colors text-gray-400">
+                        <span className="material-symbols-outlined text-base font-bold">close</span>
                     </button>
                 </div>
 
                 {/* Body */}
-                <div className="p-5 overflow-y-auto custom-scrollbar flex-1 space-y-5">
+                <div className="p-4 overflow-y-auto custom-scrollbar flex-1 space-y-3">
 
                     {/* Type Toggle */}
                     <div className="flex gap-2">
                         <button
                             onClick={() => setType('prestasi')}
-                            className={`flex-1 py-3 rounded-xl border-2 flex flex-col items-center gap-1 transition-all ${type === 'prestasi'
-                                ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
+                            className={`flex-1 py-2.5 rounded-xl border-2 flex flex-col items-center gap-0.5 transition-all ${type === 'prestasi'
+                                ? 'bg-emerald-50 border-emerald-500 text-emerald-700 shadow-sm'
                                 : 'bg-white border-gray-100 text-gray-400 hover:border-gray-200'
                                 }`}
                         >
-                            <span className={`material-symbols-outlined ${type === 'prestasi' ? 'filled' : ''}`}>emoji_events</span>
-                            <span className="text-[10px] font-black uppercase tracking-wider">Prestasi</span>
+                            <span className={`material-symbols-outlined text-xl ${type === 'prestasi' ? 'filled' : ''}`}>emoji_events</span>
+                            <span className="text-[9px] font-black uppercase tracking-wider">Prestasi</span>
                         </button>
                         <button
                             onClick={() => setType('pelanggaran')}
-                            className={`flex-1 py-3 rounded-xl border-2 flex flex-col items-center gap-1 transition-all ${type === 'pelanggaran'
-                                ? 'bg-rose-50 border-rose-500 text-rose-700'
+                            className={`flex-1 py-2.5 rounded-xl border-2 flex flex-col items-center gap-0.5 transition-all ${type === 'pelanggaran'
+                                ? 'bg-rose-50 border-rose-500 text-rose-700 shadow-sm'
                                 : 'bg-white border-gray-100 text-gray-400 hover:border-gray-200'
                                 }`}
                         >
-                            <span className={`material-symbols-outlined ${type === 'pelanggaran' ? 'filled' : ''}`}>warning</span>
-                            <span className="text-[10px] font-black uppercase tracking-wider">Pelanggaran</span>
+                            <span className={`material-symbols-outlined text-xl ${type === 'pelanggaran' ? 'filled' : ''}`}>warning</span>
+                            <span className="text-[9px] font-black uppercase tracking-wider">Pelanggaran</span>
                         </button>
                     </div>
 
@@ -229,25 +231,25 @@ const InputPointsModal = ({ isOpen, onClose, preSelectedStudent = null }) => {
                     </div>
 
                     {/* Inputs */}
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                         <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 mb-1 block">Keterangan</label>
+                            <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest ml-1 mb-1 block">Keterangan</label>
                             <input
                                 type="text"
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder={type === 'prestasi' ? 'Mis: Juara 1 Lomba Adzan' : 'Mis: Terlambat Datang'}
-                                className="w-full p-4 rounded-2xl bg-gray-50 border-2 border-transparent focus:border-indigo-500/10 font-medium text-gray-700 text-sm focus:outline-none focus:ring-0 focus:bg-white transition-all shadow-inner"
+                                className="w-full p-3 rounded-xl bg-gray-50 border-2 border-transparent focus:border-indigo-500/10 font-medium text-gray-700 text-xs focus:outline-none focus:ring-0 focus:bg-white transition-all shadow-inner placeholder:text-gray-400"
                             />
                         </div>
                         <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 mb-1 block">Poin {type === 'prestasi' ? '(+)' : '(-)'}</label>
+                            <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest ml-1 mb-1 block">Poin {type === 'prestasi' ? '(+)' : '(-)'}</label>
                             <input
                                 type="tel"
                                 value={points}
                                 onChange={handlePointChange}
                                 placeholder="0"
-                                className={`w-full p-4 rounded-2xl border-2 font-black text-lg focus:outline-none focus:ring-0 transition-all shadow-inner ${type === 'prestasi'
+                                className={`w-full p-3 rounded-xl border-2 font-black text-base focus:outline-none focus:ring-0 transition-all shadow-inner ${type === 'prestasi'
                                     ? 'bg-emerald-50/50 border-emerald-100 text-emerald-600 focus:bg-emerald-50 focus:border-emerald-200'
                                     : 'bg-rose-50/50 border-rose-100 text-rose-600 focus:bg-rose-50 focus:border-rose-200'
                                     }`}
@@ -258,11 +260,11 @@ const InputPointsModal = ({ isOpen, onClose, preSelectedStudent = null }) => {
                 </div>
 
                 {/* Footer */}
-                <div className="p-5 pt-2 bg-white border-t border-indigo-50">
+                <div className="p-4 bg-white border-t border-indigo-50 mt-auto">
                     <button
                         onClick={handleSubmit}
                         disabled={submitting}
-                        className="w-full py-4 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-2xl font-black text-sm uppercase tracking-wider shadow-lg shadow-indigo-200 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:scale-100 hover:shadow-indigo-300 hover:-translate-y-0.5"
+                        className="w-full py-3 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-indigo-200 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:scale-100 hover:shadow-indigo-300 hover:-translate-y-0.5"
                     >
                         {submitting ? (
                             <>
