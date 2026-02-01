@@ -12,21 +12,24 @@ const getGreetingMessage = (variant, user) => {
 
     const firstName = formatName(user?.name);
     const hour = new Date().getHours();
+    const isFemale = user?.gender === 'Perempuan';
+    const prefix = isFemale ? 'Usth.' : 'Ust.';
+    const greetingSuffix = isFemale ? 'Ustadzah' : 'Ustadz';
 
     // Base greetings
     let greeting = null;
-    let subGreeting = 'Selamat bertugas! 👨‍🏫';
-    let title = `Ust. ${firstName}`;
+    let subGreeting = `Selamat bertugas! ${isFemale ? '👩‍🏫' : '👨‍🏫'}`;
+    let title = `${prefix} ${firstName}`;
 
     // Time-based improvements for dashboard
     if (variant === 'dashboard') {
         greeting = 'Assalamualaikum 👋'; // Only for dashboard
         if (hour >= 3 && hour < 10) subGreeting = 'Semangat pagi di sekolah! ☀️';
-        else if (hour >= 10 && hour < 15) subGreeting = 'Selamat siang, Ustadz! 🌤️';
+        else if (hour >= 10 && hour < 15) subGreeting = `Selamat siang, ${greetingSuffix}! 🌤️`;
         else if (hour >= 15 && hour < 18) subGreeting = 'Selamat sore, rekap hari ini? 📋';
         else subGreeting = 'Selamat malam, istirahat yang cukup. 🌙';
     } else if (variant === 'simple') {
-        title = `Ust. ${firstName}`;
+        title = `${prefix} ${firstName}`;
         subGreeting = user?.class ? `Wali Kelas ${user.class}` : 'Guru';
     }
 

@@ -108,7 +108,7 @@ const TeacherForm = ({ isOpen, onClose, teacherData, onSave }) => {
                 niy: teacherData.niy || '',
                 role: teacherData.role || 'Guru Kelas',
                 class: teacherData.class || '',
-                photo: teacherData.photo || '',
+                gender: teacherData.gender || '', // Added gender
                 id: teacherData.id
             });
         } else {
@@ -119,6 +119,7 @@ const TeacherForm = ({ isOpen, onClose, teacherData, onSave }) => {
                 role: 'Guru Kelas',
                 class: '',
                 photo: '',
+                gender: '', // Added gender
             });
         }
     }, [teacherData, isOpen]);
@@ -356,6 +357,18 @@ const TeacherForm = ({ isOpen, onClose, teacherData, onSave }) => {
                                     className="w-full h-9 bg-slate-50 border border-slate-200 text-slate-800 text-base font-semibold rounded-xl pl-9 pr-3 placeholder:font-normal placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none"
                                 />
                             </div>
+                        </div>
+
+                        {/* Gender Select - ADDED */}
+                        <div>
+                            <CustomSelect
+                                label="Jenis Kelamin"
+                                value={formData.gender}
+                                options={['Laki-laki', 'Perempuan']}
+                                onChange={(val) => setFormData({ ...formData, gender: val })}
+                                icon={User}
+                                placeholder="Pilih Jenis Kelamin"
+                            />
                         </div>
 
                         {/* Role & Class Row */}

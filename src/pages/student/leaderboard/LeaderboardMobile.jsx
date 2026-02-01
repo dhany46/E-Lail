@@ -171,12 +171,7 @@ const LeaderboardMobile = () => {
                                 Panggung Juara <FaTrophy className="text-yellow-500 text-lg drop-shadow-sm" />
                             </span>
                         }
-                        subtitle={
-                            <span>
-                                Update otomatis pukul 15:00 WIB 🕒
-                                {periodLabel && <span className="block text-[10px] text-blue-600 font-bold mt-0.5">{periodLabel}</span>}
-                            </span>
-                        }
+                        subtitle="Peringkat keaktifan siswa ✨"
                     />
                 </div>
 

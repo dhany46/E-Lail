@@ -112,7 +112,7 @@ export const initializeConfig = async () => {
         return; // Already initialized and cache still valid
     }
 
-    console.log('[ConfigRepo] Initializing config from database...');
+
 
     try {
         // Fetch all settings in parallel
@@ -128,7 +128,7 @@ export const initializeConfig = async () => {
         configCache.lastFetched = Date.now();
         configCache.isInitialized = true;
 
-        console.log('[ConfigRepo] Config initialized successfully');
+
     } catch (err) {
         console.error('[ConfigRepo] Failed to initialize config:', err);
     }
@@ -234,24 +234,24 @@ export const ConfigRepositorySync = {
     getWorshipSettings: () => {
         // First check cache (from database)
         if (configCache[KEYS.WORSHIP_SETTINGS]) {
-            console.log('[ConfigRepoSync] getWorshipSettings: Using cache from DB');
+            // console.log('[ConfigRepoSync] getWorshipSettings: Using cache from DB');
             return configCache[KEYS.WORSHIP_SETTINGS];
         }
 
         // If cache not initialized, trigger async init (won't block, but will fill for next call)
         if (!configCache.isInitialized) {
-            console.log('[ConfigRepoSync] getWorshipSettings: Cache not initialized, triggering init');
+            // console.log('[ConfigRepoSync] getWorshipSettings: Cache not initialized, triggering init');
             initializeConfig(); // Fire and forget
         }
 
         // Fallback to localStorage during migration
         const localSaved = localStorage.getItem(KEYS.WORSHIP_SETTINGS);
         if (localSaved) {
-            console.log('[ConfigRepoSync] getWorshipSettings: Fallback to localStorage');
+            // console.log('[ConfigRepoSync] getWorshipSettings: Fallback to localStorage');
             return JSON.parse(localSaved);
         }
 
-        console.log('[ConfigRepoSync] getWorshipSettings: No data found, returning null');
+        // console.log('[ConfigRepoSync] getWorshipSettings: No data found, returning null');
         return null;
     },
 

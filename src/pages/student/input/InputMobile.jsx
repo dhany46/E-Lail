@@ -13,6 +13,7 @@ import { INPUT_TYPES } from '../../../utils/constants';
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
 import ActivityRenderer from '../../../components/student/activities/ActivityRenderer';
+import { motion, AnimatePresence } from 'framer-motion';
 
 // Komponen Pemilih Waktu Kustom (Berdasarkan Implementasi Desktop)
 const CustomTimePicker = ({ value, onChange }) => {
@@ -498,7 +499,7 @@ const InputMobile = () => {
 
     // State Bagian yang Dapat Dilipat
     const [expandedSections, setExpandedSections] = useState({
-        prayers: true,
+        prayers: false,
         tadarus: false,
         sunnah: false,
         literacy: false,
@@ -868,46 +869,7 @@ const InputMobile = () => {
                 />
             </div>
 
-            {/* Date Picker Button */}
-            <div className="px-6 mt-4">
-                <button
-                    onClick={() => setIsDatePickerOpen(true)}
-                    className={`w-full p-3.5 rounded-2xl border flex items-center justify-between transition-all ${isSelectedDateToday
-                        ? 'bg-white border-slate-200 hover:bg-slate-50'
-                        : 'bg-amber-50 border-amber-300 hover:bg-amber-100'
-                        }`}
-                >
-                    <div className="flex items-center gap-3">
-                        <div className={`size-9 rounded-xl flex items-center justify-center ${isSelectedDateToday ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'
-                            }`}>
-                            <FaCalendarAlt className="text-sm" />
-                        </div>
-                        <div className="text-left">
-                            <p className={`text-xs font-bold ${isSelectedDateToday ? 'text-emerald-600' : 'text-amber-600'}`}>
-                                {isSelectedDateToday ? 'Hari ini' : '⏰ Input Terlambat'}
-                            </p>
-                            <p className="text-[11px] text-slate-600">
-                                {new Date(selectedDate + 'T00:00:00').toLocaleDateString('id-ID', {
-                                    weekday: 'long',
-                                    day: 'numeric',
-                                    month: 'long',
-                                    year: 'numeric'
-                                })}
-                            </p>
-                        </div>
-                    </div>
-                    <FaChevronDown className="text-slate-400 text-xs" />
-                </button>
 
-                {/* Late Input Warning Banner */}
-                {!isSelectedDateToday && (
-                    <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-xl animate-fade-in">
-                        <p className="text-xs text-amber-700 font-medium text-center">
-                            ⚠️ Kamu sedang input ibadah untuk tanggal yang sudah lewat. Laporan akan ditandai sebagai terlambat.
-                        </p>
-                    </div>
-                )}
-            </div>
 
             {/* Date Picker Sheet Modal */}
             <DatePickerSheet
@@ -918,7 +880,63 @@ const InputMobile = () => {
             />
 
             {/* Kontainer Konten */}
-            <div className="space-y-3 relative z-10 px-6 mt-6 mb-24">
+            <div className="space-y-4 relative z-10 px-6 mt-8 mb-24">
+                {/* Section Title & Instruction - More Elegant Design */}
+                <div className="mb-6">
+                    <div className="flex items-center gap-3 mb-4">
+                        <div className="w-1.5 h-6 bg-blue-600 rounded-full shadow-sm shadow-blue-200"></div>
+                        <h3 className="text-lg font-black text-slate-900 tracking-tight">Amalan Hari Ini</h3>
+                    </div>
+
+                    <button
+                        onClick={() => setIsDatePickerOpen(true)}
+                        className={`w-full bg-white border rounded-[1.5rem] p-4 flex items-center justify-between shadow-sm transition-all active:scale-[0.98] active:shadow-inner hover:border-blue-300 group ${!isSelectedDateToday ? 'border-amber-200 bg-amber-50/30' : 'border-slate-100'}`}
+                    >
+                        <div className="flex items-center gap-4">
+                            <div className={`size-10 rounded-xl flex items-center justify-center border transition-colors ${isSelectedDateToday ? 'bg-blue-50 border-blue-100 text-blue-500' : 'bg-amber-100 border-amber-200 text-amber-600'}`}>
+                                <FaCalendarAlt className="text-lg" />
+                            </div>
+                            <div className="text-left">
+                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
+                                    Tanggal Laporan
+                                    <span className="inline-block size-1 bg-slate-300 rounded-full"></span>
+                                    <span className={`font-black ${isSelectedDateToday ? 'text-emerald-500' : 'text-amber-600'}`}>
+                                        {isSelectedDateToday ? 'HARI INI' : 'TERLAMBAT'}
+                                    </span>
+                                </p>
+                                <p className="text-[15px] font-extrabold text-slate-800">
+                                    {new Date(selectedDate + 'T00:00:00').toLocaleDateString('id-ID', {
+                                        weekday: 'long',
+                                        day: 'numeric',
+                                        month: 'long',
+                                        year: 'numeric'
+                                    })}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-1 px-1">
+                            <div className={`size-7 rounded-full border flex items-center justify-center transition-all group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 ${isSelectedDateToday ? 'bg-blue-50 border-blue-100 text-blue-400' : 'bg-amber-100 border-amber-200 text-amber-600'}`}>
+                                <FaChevronDown className="text-[10px]" />
+                            </div>
+                            <span className="text-[9px] font-bold text-blue-500 group-hover:text-blue-700">Ubah</span>
+                        </div>
+                    </button>
+
+                    {/* Compact Late Input Warning Banner if needed */}
+                    {!isSelectedDateToday && (
+                        <motion.div
+                            initial={{ opacity: 0, y: -5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="mt-2 p-2.5 bg-amber-500 rounded-xl border border-white/20 shadow-sm"
+                        >
+                            <p className="text-[10px] text-white font-bold leading-tight text-center">
+                                ⚠️ Kamu mengisi laporan untuk hari yang sudah lewat.
+                            </p>
+                        </motion.div>
+                    )}
+                </div>
+
                 {/* Main Prayer Grid */}
                 {prayers.length > 0 && (
                     <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">

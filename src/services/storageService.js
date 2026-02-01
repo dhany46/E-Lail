@@ -82,7 +82,6 @@ export const deleteStudentPhoto = async (publicUrl) => {
             return false;
         }
 
-        console.log("Deleted old photo:", fileName);
         return true;
     } catch (error) {
         console.error("Delete Photo Error:", error);

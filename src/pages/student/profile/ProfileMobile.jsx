@@ -280,8 +280,8 @@ const ProfileMobile = () => {
                     <StudentHeader
                         user={user}
                         variant="profile"
-                        title="Profil Saya"
-                        subtitle="Identitas & Pencapaian ✨"
+                        title={`👋 Hai ${formatToTitleCase(user?.name) || 'Siswa'}!`}
+                        subtitle="Ini profil dan pencapaianmu. ✨"
                     />
                 </div>
 
@@ -324,29 +324,31 @@ const ProfileMobile = () => {
                         </div>
 
                         <h2 className="text-xl font-extrabold text-slate-900 text-center tracking-tight mb-2">{formatToTitleCase(user?.name) || 'Nama Siswa'}</h2>
-                        <div className="flex flex-wrap items-center justify-center gap-2 mt-0">
-                            <span className={`text-[11px] font-semibold tracking-tight px-3 py-1.5 rounded-full ${(() => {
-                                const foundClass = classes.find(c => c.id === user?.class_id); // Changed to class_id
-                                const level = foundClass ? (foundClass.name.match(/\d+/) ? foundClass.name.match(/\d+/)[0] : 'other') : 'other';
+                        <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
+                            {/* Class Badge */}
+                            <div className={`px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-sm border ${(() => {
+                                const className = user?.class || '';
+                                const level = className.match(/\d+/) ? className.match(/\d+/)[0] : 'other';
                                 const colors = {
-                                    '1': 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-sm shadow-blue-200',
-                                    '2': 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-200',
-                                    '3': 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm shadow-amber-200',
-                                    '4': 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm shadow-rose-200',
-                                    '5': 'bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-sm shadow-violet-200',
-                                    '6': 'bg-gradient-to-r from-cyan-500 to-teal-500 text-white shadow-sm shadow-cyan-200',
-                                    'other': 'bg-slate-100 text-slate-600'
+                                    '1': 'bg-blue-50 border-blue-100 text-blue-600',
+                                    '2': 'bg-emerald-50 border-emerald-100 text-emerald-600',
+                                    '3': 'bg-amber-50 border-amber-100 text-amber-600',
+                                    '4': 'bg-rose-50 border-rose-100 text-rose-600',
+                                    '5': 'bg-violet-50 border-violet-100 text-violet-600',
+                                    '6': 'bg-cyan-50 border-cyan-100 text-cyan-600',
+                                    'other': 'bg-slate-50 border-slate-100 text-slate-600'
                                 };
                                 return colors[level] || colors['other'];
                             })()}`}>
-                                Kelas {(() => {
-                                    const foundClass = classes.find(c => c.id === user?.class_id);
-                                    return foundClass ? foundClass.name : '-';
-                                })()}
-                            </span>
-                            <span className="text-[11px] font-semibold tracking-tight px-3 py-1.5 rounded-full bg-gradient-to-r from-slate-600 to-slate-700 text-white shadow-sm shadow-slate-200">
-                                NIS : {user?.nis || '-'}
-                            </span>
+                                <span className="material-symbols-outlined text-xs">school</span>
+                                <span className="text-[10px] font-bold tracking-tight">Kelas {user?.class || '-'}</span>
+                            </div>
+
+                            {/* NIS Badge */}
+                            <div className="px-2.5 py-1 rounded-full bg-slate-800 text-white flex items-center gap-1.5 shadow-md shadow-slate-200 border border-slate-700">
+                                <span className="material-symbols-outlined text-xs">id_card</span>
+                                <span className="text-[10px] font-bold tracking-tight">NIS : {user?.nis || '-'}</span>
+                            </div>
                         </div>
                     </div>
 

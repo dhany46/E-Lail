@@ -28,6 +28,7 @@ export const getTeachers = async () => {
         classId: t.class_id,
         role: t.role || 'Guru',
         photo: t.photo_url || '',
+        gender: t.gender || '', // Added gender
         initials: t.name?.substring(0, 2).toUpperCase()
     }));
 };
@@ -41,7 +42,8 @@ export const addTeacher = async (teacherData) => {
             niy: teacherData.niy,
             class_id: teacherData.classId || null,
             role: teacherData.role || 'Guru',
-            photo_url: teacherData.photo
+            photo_url: teacherData.photo,
+            gender: teacherData.gender // Added gender
         })
         .select()
         .single();
@@ -61,6 +63,7 @@ export const updateTeacher = async (id, teacherData) => {
     if (teacherData.classId !== undefined) updates.class_id = teacherData.classId;
     if (teacherData.role !== undefined) updates.role = teacherData.role;
     if (teacherData.photo !== undefined) updates.photo_url = teacherData.photo;
+    if (teacherData.gender !== undefined) updates.gender = teacherData.gender; // Added gender
 
     if (Object.keys(updates).length === 0) return { success: true };
 

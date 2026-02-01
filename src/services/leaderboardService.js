@@ -93,11 +93,11 @@ const getLeaderboardData = async () => {
     // Check cache first
     const cachedData = getCachedData();
     if (cachedData) {
-        console.log('[Leaderboard] Using cached data, expires in', getCacheInfo().expiresIn, 'minutes');
+        // console.log('[Leaderboard] Using cached data, expires in', getCacheInfo().expiresIn, 'minutes');
         return cachedData;
     }
 
-    console.log('[Leaderboard] Cache expired or empty, fetching fresh data...');
+    // console.log('[Leaderboard] Cache expired or empty, fetching fresh data...');
 
     const students = await getStudents();
 
@@ -114,7 +114,7 @@ const getLeaderboardData = async () => {
 
     // Save to cache
     setCacheData(freshData);
-    console.log('[Leaderboard] Data cached for 15 minutes');
+    // console.log('[Leaderboard] Data cached for 15 minutes');
 
     return freshData;
 };

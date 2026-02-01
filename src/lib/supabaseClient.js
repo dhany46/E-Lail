@@ -1,13 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Debug: Log all Vite environment variables
-console.log('Supabase Config:', {
-    url: import.meta.env.VITE_SUPABASE_URL,
-    keyExists: !!import.meta.env.VITE_SUPABASE_ANON_KEY,
-    mode: import.meta.env.MODE,
-    prod: import.meta.env.PROD,
-    allEnvKeys: Object.keys(import.meta.env)
-});
+// Debug: Log removed for production cleanliness
 
 // Configuration from user/env
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;

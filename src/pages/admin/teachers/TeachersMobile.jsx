@@ -65,6 +65,7 @@ const TeachersMobile = () => {
                 email: formData.email,
                 niy: formData.niy,
                 role: formData.role,
+                gender: formData.gender, // Added gender
                 photo: finalPhotoUrl
             };
 
@@ -275,6 +276,13 @@ const TeachersMobile = () => {
                                                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Kelas</span>
                                                     </div>
                                                     <p className="text-[12px] font-bold text-slate-700">{teacher.class || 'Semua'}</p>
+                                                </div>
+                                                {/* Gender Card - ADDED */}
+                                                <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm col-span-2">
+                                                    <div className="flex items-center gap-2 mb-1.5">
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Jenis Kelamin</span>
+                                                    </div>
+                                                    <p className="text-[12px] font-bold text-slate-700">{teacher.gender || '-'}</p>
                                                 </div>
                                             </div>
 
