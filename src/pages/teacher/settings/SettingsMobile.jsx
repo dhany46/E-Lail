@@ -6,6 +6,7 @@ import { useAuth } from '@/context/auth/AuthContext';
 import { uploadTeacherPhoto, deleteTeacherPhoto } from '@/services/storageService';
 import { updateTeacher } from '@/services/teacherDataService';
 import AboutModal from '@/components/ui/modals/AboutModal';
+import ConfirmModal from '@/components/ui/modals/ConfirmModal';
 
 const SettingsMobile = () => {
     const { user, logout, updateUserPhoto } = useAuth();
@@ -19,11 +20,38 @@ const SettingsMobile = () => {
     const [cropScale, setCropScale] = useState(1);
     const [isCompressing, setIsCompressing] = useState(false);
     const [showAboutModal, setShowAboutModal] = useState(false);
+    const [showLogoutModal, setShowLogoutModal] = useState(false);
 
     const handleLogout = async () => {
         await logout();
         navigate('/login');
     };
+
+    // ... (rest of the code unchanged until return)
+
+    // In the render:
+    // Replace existing logout button onClick handler:
+    // onClick={() => setShowLogoutModal(true)}
+
+    // Render ConfirmModal before return
+    /*
+            <AboutModal show={showAboutModal} onClose={() => setShowAboutModal(false)} />
+
+            <ConfirmModal
+                isOpen={showLogoutModal}
+                onClose={() => setShowLogoutModal(false)}
+                onConfirm={handleLogout}
+                title="Keluar Akun?"
+                message="Anda akan kembali ke halaman login. Lanjutkan?"
+                confirmText="Ya, Keluar"
+                cancelText="Batal"
+                type="danger"
+            />
+    */
+
+    // Wait, I need to provide the EXACT content for replacement.
+    // Let's do it in chunks.
+
 
     // Handle file selection
     const handlePhotoUpload = (e) => {
@@ -175,7 +203,10 @@ const SettingsMobile = () => {
                         <h3 className="font-bold text-xs text-gray-400 uppercase tracking-wider">Akun & Keamanan</h3>
                     </div>
                     <div>
-                        <button className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors group">
+                        <button
+                            onClick={() => navigate('/teacher/edit-profile')}
+                            className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors group"
+                        >
                             <div className="flex items-center gap-3">
                                 <div className="size-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-active:scale-95 transition-transform">
                                     <span className="material-symbols-outlined">person</span>
@@ -188,7 +219,10 @@ const SettingsMobile = () => {
                             <span className="material-symbols-outlined text-gray-300">chevron_right</span>
                         </button>
                         <hr className="border-gray-50" />
-                        <button className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors group">
+                        <button
+                            onClick={() => navigate('/teacher/change-password')}
+                            className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors group"
+                        >
                             <div className="flex items-center gap-3">
                                 <div className="size-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-active:scale-95 transition-transform">
                                     <span className="material-symbols-outlined">lock</span>
@@ -208,7 +242,10 @@ const SettingsMobile = () => {
                         <h3 className="font-bold text-xs text-gray-400 uppercase tracking-wider">Lainnya</h3>
                     </div>
                     <div>
-                        <button className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors group">
+                        <button
+                            onClick={() => navigate('/teacher/help')}
+                            className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors group"
+                        >
                             <div className="flex items-center gap-3">
                                 <div className="size-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-active:scale-95 transition-transform">
                                     <span className="material-symbols-outlined">help</span>
@@ -238,7 +275,7 @@ const SettingsMobile = () => {
                         </button>
                         <hr className="border-gray-50" />
                         <button
-                            onClick={handleLogout}
+                            onClick={() => setShowLogoutModal(true)}
                             className="w-full p-4 flex items-center justify-between hover:bg-red-50/50 transition-colors group"
                         >
                             <div className="flex items-center gap-3">
@@ -256,9 +293,18 @@ const SettingsMobile = () => {
                 </div>
             </div>
 
-
-
             <AboutModal show={showAboutModal} onClose={() => setShowAboutModal(false)} />
+
+            <ConfirmModal
+                isOpen={showLogoutModal}
+                onClose={() => setShowLogoutModal(false)}
+                onConfirm={handleLogout}
+                title="Keluar Akun?"
+                message="Anda akan kembali ke halaman login. Lanjutkan?"
+                confirmText="Ya, Keluar"
+                cancelText="Batal"
+                type="danger"
+            />
 
             {/* Crop Modal - Using Portal */}
             {isCropModalOpen && cropImageSrc && createPortal(

@@ -1,30 +1,34 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { User, Mail, Phone, Code, Layers, X, Smartphone, Globe } from 'lucide-react';
 
 const AboutModal = ({ show, onClose }) => {
     const [isVisible, setIsVisible] = useState(false);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+        return () => setMounted(false);
+    }, []);
 
     useEffect(() => {
         if (show) {
             setIsVisible(true);
-            // Lock body scroll logic without hiding nav
             document.body.style.overflow = 'hidden';
         } else {
             const timer = setTimeout(() => setIsVisible(false), 300);
-            // Unlock body scroll
             document.body.style.overflow = 'unset';
             return () => clearTimeout(timer);
         }
 
-        // Cleanup on unmount
         return () => {
             document.body.style.overflow = 'unset';
         };
     }, [show]);
 
-    if (!isVisible) return null;
+    if (!mounted || !isVisible) return null;
 
-    return (
+    return createPortal(
         <div
             className={`fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}
             onClick={(e) => {
@@ -180,7 +184,7 @@ const AboutModal = ({ show, onClose }) => {
                 </div>
             </div>
         </div>
-    );
+        , document.body);
 };
 
 export default AboutModal;

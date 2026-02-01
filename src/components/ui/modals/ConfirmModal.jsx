@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, AlertTriangle, CheckCircle } from 'lucide-react';
 
 const ConfirmModal = ({
@@ -12,20 +13,29 @@ const ConfirmModal = ({
     type = 'primary' // primary, danger, success
 }) => {
     const [isVisible, setIsVisible] = useState(false);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+        return () => setMounted(false);
+    }, []);
 
     useEffect(() => {
         if (isOpen) {
             setIsVisible(true);
-            document.body.classList.add('modal-open');
+            // document.body.classList.add('modal-open');
+            document.body.style.overflow = 'hidden';
         } else {
             const timer = setTimeout(() => setIsVisible(false), 300);
-            document.body.classList.remove('modal-open');
+            // document.body.classList.remove('modal-open');
+            document.body.style.overflow = 'unset';
             return () => clearTimeout(timer);
         }
-        return () => document.body.classList.remove('modal-open');
+        // return () => document.body.classList.remove('modal-open');
+        return () => { document.body.style.overflow = 'unset'; };
     }, [isOpen]);
 
-    if (!isVisible) return null;
+    if (!mounted || !isVisible) return null;
 
     // Config based on type
     const config = {
@@ -48,7 +58,7 @@ const ConfirmModal = ({
 
     const typeConfig = config[type] || config.primary;
 
-    return (
+    return createPortal(
         <div
             className={`fixed inset-0 z-[9999] flex items-center justify-center p-5 bg-slate-900/50 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`}
             onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -81,7 +91,8 @@ const ConfirmModal = ({
                     </div>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

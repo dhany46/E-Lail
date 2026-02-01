@@ -106,6 +106,9 @@ function App() {
               <Route path="students" element={<TeacherStudentDetail />} />
               <Route path="leaderboard" element={<TeacherLeaderboard />} />
               <Route path="settings" element={<TeacherSettings />} />
+              <Route path="edit-profile" element={<PagePlaceholder title="Edit Profil" />} />
+              <Route path="change-password" element={<PagePlaceholder title="Ganti Password" />} />
+              <Route path="help" element={<PagePlaceholder title="Bantuan" />} />
             </Route>
 
             {/* Default Redirect */}
