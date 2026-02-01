@@ -81,7 +81,7 @@ const HistoryMobile = () => {
     const [showPopup, setShowPopup] = useState(false);
     const [expandedCards, setExpandedCards] = useState({});
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(50);
+    const [itemsPerPage] = useState(8);
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [dateFilter, setDateFilter] = useState('');
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -92,11 +92,12 @@ const HistoryMobile = () => {
     const filterOptions = [
         { id: "Semua", label: "Semua", icon: "✨", color: "text-blue-600", bg: "bg-blue-50" },
         { id: "Salat Wajib", label: "Salat Wajib", icon: "🕌", color: "text-blue-600", bg: "bg-blue-50" },
-        { id: "Ibadah Sunah", label: "Ibadah Sunah", icon: "⭐", color: "text-amber-600", bg: "bg-amber-50" },
-        { id: "Tadarus", label: "Tadarus", icon: "📖", color: "text-amber-600", bg: "bg-amber-50" },
+        { id: "Amalan Sunnah", label: "Amalan Sunnah", icon: "⭐", color: "text-amber-600", bg: "bg-amber-50" },
+        { id: "Tadarus Al-Qur'an", label: "Tadarus", icon: "📖", color: "text-amber-600", bg: "bg-amber-50" },
         { id: "Literasi", label: "Literasi", icon: "📚", color: "text-indigo-600", bg: "bg-indigo-50" },
         { id: "Kebaikan & Karakter", label: "Kebaikan & Karakter", icon: "❤️", color: "text-pink-600", bg: "bg-pink-50" },
-        { id: "Poin Guru", label: "Prestasi / Pelanggaran", icon: "🏆", color: "text-emerald-600", bg: "bg-emerald-50" }
+        { id: "Prestasi", label: "Prestasi", icon: "🏆", color: "text-emerald-600", bg: "bg-emerald-50" },
+        { id: "Pelanggaran", label: "Pelanggaran", icon: "⚠️", color: "text-rose-600", bg: "bg-rose-50" }
     ];
 
     // Calculate today's progress - use stats.todayCount from ALL activities (not paginated)
@@ -246,6 +247,7 @@ const HistoryMobile = () => {
 
         loadStats();
     }, [user]);
+
 
     // Check for achievement (uses stats.todayCount which is calculated from ALL activities)
     useEffect(() => {
@@ -445,25 +447,25 @@ const HistoryMobile = () => {
                             </div>
 
                             {/* Riwayat Container */}
-                            <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] mb-8 overflow-hidden">
-                                {/* Filter Header */}
-                                <div className="relative border-b border-slate-100 bg-slate-50/50">
-                                    <div className="flex">
-                                        {/* Date Filter Trigger */}
-                                        <div className="relative z-30 w-fit shrink-0 border-r border-slate-100">
+                            <div id="riwayat-list-top" className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_2px_15px_rgba(0,0,0,0.03)] mb-8 scroll-mt-4">
+                                {/* Integrated Filter Header */}
+                                <div className="border-b border-slate-50 bg-slate-50/30 p-3 pt-4 rounded-t-[1.5rem]">
+                                    <div className="flex gap-2">
+                                        {/* Date Filter Pill */}
+                                        <div className="relative shrink-0">
                                             <button
                                                 onClick={() => {
                                                     setIsFilterOpen(false);
                                                     setIsCalendarOpen(true);
                                                 }}
-                                                className={`h-full px-5 py-4 flex items-center gap-2 transition-colors relative ${dateFilter ? 'bg-green-50 text-green-600 pr-9' : 'bg-transparent text-slate-500 hover:bg-slate-50'}`}
+                                                className={`h-11 px-4 rounded-2xl flex items-center gap-2.5 transition-all active:scale-95 border relative group ${dateFilter
+                                                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                                                    : 'bg-white border-slate-100 text-slate-500 hover:border-blue-200'}`}
                                             >
-                                                <FaCalendarAlt className={`text-lg transition-transform ${dateFilter ? 'scale-110' : ''}`} />
-                                                {dateFilter && (
-                                                    <span className="text-xs font-bold whitespace-nowrap">
-                                                        {new Date(dateFilter).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
-                                                    </span>
-                                                )}
+                                                <FaCalendarAlt className={`text-xs ${dateFilter ? 'text-white' : 'text-blue-500'}`} />
+                                                <span className={`text-[11px] font-black uppercase tracking-tight ${dateFilter ? 'text-white' : 'text-slate-600'}`}>
+                                                    {dateFilter ? new Date(dateFilter).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : 'Tanggal'}
+                                                </span>
                                             </button>
 
                                             {dateFilter && (
@@ -472,64 +474,70 @@ const HistoryMobile = () => {
                                                         e.stopPropagation();
                                                         handleDateFilterChange('');
                                                     }}
-                                                    className="absolute right-1 top-1/2 -translate-y-1/2 size-5 bg-white text-rose-500 rounded-full flex items-center justify-center shadow-md hover:bg-rose-50 transition-colors pointer-events-auto z-[60]"
+                                                    className="absolute -top-1 -right-1 size-5 bg-white text-rose-500 rounded-full flex items-center justify-center shadow-md border border-rose-100 transition-transform active:scale-125 z-[60]"
                                                 >
-                                                    <FaTimes className="text-[10px] font-bold" />
+                                                    <FaTimes className="text-[8px] font-bold" />
                                                 </button>
                                             )}
                                         </div>
 
-                                        {/* Category Filter Trigger */}
-                                        <button
-                                            onClick={() => setIsFilterOpen(!isFilterOpen)}
-                                            className="flex-1 px-5 py-4 flex items-center justify-between transition-all active:bg-slate-50 relative z-20 outline-none"
-                                        >
-                                            <div className="flex items-center gap-2.5 truncate">
-                                                <div className="size-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
-                                                    <FaFilter className="text-xs" />
-                                                </div>
-                                                <span className="text-sm font-bold text-slate-700">Filter</span>
-                                                <div className="h-4 w-[1px] bg-slate-200 mx-1"></div>
-                                                <div className={`flex items-center gap-1.5 text-sm font-bold truncate ${filterOptions.find(opt => opt.id === filter)?.color || 'text-primary'
-                                                    }`}>
-                                                    <span className="text-base leading-none">
+                                        {/* Category Filter Pill */}
+                                        <div className="flex-1 relative">
+                                            <button
+                                                onClick={() => setIsFilterOpen(!isFilterOpen)}
+                                                className={`w-full h-11 px-4 rounded-2xl flex items-center justify-between transition-all active:scale-[0.98] border outline-none group ${isFilterOpen || filter !== 'Semua'
+                                                    ? 'bg-white border-blue-200 shadow-sm'
+                                                    : 'bg-white border-slate-100 hover:border-blue-200'}`}
+                                            >
+                                                <div className="flex items-center gap-2.5 truncate">
+                                                    <span className="text-sm">
                                                         {filterOptions.find(opt => opt.id === filter)?.icon}
                                                     </span>
-                                                    <span className="truncate">
-                                                        {filterOptions.find(opt => opt.id === filter)?.label || filter}
+                                                    <span className={`text-[11px] font-black truncate uppercase tracking-wider ${filterOptions.find(opt => opt.id === filter)?.color || 'text-slate-700'}`}>
+                                                        {filter === 'Semua' ? 'Semua Ibadah' : filterOptions.find(opt => opt.id === filter)?.label}
                                                     </span>
                                                 </div>
-                                            </div>
-                                            <FaChevronDown className={`text-slate-400 text-sm transition-transform duration-300 ${isFilterOpen ? 'rotate-180' : ''}`} />
-                                        </button>
-                                    </div>
+                                                <div className={`size-6 rounded-full flex items-center justify-center transition-all ${isFilterOpen ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-400'}`}>
+                                                    <FaChevronDown className={`text-[8px] transition-transform duration-300 ${isFilterOpen ? 'rotate-180' : ''}`} />
+                                                </div>
+                                            </button>
 
-                                    {/* Category Dropdown Content */}
-                                    <div className={`absolute top-full left-0 right-0 bg-white border-b border-x border-slate-100 shadow-xl rounded-b-2xl z-20 transition-all duration-300 origin-top overflow-hidden ${isFilterOpen ? 'opacity-100 scale-y-100 max-h-[400px]' : 'opacity-0 scale-y-0 max-h-0'}`}>
-                                        <div className="p-3 grid grid-cols-2 gap-2.5">
-                                            {filterOptions.map((opt) => (
-                                                <button
-                                                    key={opt.id}
-                                                    onClick={() => {
-                                                        handleFilterChange(opt.id);
-                                                        setIsFilterOpen(false);
-                                                    }}
-                                                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all border outline-none ${filter === opt.id
-                                                        ? `${opt.bg} ${opt.color} border-current ring-1 ring-current font-bold`
-                                                        : 'border-transparent hover:bg-slate-50 text-slate-600 font-medium'
-                                                        }`}
-                                                >
-                                                    <span className="text-lg">{opt.icon}</span>
-                                                    <span className="text-xs">{opt.label}</span>
-                                                    {filter === opt.id && <FaCheck className="text-sm ml-auto" />}
-                                                </button>
-                                            ))}
+                                            {/* Category Dropdown - Positioned inside/relative to header */}
+                                            {isFilterOpen && (
+                                                <>
+                                                    <div className="fixed inset-0 z-[80]" onClick={() => setIsFilterOpen(false)}></div>
+                                                    <div className="absolute top-[calc(100%+6px)] left-0 right-0 bg-white border border-slate-100 shadow-[0_15px_30px_rgba(0,0,0,0.12)] rounded-[1.25rem] z-[100] transition-all duration-300 overflow-hidden animate-pop-up max-h-[300px] overflow-y-auto scrollbar-hide mb-10">
+                                                        <div className="p-1.5 grid grid-cols-1 gap-0.5">
+                                                            {filterOptions.map((opt) => (
+                                                                <button
+                                                                    key={opt.id}
+                                                                    onClick={() => {
+                                                                        handleFilterChange(opt.id);
+                                                                        setIsFilterOpen(false);
+                                                                    }}
+                                                                    className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all border outline-none ${filter === opt.id
+                                                                        ? `${opt.bg} ${opt.color} border-current ring-1 ring-current/10 font-bold translate-x-1`
+                                                                        : 'border-transparent hover:bg-slate-50 text-slate-500 font-medium'
+                                                                        }`}
+                                                                >
+                                                                    <div className={`size-6 rounded-md ${opt.bg} flex items-center justify-center text-sm shadow-sm`}>
+                                                                        {opt.icon}
+                                                                    </div>
+                                                                    <span className="text-[10px] sm:text-[11px] uppercase tracking-wide">{opt.label}</span>
+                                                                    {filter === opt.id && <div className="size-1 rounded-full bg-current ml-auto animate-pulse"></div>}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                </>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
 
+
                                 {/* Activity List */}
-                                <div className="pb-2">
+                                <div className="pb-6">
                                     {Object.keys(groupedActivities).length === 0 ? (
                                         <div className="text-center py-20 px-6">
                                             <div className="size-24 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-100 animate-pulse">
@@ -543,35 +551,28 @@ const HistoryMobile = () => {
                                             </p>
                                         </div>
                                     ) : (
-                                        <div className="space-y-6 pt-4">
+                                        <div className="space-y-0">
                                             {Object.entries(groupedActivities).map(([date, dateActivities], index) => {
-                                                // Calculate total points for this day (exclude Ditolak)
-                                                const dayPointTotal = dateActivities.reduce((sum, item) => {
-                                                    if (item.status === 'Ditolak') return sum;
-                                                    return sum + item.points;
-                                                }, 0);
                                                 const totalCountForDate = dateCounts[date] || 0;
 
                                                 return (
                                                     <div key={date}>
-                                                        {/* Date Header - Elegant New Style */}
-                                                        <div className="px-6 mb-4 mt-2 flex items-center justify-between relative z-10">
+                                                        {/* Date Header - Date left, Badge right */}
+                                                        <div className={`px-6 py-3 flex items-center justify-between ${index > 0 ? 'border-t border-dashed border-slate-100' : ''}`}>
                                                             <div className="flex items-center gap-2">
-                                                                <FaCalendarAlt className="text-blue-500 text-base" />
+                                                                <span className="material-symbols-outlined text-blue-500 text-base notranslate">calendar_month</span>
                                                                 <div className="flex items-center gap-1.5">
-                                                                    <span className="text-sm font-bold text-slate-800">{formatDateFull(date).split(',')[0]},</span>
-                                                                    <span className="text-sm font-medium text-slate-500">{formatDateFull(date).split(',').slice(1).join(',').trim()}</span>
+                                                                    <span className="text-[13px] font-bold text-slate-800">{formatDateFull(date).split(',')[0]},</span>
+                                                                    <span className="text-[13px] font-medium text-slate-500">{formatDateFull(date).split(',').slice(1).join(',').trim()}</span>
                                                                 </div>
                                                             </div>
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100/50 shadow-sm flex items-center gap-1.5">
-                                                                    {stats.dailyCounts?.[date] || totalCountForDate} Aktivitas
-                                                                </span>
-                                                            </div>
+                                                            <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100/50 shadow-sm">
+                                                                {stats.dailyCounts?.[date] || totalCountForDate} Aktivitas
+                                                            </span>
                                                         </div>
 
                                                         {/* Activities for this date */}
-                                                        <div className="px-4 pt-3 pb-4 space-y-3">
+                                                        <div className="px-4 pt-1 pb-4 space-y-3">
                                                             {dateActivities.map((activity) => {
                                                                 const statusConfig = getStatusConfig(activity.status);
                                                                 const activityConfig = getActivityConfig(activity.category, activity.title);
@@ -811,11 +812,10 @@ const HistoryMobile = () => {
                                                 );
                                             })}
                                         </div>
-                                    )
-                                    }
+                                    )}
 
                                     {totalPages > 1 && (
-                                        <div className="flex flex-col items-center mt-6 mb-8 pt-6 border-t border-slate-50 mx-6">
+                                        <div className="flex flex-col items-center mt-6 mb-4 pt-6 border-t border-slate-50 mx-6">
                                             <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-100">
                                                 <button
                                                     onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
@@ -828,26 +828,15 @@ const HistoryMobile = () => {
                                                 <div className="flex items-center gap-1">
                                                     {(() => {
                                                         const range = [];
-                                                        const delta = 1; // Number of pages to show around current page
-
+                                                        const delta = 1;
                                                         for (let i = 1; i <= totalPages; i++) {
-                                                            if (
-                                                                i === 1 ||
-                                                                i === totalPages ||
-                                                                (i >= currentPage - delta && i <= currentPage + delta)
-                                                            ) {
+                                                            if (i === 1 || i === totalPages || (i >= currentPage - delta && i <= currentPage + delta)) {
                                                                 range.push(i);
-                                                            } else if (
-                                                                (i === currentPage - delta - 1 && i > 1) ||
-                                                                (i === currentPage + delta + 1 && i < totalPages)
-                                                            ) {
+                                                            } else if ((i === currentPage - delta - 1 && i > 1) || (i === currentPage + delta + 1 && i < totalPages)) {
                                                                 range.push('...');
                                                             }
                                                         }
-
-                                                        // Filter duplicates just in case logic overlaps
                                                         const uniqueRange = [...new Set(range)];
-
                                                         return uniqueRange.map((page, idx) => (
                                                             <React.Fragment key={idx}>
                                                                 {page === '...' ? (
@@ -884,42 +873,46 @@ const HistoryMobile = () => {
                                     )}
                                 </div>
                             </div>
-
                         </div>
-
                     </div>
+
                 </div>
-            </div>
 
-            {/* Achievement Popup */}
-            {showPopup && (
-                <AchievementPopup
-                    onClose={() => setShowPopup(false)}
-                    title="Target Tercapai! 🎯"
-                    message="Masya Allah! Kamu hebat sekali sudah menyelesaikan 8 ibadah wajib hari ini."
-                    points="+50 XP"
+                {/* Achievement Popup */}
+                {showPopup && (
+                    <AchievementPopup
+                        onClose={() => setShowPopup(false)}
+                        title="Target Tercapai! 🎯"
+                        message="Masya Allah! Kamu hebat sekali sudah menyelesaikan 8 ibadah wajib hari ini."
+                        points="+50 XP"
+                    />
+                )}
+
+                {/* Calendar Picker Modal */}
+                <CalendarPicker
+                    isOpen={isCalendarOpen}
+                    onClose={() => setIsCalendarOpen(false)}
+                    selectedDate={dateFilter}
+                    onDateSelect={(date) => {
+                        handleDateFilterChange(date);
+                    }}
                 />
-            )}
 
-            {/* Calendar Picker Modal */}
-            <CalendarPicker
-                isOpen={isCalendarOpen}
-                onClose={() => setIsCalendarOpen(false)}
-                selectedDate={dateFilter}
-                onDateSelect={(date) => {
-                    handleDateFilterChange(date);
-                }}
-            />
-
-            {/* Edit Activity Modal */}
-            <EditActivityModal
-                isOpen={!!editingActivity}
-                onClose={() => setEditingActivity(null)}
-                activity={editingActivity}
-                onSave={handleSaveEdit}
-            />
+                {/* Edit Activity Modal */}
+                <EditActivityModal
+                    isOpen={!!editingActivity}
+                    onClose={() => setEditingActivity(null)}
+                    activity={editingActivity}
+                    onSave={handleSaveEdit}
+                />
+            </div>
         </div>
     );
 };
 
 export default HistoryMobile;
+
+
+
+
+

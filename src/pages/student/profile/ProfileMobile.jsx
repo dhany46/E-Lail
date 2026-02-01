@@ -271,7 +271,7 @@ const ProfileMobile = () => {
     return (
         <div className="h-[100dvh] bg-[#EEF7FF] font-sans relative overflow-hidden notranslate" translate="no">
             {/* Main Scrollable Content */}
-            <div className="h-full overflow-y-auto scrollbar-hide scroll-smooth pb-40">
+            <div className="h-full overflow-y-auto scrollbar-hide scroll-smooth pb-28">
                 {/* Smooth Background Gradient Decoration */}
                 <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-white/40 via-white/10 to-transparent pointer-events-none z-0"></div>
 
@@ -678,7 +678,7 @@ const ProfileMobile = () => {
                 <AboutModal show={showAboutModal} onClose={() => setShowAboutModal(false)} />
 
                 {/* Extra Spacer for Bottom Nav */}
-                <div className="h-20 w-full"></div>
+                <div className="h-4 w-full"></div>
             </div>
 
             {/* Crop Modal - Using Portal to escape z-index stacking */}
