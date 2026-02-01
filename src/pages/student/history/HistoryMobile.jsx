@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { fetchActivities, saveActivity, getActivityDisplayConfig } from '../../../services/activityService';
+import { fetchActivities, saveActivity, deleteActivity, getActivityDisplayConfig } from '../../../services/activityService';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { useToast } from '../../../context/ui/ToastContext';
 import { getAppConfig } from '../../../utils/constants';
@@ -46,7 +46,8 @@ import {
     FaMagic,
     FaCommentSlash,
     FaPen,
-    FaExclamationTriangle
+    FaExclamationTriangle,
+    FaTrash
 } from "react-icons/fa";
 import { MdVerified, MdCampaign, MdNotificationsOff, MdNightsStay, MdNoFood } from "react-icons/md";
 import { BiSolidDonateHeart } from "react-icons/bi";
@@ -83,6 +84,7 @@ const HistoryMobile = () => {
     const [dateFilter, setDateFilter] = useState('');
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     const [editingActivity, setEditingActivity] = useState(null);
+    const [deletingActivityId, setDeletingActivityId] = useState(null);
 
     const filterOptions = [
         { id: "Semua", label: "Semua", icon: "✨", color: "text-blue-600", bg: "bg-blue-50" },
@@ -126,6 +128,30 @@ const HistoryMobile = () => {
             console.error("Update failed:", error);
             toast.error("Gagal memperbarui laporan.");
             return false;
+        }
+    };
+
+    // Handle deleting activity
+    const handleDeleteActivity = async (activityId) => {
+        if (!window.confirm('Yakin ingin menghapus kegiatan ini?')) {
+            return;
+        }
+
+        setDeletingActivityId(activityId);
+        try {
+            const success = await deleteActivity(activityId);
+            if (success) {
+                // Remove activity from local state
+                setActivities(prev => prev.filter(a => a.id !== activityId));
+                toast.success("Kegiatan berhasil dihapus! 🗑️");
+            } else {
+                toast.error("Gagal menghapus kegiatan.");
+            }
+        } catch (error) {
+            console.error("Delete failed:", error);
+            toast.error("Gagal menghapus kegiatan.");
+        } finally {
+            setDeletingActivityId(null);
         }
     };
 
@@ -661,19 +687,32 @@ const HistoryMobile = () => {
                                                                                     </div>
                                                                                 </div>
 
-                                                                                {/* Edit/Verified Button */}
+                                                                                {/* Edit/Delete/Verified Buttons */}
                                                                                 <div className="mt-4 pt-3 border-t border-slate-100">
                                                                                     {statusConfig.isPending ? (
-                                                                                        <button
-                                                                                            onClick={(e) => {
-                                                                                                e.stopPropagation();
-                                                                                                setEditingActivity(activity);
-                                                                                            }}
-                                                                                            className="w-full py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center gap-2 transition-all hover:bg-blue-100 active:scale-[0.98] border border-blue-100"
-                                                                                        >
-                                                                                            <FaPen className="text-xs" />
-                                                                                            <span>Edit Laporan</span>
-                                                                                        </button>
+                                                                                        <div className="flex gap-2">
+                                                                                            <button
+                                                                                                onClick={(e) => {
+                                                                                                    e.stopPropagation();
+                                                                                                    setEditingActivity(activity);
+                                                                                                }}
+                                                                                                className="flex-1 py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center gap-2 transition-all hover:bg-blue-100 active:scale-[0.98] border border-blue-100"
+                                                                                            >
+                                                                                                <FaPen className="text-xs" />
+                                                                                                <span>Edit</span>
+                                                                                            </button>
+                                                                                            <button
+                                                                                                onClick={(e) => {
+                                                                                                    e.stopPropagation();
+                                                                                                    handleDeleteActivity(activity.id);
+                                                                                                }}
+                                                                                                disabled={deletingActivityId === activity.id}
+                                                                                                className="py-2.5 px-4 rounded-xl bg-red-50 text-red-500 font-bold text-xs flex items-center justify-center gap-2 transition-all hover:bg-red-100 active:scale-[0.98] border border-red-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                                            >
+                                                                                                <FaTrash className="text-xs" />
+                                                                                                <span>{deletingActivityId === activity.id ? 'Menghapus...' : 'Hapus'}</span>
+                                                                                            </button>
+                                                                                        </div>
                                                                                     ) : (
                                                                                         <button
                                                                                             disabled
