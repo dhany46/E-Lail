@@ -10,10 +10,26 @@ const TeachersMobile = () => {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [selectedTeacher, setSelectedTeacher] = useState(null);
     const [expandedId, setExpandedId] = useState(null);
+    const [failedPhotos, setFailedPhotos] = useState(new Set()); // Track failed photo loads
 
     // Load from Supabase
     const [teachers, setTeachers] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+
+    // Handle photo load error - show initials instead
+    const handlePhotoError = (teacherId) => {
+        setFailedPhotos(prev => new Set([...prev, teacherId]));
+    };
+
+    // Get initials from name
+    const getInitials = (name) => {
+        if (!name) return '??';
+        const words = name.trim().split(/\s+/);
+        if (words.length >= 2) {
+            return (words[0][0] + words[1][0]).toUpperCase();
+        }
+        return name.substring(0, 2).toUpperCase();
+    };
 
     const loadTeachersData = async () => {
         setIsLoading(true);
@@ -213,11 +229,16 @@ const TeachersMobile = () => {
                                 >
                                     {/* Avatar */}
                                     <div className={`size-11 rounded-full bg-gradient-to-br ${teacher.color || 'from-blue-400 to-blue-600'} flex items-center justify-center text-white shadow-sm shadow-slate-200 shrink-0 ring-2 ring-white group-hover:scale-105 transition-transform duration-300 overflow-hidden`}>
-                                        {teacher.photo ? (
-                                            <img src={teacher.photo} alt={teacher.name} className="w-full h-full object-cover" />
+                                        {teacher.photo && !failedPhotos.has(teacher.id) ? (
+                                            <img
+                                                src={teacher.photo}
+                                                alt={teacher.name}
+                                                className="w-full h-full object-cover"
+                                                onError={() => handlePhotoError(teacher.id)}
+                                            />
                                         ) : (
                                             <span className="text-sm font-bold tracking-tight">
-                                                {teacher.name?.substring(0, 2).toUpperCase() || '??'}
+                                                {getInitials(teacher.name)}
                                             </span>
                                         )}
                                     </div>

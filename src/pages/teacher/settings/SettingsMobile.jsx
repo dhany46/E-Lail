@@ -21,36 +21,83 @@ const SettingsMobile = () => {
     const [isCompressing, setIsCompressing] = useState(false);
     const [showAboutModal, setShowAboutModal] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
+    const [photoError, setPhotoError] = useState(false); // Track failed photo load
+
+    // Drag states for crop
+    const [isDragging, setIsDragging] = useState(false);
+    const dragStartRef = useRef({ x: 0, y: 0 });
+    const positionStartRef = useRef({ x: 0, y: 0 });
+
+    // Get initials from name (e.g., "Wahyudin, M.Pd" -> "WM")
+    const getInitials = (name) => {
+        if (!name) return 'GU';
+        // Remove titles and punctuation for cleaner initials
+        const cleanName = name.replace(/[.,]/g, ' ').trim();
+        const words = cleanName.split(/\s+/).filter(w => w.length > 0);
+        if (words.length >= 2) {
+            return (words[0][0] + words[1][0]).toUpperCase();
+        }
+        return name.substring(0, 2).toUpperCase();
+    };
 
     const handleLogout = async () => {
         await logout();
         navigate('/login');
     };
 
-    // ... (rest of the code unchanged until return)
+    // Drag handlers for crop
+    const handleDragStart = (clientX, clientY) => {
+        setIsDragging(true);
+        dragStartRef.current = { x: clientX, y: clientY };
+        positionStartRef.current = { x: cropPosition.x, y: cropPosition.y };
+    };
 
-    // In the render:
-    // Replace existing logout button onClick handler:
-    // onClick={() => setShowLogoutModal(true)}
+    const handleDragMove = (clientX, clientY) => {
+        if (!isDragging) return;
+        const deltaX = clientX - dragStartRef.current.x;
+        const deltaY = clientY - dragStartRef.current.y;
+        setCropPosition({
+            x: positionStartRef.current.x + deltaX,
+            y: positionStartRef.current.y + deltaY
+        });
+    };
 
-    // Render ConfirmModal before return
-    /*
-            <AboutModal show={showAboutModal} onClose={() => setShowAboutModal(false)} />
+    const handleDragEnd = () => {
+        setIsDragging(false);
+    };
 
-            <ConfirmModal
-                isOpen={showLogoutModal}
-                onClose={() => setShowLogoutModal(false)}
-                onConfirm={handleLogout}
-                title="Keluar Akun?"
-                message="Anda akan kembali ke halaman login. Lanjutkan?"
-                confirmText="Ya, Keluar"
-                cancelText="Batal"
-                type="danger"
-            />
-    */
+    // Mouse event handlers
+    const handleMouseDown = (e) => {
+        e.preventDefault();
+        handleDragStart(e.clientX, e.clientY);
+    };
 
-    // Wait, I need to provide the EXACT content for replacement.
-    // Let's do it in chunks.
+    const handleMouseMove = (e) => {
+        handleDragMove(e.clientX, e.clientY);
+    };
+
+    const handleMouseUp = () => {
+        handleDragEnd();
+    };
+
+    // Touch event handlers
+    const handleTouchStart = (e) => {
+        if (e.touches.length === 1) {
+            const touch = e.touches[0];
+            handleDragStart(touch.clientX, touch.clientY);
+        }
+    };
+
+    const handleTouchMove = (e) => {
+        if (e.touches.length === 1) {
+            const touch = e.touches[0];
+            handleDragMove(touch.clientX, touch.clientY);
+        }
+    };
+
+    const handleTouchEnd = () => {
+        handleDragEnd();
+    };
 
 
     // Handle file selection
@@ -156,15 +203,16 @@ const SettingsMobile = () => {
                             className="size-20 rounded-2xl overflow-hidden shadow-lg border-2 border-white ring-2 ring-blue-100 cursor-pointer"
                             onClick={() => fileInputRef.current?.click()}
                         >
-                            {user.photo ? (
+                            {user.photo && !photoError ? (
                                 <img
                                     src={user.photo}
                                     alt={user.name}
                                     className="w-full h-full object-cover"
+                                    onError={() => setPhotoError(true)}
                                 />
                             ) : (
                                 <div className="w-full h-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold text-2xl">
-                                    {user.name?.substring(0, 2).toUpperCase() || 'G'}
+                                    {getInitials(user.name)}
                                 </div>
                             )}
                             {/* Hover overlay */}
@@ -320,12 +368,19 @@ const SettingsMobile = () => {
                         {/* Circular Mask Viewport */}
                         <div
                             className="relative size-[260px] rounded-full border-[4px] border-white/30 shadow-[0_0_0_9999px_rgba(0,0,0,0.7)] z-10 overflow-hidden cursor-move touch-none select-none"
+                            onMouseDown={handleMouseDown}
+                            onMouseMove={handleMouseMove}
+                            onMouseUp={handleMouseUp}
+                            onMouseLeave={handleMouseUp}
+                            onTouchStart={handleTouchStart}
+                            onTouchMove={handleTouchMove}
+                            onTouchEnd={handleTouchEnd}
                         >
                             <img
                                 src={cropImageSrc}
                                 alt="Crop Target"
                                 draggable={false}
-                                className="absolute max-w-none origin-center transition-transform duration-75 ease-out select-none"
+                                className={`absolute max-w-none origin-center select-none pointer-events-none ${isDragging ? '' : 'transition-transform duration-75 ease-out'}`}
                                 style={{
                                     transform: `translate(-50%, -50%) translate(${cropPosition.x}px, ${cropPosition.y}px) scale(${cropScale})`,
                                     left: '50%',

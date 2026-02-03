@@ -11,6 +11,18 @@ const TeacherLayout = () => {
     const location = useLocation();
     const { user } = useAuth();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [photoError, setPhotoError] = useState(false); // Track failed photo load
+
+    // Get initials from name (e.g., "Wahyudin, M.Pd" -> "WM")
+    const getInitials = (name) => {
+        if (!name) return 'GU';
+        const cleanName = name.replace(/[.,]/g, ' ').trim();
+        const words = cleanName.split(/\s+/).filter(w => w.length > 0);
+        if (words.length >= 2) {
+            return (words[0][0] + words[1][0]).toUpperCase();
+        }
+        return name.substring(0, 2).toUpperCase();
+    };
 
     const handleLogout = () => {
         navigate('/login');
@@ -130,10 +142,15 @@ const TeacherLayout = () => {
                 <div className="px-4 py-4 border-t border-gray-100">
                     <div className="flex items-center gap-3 p-2 bg-gradient-to-r from-gray-50 to-white rounded-xl border border-gray-100/50 shadow-sm">
                         <div className="size-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold text-sm shadow-md ring-2 ring-white overflow-hidden">
-                            {user?.photo ? (
-                                <img src={user.photo} alt="Profile" className="w-full h-full object-cover" />
+                            {user?.photo && !photoError ? (
+                                <img
+                                    src={user.photo}
+                                    alt="Profile"
+                                    className="w-full h-full object-cover"
+                                    onError={() => setPhotoError(true)}
+                                />
                             ) : (
-                                <span>{user?.initials || user?.name?.substring(0, 2).toUpperCase() || 'GU'}</span>
+                                <span>{user?.initials || getInitials(user?.name)}</span>
                             )}
                         </div>
                         <div className="flex flex-col flex-1 min-w-0">

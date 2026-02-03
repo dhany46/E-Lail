@@ -6,11 +6,27 @@ const TeachersDesktop = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [selectedTeacher, setSelectedTeacher] = useState(null);
+    const [failedPhotos, setFailedPhotos] = useState(new Set()); // Track failed photo loads
     const [teachers, setTeachers] = useState([
-        { id: 1, name: 'Ust. Ahmad Hidayat', email: 'ahmad@example.com', role: 'Guru', class: '4B' },
-        { id: 2, name: 'Ustz. Siti Aminah', email: 'siti@example.com', role: 'Guru', class: '4A' },
-        { id: 3, name: 'Ust. Budi Santoso', email: 'budi@example.com', role: 'Admin', class: '' },
+        { id: 1, name: 'Ust. Ahmad Hidayat', email: 'ahmad@example.com', role: 'Guru', class: '4B', photo: '' },
+        { id: 2, name: 'Ustz. Siti Aminah', email: 'siti@example.com', role: 'Guru', class: '4A', photo: '' },
+        { id: 3, name: 'Ust. Budi Santoso', email: 'budi@example.com', role: 'Admin', class: '', photo: '' },
     ]);
+
+    // Handle photo load error - show initials instead
+    const handlePhotoError = (teacherId) => {
+        setFailedPhotos(prev => new Set([...prev, teacherId]));
+    };
+
+    // Get initials from name
+    const getInitials = (name) => {
+        if (!name) return '??';
+        const words = name.trim().split(/\s+/);
+        if (words.length >= 2) {
+            return (words[0][0] + words[1][0]).toUpperCase();
+        }
+        return name.substring(0, 2).toUpperCase();
+    };
 
     const handleAdd = () => {
         setSelectedTeacher(null);
@@ -82,8 +98,17 @@ const TeachersDesktop = () => {
                                 <tr key={teacher.id} className="hover:bg-slate-50/50 transition-colors group">
                                     <td className="px-6 py-5">
                                         <div className="flex items-center gap-3">
-                                            <div className="size-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs">
-                                                {teacher.name.charAt(0)}
+                                            <div className="size-10 rounded-xl bg-gradient-to-br from-blue-400 to-blue-600 text-white flex items-center justify-center font-bold text-xs overflow-hidden">
+                                                {teacher.photo && !failedPhotos.has(teacher.id) ? (
+                                                    <img
+                                                        src={teacher.photo}
+                                                        alt={teacher.name}
+                                                        className="w-full h-full object-cover"
+                                                        onError={() => handlePhotoError(teacher.id)}
+                                                    />
+                                                ) : (
+                                                    getInitials(teacher.name)
+                                                )}
                                             </div>
                                             <span className="font-bold text-slate-700">{teacher.name}</span>
                                         </div>

@@ -38,16 +38,43 @@ const getGreetingMessage = (variant, user) => {
 
 // --- Sub-Components ---
 
+// Get initials from name (e.g., "Wahyudin, M.Pd" -> "WM")
+const getInitials = (name) => {
+    if (!name) return 'GU';
+    // Remove titles and punctuation for cleaner initials
+    const cleanName = name.replace(/[.,]/g, ' ').trim();
+    const words = cleanName.split(/\s+/).filter(w => w.length > 0);
+    if (words.length >= 2) {
+        return (words[0][0] + words[1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+};
+
 const Avatar = ({ user }) => {
+    const [photoError, setPhotoError] = React.useState(false);
     const photoUrl = user?.photo || user?.avatar || user?.photo_url;
+
+    const handlePhotoError = () => {
+        setPhotoError(true);
+    };
+
+    // Reset error state when photoUrl changes
+    React.useEffect(() => {
+        setPhotoError(false);
+    }, [photoUrl]);
 
     return (
         <div className="size-10 rounded-full ring-blue-400/70 ring-offset-2 ring-offset-blue-50 shrink-0 overflow-hidden">
-            {photoUrl ? (
-                <img src={photoUrl} alt="Avatar" className="size-full rounded-full object-cover" />
+            {photoUrl && !photoError ? (
+                <img
+                    src={photoUrl}
+                    alt="Avatar"
+                    className="size-full rounded-full object-cover"
+                    onError={handlePhotoError}
+                />
             ) : (
                 <div className={`size-full rounded-full bg-gradient-to-br ${user?.color || 'from-blue-400 to-indigo-600'} flex items-center justify-center text-white font-bold text-sm`}>
-                    {user?.initials || user?.name?.substring(0, 2).toUpperCase() || 'GU'}
+                    {user?.initials || getInitials(user?.name)}
                 </div>
             )}
         </div>
