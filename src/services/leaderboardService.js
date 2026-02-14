@@ -3,7 +3,7 @@
  * Uses caching to reduce database load.
  */
 
-import { getStudents, ensureDataSeeded } from './studentDataService';
+import { getStudents, getClasses, ensureDataSeeded } from './studentDataService';
 import { fetchActivities } from './activityService';
 import { formatToTitleCase } from '../utils/textUtils';
 
@@ -201,10 +201,20 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
     // Filter Data based on Scope
     const allData = await getLeaderboardData();
     let filteredData = allData;
-    if (scope === 'class') {
-        // Use userContext.class if available, otherwise fallback to first class for demo
+
+    if (scope === 'global') {
+        // For global/school scope, exclude guru-level class students
+        const classes = await getClasses();
+        const guruClassNames = classes
+            .filter(c => c.level === 'guru')
+            .map(c => c.name.toLowerCase().trim());
+        filteredData = allData.filter(student => {
+            const studentClass = (student.class || '').toLowerCase().trim();
+            return !guruClassNames.includes(studentClass);
+        });
+    } else if (scope === 'class') {
+        // For class scope, show only students in the same class (including guru classes)
         const targetClass = (userContext?.class || '1 Ar-Rahman').toLowerCase().trim();
-        // Filter with case-insensitive comparison and trimmed whitespace
         filteredData = allData.filter(student => {
             const studentClass = (student.class || '').toLowerCase().trim();
             return studentClass === targetClass;

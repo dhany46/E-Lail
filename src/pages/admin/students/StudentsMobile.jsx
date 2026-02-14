@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Plus, ChevronDown, ChevronUp, X, Pencil, Trash2, Users, ChevronLeft, ChevronRight, Check, User, Camera, ShieldCheck, MapPin, Phone, Save, Star, School, ZoomIn, ZoomOut, Calendar } from 'lucide-react';
+import { Search, Plus, ChevronDown, ChevronUp, X, Pencil, Trash2, Users, ChevronLeft, ChevronRight, Check, User, Camera, ShieldCheck, MapPin, Phone, Save, Star, School, ZoomIn, ZoomOut, Calendar, Upload, FileSpreadsheet, Download, AlertCircle, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
 import { getStudents, getClasses, addStudent, updateStudent, deleteStudent } from '../../../services/studentDataService';
 import { exportToExcel } from '../../../utils/exportUtils';
+import { importFromExcel, downloadImportTemplate } from '../../../utils/importUtils';
 
 // --- Custom Date Picker Component ---
 const CustomDatePicker = ({ isOpen, onClose, onSelect, initialDate }) => {
@@ -247,7 +248,20 @@ const StudentsMobile = () => {
     const [isGradeDropdownOpen, setIsGradeDropdownOpen] = useState(false);
     const [deleteConfig, setDeleteConfig] = useState({ type: null, id: null, title: '', message: '' });
 
+    // Import Excel State
+    const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+    const [importFile, setImportFile] = useState(null);
+    const [isImporting, setIsImporting] = useState(false);
+    const [importProgress, setImportProgress] = useState({ current: 0, total: 0 });
+    const [importResult, setImportResult] = useState(null);
+
+    // Class-level collapse state
+    const [expandedClasses, setExpandedClasses] = useState({});
+    // Level-level collapse state
+    const [expandedLevels, setExpandedLevels] = useState({});
+
     const fileInputRef = useRef(null);
+    const importFileInputRef = useRef(null);
 
     // Compress image using Canvas API
     const compressImage = (file, maxSize = 200, quality = 0.7) => {
@@ -450,8 +464,8 @@ const StudentsMobile = () => {
 
     const handleSave = async (e) => {
         e.preventDefault();
-        if (!newStudent.name || !newStudent.nis || !newStudent.class) {
-            alert('Mohon lengkapi data siswa');
+        if (!newStudent.name || !newStudent.nis) {
+            alert('Mohon lengkapi NIS dan Nama siswa');
             return;
         }
 
@@ -491,7 +505,7 @@ const StudentsMobile = () => {
                     classId: classId,
                     gender: newStudent.gender || 'Laki-laki',
                     birthPlace: formatToTitleCase(newStudent.birthPlace),
-                    birthDate: newStudent.birthDate,
+                    birthDate: newStudent.birthDate || null,
                     parentPhone: newStudent.parentPhone,
                     photo: finalPhotoUrl
                 });
@@ -517,7 +531,7 @@ const StudentsMobile = () => {
                     classId: classId,
                     gender: newStudent.gender || 'Laki-laki',
                     birthPlace: formatToTitleCase(newStudent.birthPlace),
-                    birthDate: newStudent.birthDate,
+                    birthDate: newStudent.birthDate || null,
                     parentPhone: newStudent.parentPhone,
                     photo: finalPhotoUrl
                 });
@@ -574,6 +588,59 @@ const StudentsMobile = () => {
             console.log('Export successful');
         } else {
             alert('Gagal mengekspor data: ' + result.error);
+        }
+    };
+
+    // --- Import Excel Handler ---
+    const handleImportFileSelect = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setImportFile(file);
+            setImportResult(null);
+        }
+        e.target.value = null;
+    };
+
+    const handleImportExcel = async () => {
+        if (!importFile) return;
+
+        setIsImporting(true);
+        setImportProgress({ current: 0, total: 0 });
+        setImportResult(null);
+
+        try {
+            const result = await importFromExcel(
+                importFile,
+                classes,
+                students,
+                (current, total) => setImportProgress({ current, total })
+            );
+            setImportResult(result);
+
+            // Reload data if any imports succeeded
+            if (result.imported > 0) {
+                await loadData();
+            }
+        } catch (error) {
+            setImportResult({
+                success: false,
+                imported: 0,
+                skipped: 0,
+                failed: 0,
+                total: 0,
+                errors: ['Terjadi kesalahan: ' + error.message],
+            });
+        } finally {
+            setIsImporting(false);
+        }
+    };
+
+    const closeImportModal = () => {
+        if (!isImporting) {
+            setIsImportModalOpen(false);
+            setImportFile(null);
+            setImportResult(null);
+            setImportProgress({ current: 0, total: 0 });
         }
     };
 
@@ -663,6 +730,78 @@ const StudentsMobile = () => {
         return matchesSearch && matchesGrade;
     });
 
+    // Group filtered students by level then by class name
+    const groupedByLevel = filteredStudents.reduce((acc, student) => {
+        const className = student.class || 'Belum Ada Kelas';
+        const foundClass = classes.find(c => c.name === className);
+        const level = foundClass ? foundClass.level : 'other';
+        if (!acc[level]) {
+            acc[level] = {};
+        }
+        if (!acc[level][className]) {
+            acc[level][className] = [];
+        }
+        acc[level][className].push(student);
+        return acc;
+    }, {});
+
+    // Sort levels
+    const sortedLevels = Object.keys(groupedByLevel).sort((a, b) => {
+        if (a === 'other') return 1;
+        if (b === 'other') return -1;
+        if (a === 'guru') return b === 'other' ? -1 : 1;
+        if (b === 'guru') return a === 'other' ? 1 : -1;
+        return parseInt(a) - parseInt(b);
+    });
+
+    // Get total students per level
+    const getStudentCountByLevel = (level) => {
+        const classesInLevel = groupedByLevel[level];
+        return Object.values(classesInLevel).reduce((sum, arr) => sum + arr.length, 0);
+    };
+
+    const toggleLevelExpand = (level) => {
+        setExpandedLevels(prev => ({
+            ...prev,
+            [level]: !prev[level]
+        }));
+    };
+
+    const isLevelExpanded = (level) => {
+        return expandedLevels[level] === true;
+    };
+
+    const toggleClassExpand = (className) => {
+        setExpandedClasses(prev => ({
+            ...prev,
+            [className]: !prev[className]
+        }));
+    };
+
+    const isClassExpanded = (className) => {
+        return expandedClasses[className] === true;
+    };
+
+    const getLevelLabel = (level) => {
+        if (level === 'other') return 'Belum Dikategorikan';
+        if (level === 'guru') return 'Guru';
+        return `Kelas ${level}`;
+    };
+
+    const getLevelColor = (level) => {
+        const colors = {
+            '1': { badge: 'bg-gradient-to-br from-blue-500 to-blue-600', header: 'bg-blue-50 border-blue-100', text: 'text-blue-600' },
+            '2': { badge: 'bg-gradient-to-br from-emerald-500 to-emerald-600', header: 'bg-emerald-50 border-emerald-100', text: 'text-emerald-600' },
+            '3': { badge: 'bg-gradient-to-br from-amber-500 to-orange-500', header: 'bg-amber-50 border-amber-100', text: 'text-amber-600' },
+            '4': { badge: 'bg-gradient-to-br from-rose-500 to-pink-500', header: 'bg-rose-50 border-rose-100', text: 'text-rose-600' },
+            '5': { badge: 'bg-gradient-to-br from-violet-500 to-purple-600', header: 'bg-violet-50 border-violet-100', text: 'text-violet-600' },
+            '6': { badge: 'bg-gradient-to-br from-cyan-500 to-teal-500', header: 'bg-cyan-50 border-cyan-100', text: 'text-cyan-600' },
+            'guru': { badge: 'bg-gradient-to-br from-slate-600 to-slate-700', header: 'bg-slate-100 border-slate-200', text: 'text-slate-700' },
+            'other': { badge: 'bg-slate-400', header: 'bg-slate-50 border-slate-100', text: 'text-slate-500' }
+        };
+        return colors[level] || colors['other'];
+    };
+
     // Helper to format date for display
     const formatDateDisplay = (dateString) => {
         if (!dateString) return '';
@@ -728,6 +867,17 @@ const StudentsMobile = () => {
                                     )}
                                     <button
                                         onClick={() => {
+                                            setImportFile(null);
+                                            setImportResult(null);
+                                            setIsImportModalOpen(true);
+                                        }}
+                                        title="Import dari Excel"
+                                        className="size-9 rounded-xl bg-emerald-500/90 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-emerald-500 backdrop-blur-sm"
+                                    >
+                                        <Upload size={18} />
+                                    </button>
+                                    <button
+                                        onClick={() => {
                                             setEditingStudent(null);
                                             setNewStudent({ nis: '', name: '', class: '', gender: 'Laki-laki', birthPlace: '', birthDate: '', parentPhone: '', photo: '' });
                                             setIsModalOpen(true);
@@ -786,138 +936,201 @@ const StudentsMobile = () => {
                         </div>
                     </div>
 
-                    {filteredStudents.map((student, index) => {
-                        const isExpanded = expandedId === student.id;
+                    {/* Student List - Grouped by Level then Class */}
+                    {sortedLevels.map((level, levelIdx) => {
+                        const levelColor = getLevelColor(level);
+                        const levelExpanded = isLevelExpanded(level);
+                        const isLastLevel = levelIdx === sortedLevels.length - 1;
+                        const classesInLevel = groupedByLevel[level];
+                        const sortedClassesInLevel = Object.keys(classesInLevel).sort((a, b) => a.localeCompare(b));
+                        const totalStudents = getStudentCountByLevel(level);
+
                         return (
-                            <div key={student.id} className={`group transition-all duration-300 ${index !== filteredStudents.length - 1 ? 'border-b border-slate-100' : ''}`}>
-
-                                {/* Main Row - Clickable */}
+                            <div key={level}>
+                                {/* Level Header - Clickable */}
                                 <div
-                                    onClick={() => toggleExpand(student.id)}
-                                    className={`p-4 flex items-center gap-4 cursor-pointer hover:bg-slate-50 transition-colors duration-200 ${isExpanded ? 'bg-blue-50/30' : 'bg-white'}`}
+                                    onClick={() => toggleLevelExpand(level)}
+                                    className={`px-5 py-3 flex items-center gap-3 ${levelColor.header} ${!isLastLevel || levelExpanded ? 'border-b' : ''} ${levelIdx > 0 ? 'border-t' : ''} cursor-pointer hover:opacity-90 transition-opacity`}
                                 >
-                                    {/* Avatar */}
-                                    <div className={`size-11 rounded-full bg-gradient-to-br ${student.color || 'from-blue-400 to-blue-600'} flex items-center justify-center text-white shadow-sm shadow-slate-200 shrink-0 ring-2 ring-white group-hover:scale-105 transition-transform duration-300 overflow-hidden`}>
-                                        {student.photo ? (
-                                            <img src={student.photo} alt={student.name} className="w-full h-full rounded-full object-cover" />
-                                        ) : (
-                                            <span className="text-sm font-bold tracking-tight">
-                                                {student.initials || formatToTitleCase(student.name)?.substring(0, 2).toUpperCase() || '??'}
-                                            </span>
-                                        )}
+                                    <div className={`size-7 rounded-lg flex items-center justify-center text-white text-xs font-bold shadow-sm ${levelColor.badge}`}>
+                                        {level === 'other' ? '?' : level === 'guru' ? 'G' : level}
                                     </div>
-
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex justify-between items-center">
-                                            <h3 className="text-[14px] font-medium text-slate-600 leading-snug group-hover:text-blue-600 transition-colors truncate pr-2">{formatToTitleCase(student.name)}</h3>
-                                            {isExpanded ? <ChevronUp size={20} className="text-blue-500" /> : <ChevronDown size={20} className="text-slate-300 stroke-[3]" />}
-                                        </div>
-                                        <div className="flex items-center gap-2 mt-1">
-                                            <span className={`text-[11px] font-semibold tracking-tight px-2.5 py-1 rounded-full ${(() => {
-                                                const foundClass = classes.find(c => c.name === student.class);
-                                                const level = foundClass ? foundClass.level : 'other';
-                                                const colors = {
-                                                    '1': 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-sm shadow-blue-200',
-                                                    '2': 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-200',
-                                                    '3': 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm shadow-amber-200',
-                                                    '4': 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm shadow-rose-200',
-                                                    '5': 'bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-sm shadow-violet-200',
-                                                    '6': 'bg-gradient-to-r from-cyan-500 to-teal-500 text-white shadow-sm shadow-cyan-200',
-                                                    'other': 'bg-slate-100 text-slate-600'
-                                                };
-                                                return colors[level] || colors['other'];
-                                            })()}`}>
-                                                Kelas {student.class}
-                                            </span>
-                                            <span className="text-[11px] font-semibold tracking-tight px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                                                NIS : {student.nis}
-                                            </span>
-                                        </div>
-                                    </div>
+                                    <span className={`text-sm font-bold ${levelColor.text}`}>{getLevelLabel(level)}</span>
+                                    <div className="flex-1"></div>
+                                    <span className={`text-[11px] font-medium ${levelColor.text} opacity-70 mr-2`}>
+                                        {totalStudents} siswa
+                                    </span>
+                                    {levelExpanded ? (
+                                        <ChevronUp size={18} className={`${levelColor.text} shrink-0`} />
+                                    ) : (
+                                        <ChevronDown size={18} className={`${levelColor.text} shrink-0`} />
+                                    )}
                                 </div>
 
-                                {/* Expanded Details */}
-                                <div className={`grid transition-all duration-300 ease-in-out ${isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
-                                    <div className="overflow-hidden bg-slate-50/50">
-                                        <div className="p-4 pt-0 space-y-3">
-                                            <div className="h-px w-full bg-slate-100 mb-3"></div>
+                                {/* Classes in this level - Only render when level expanded */}
+                                {levelExpanded && (
+                                    <div className="animate-in fade-in duration-200">
+                                        {sortedClassesInLevel.map((className, classIdx) => {
+                                            const classExpanded = isClassExpanded(className);
+                                            const studentsInClass = classesInLevel[className];
+                                            const isLastClassInLevel = classIdx === sortedClassesInLevel.length - 1;
 
-                                            {/* Details Grid */}
-                                            <div className="grid grid-cols-2 gap-3">
-                                                <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
-                                                    <div className="flex items-center gap-2 mb-1.5">
-                                                        <Users size={14} className="text-blue-500" />
-                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Gender</span>
+                                            return (
+                                                <div key={className}>
+                                                    {/* Class Sub-Header */}
+                                                    <div
+                                                        onClick={() => toggleClassExpand(className)}
+                                                        className={`pl-10 pr-5 py-2.5 flex items-center gap-2.5 bg-white ${!isLastClassInLevel || classExpanded ? 'border-b border-slate-100' : ''} cursor-pointer hover:bg-slate-50/80 transition-colors`}
+                                                    >
+                                                        <div className={`size-5 rounded-md flex items-center justify-center text-white text-[10px] font-bold ${levelColor.badge} opacity-80`}>
+                                                            {level === 'other' ? '?' : level === 'guru' ? 'G' : level}
+                                                        </div>
+                                                        <span className="text-[13px] font-semibold text-slate-600">{className}</span>
+                                                        <div className="flex-1"></div>
+                                                        <span className="text-[10px] font-medium text-slate-400 mr-1.5">
+                                                            {studentsInClass.length} siswa
+                                                        </span>
+                                                        {classExpanded ? (
+                                                            <ChevronUp size={16} className="text-slate-400 shrink-0" />
+                                                        ) : (
+                                                            <ChevronDown size={16} className="text-slate-400 shrink-0" />
+                                                        )}
                                                     </div>
-                                                    <p className="text-[12px] font-bold text-slate-700">{student.gender || '-'}</p>
-                                                </div>
-                                                <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
-                                                    <div className="flex items-center gap-2 mb-1.5">
-                                                        <School size={14} className="text-indigo-500" />
-                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Kelas</span>
-                                                    </div>
-                                                    <p className="text-[12px] font-bold text-slate-700">{student.class}</p>
-                                                </div>
-                                                <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm col-span-2">
-                                                    <div className="flex items-center gap-2 mb-1.5">
-                                                        <Calendar size={14} className="text-rose-500" />
-                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Tempat, Tanggal Lahir</span>
-                                                    </div>
-                                                    <p className="text-[12px] font-bold text-slate-700">
-                                                        {student.birthPlace ? `${formatToTitleCase(student.birthPlace)}, ` : ''}
-                                                        {student.birthDate ? formatDateDisplay(student.birthDate) : '-'}
-                                                    </p>
-                                                </div>
-                                                <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm col-span-2">
-                                                    <div className="flex items-center gap-2 mb-1.5">
-                                                        <FaWhatsapp size={14} className="text-emerald-500" />
-                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">WhatsApp Wali</span>
-                                                    </div>
-                                                    <p className="text-[12px] font-bold text-slate-700">{formatPhoneNumber(student.parentPhone)}</p>
-                                                </div>
-                                            </div>
 
-                                            <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm space-y-2.5">
-                                                <div className="flex items-center gap-3.5">
-                                                    <div className="size-8 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
-                                                        <Star size={14} className="fill-current" />
-                                                    </div>
-                                                    <div className="flex-1">
-                                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Total Poin</p>
-                                                        <p className="text-[12px] font-black text-slate-700">{student.points} Poin</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-3.5">
-                                                    <div className="size-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500">
-                                                        <ShieldCheck size={14} />
-                                                    </div>
-                                                    <div className="flex-1">
-                                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Nomor Induk</p>
-                                                        <p className="text-[12px] font-mono font-bold text-slate-700">{student.nis}</p>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                                    {/* Students in this class - Only render when expanded */}
+                                                    {classExpanded && (
+                                                        <div className="animate-in fade-in duration-200">
+                                                            {studentsInClass.map((student, index) => {
+                                                                const isExpanded = expandedId === student.id;
+                                                                return (
+                                                                    <div key={student.id} className={`group transition-all duration-300 ${index !== studentsInClass.length - 1 ? 'border-b border-slate-100' : ''}`}>
 
-                                            {/* Action Buttons */}
-                                            <div className="flex gap-2.5 pt-2">
-                                                <button
-                                                    onClick={() => openEditModal(student)}
-                                                    className="flex-1 h-8 rounded-lg bg-indigo-500 text-white text-[12px] font-bold flex items-center justify-center gap-1.5 hover:bg-indigo-600 active:scale-95 transition-all"
-                                                >
-                                                    <Pencil size={12} />
-                                                    Edit
-                                                </button>
-                                                <button
-                                                    onClick={() => openDeleteModal('single', student.id, formatToTitleCase(student.name))}
-                                                    className="flex-1 h-8 rounded-lg bg-slate-100 text-red-500 text-[12px] font-bold flex items-center justify-center gap-1.5 hover:bg-red-50 active:scale-95 transition-all"
-                                                >
-                                                    <Trash2 size={12} />
-                                                    Hapus
-                                                </button>
-                                            </div>
-                                        </div>
+                                                                        {/* Main Row - Clickable */}
+                                                                        <div
+                                                                            onClick={() => toggleExpand(student.id)}
+                                                                            className={`p-4 pl-10 flex items-center gap-4 cursor-pointer hover:bg-slate-50 transition-colors duration-200 ${isExpanded ? 'bg-blue-50/30' : 'bg-white'}`}
+                                                                        >
+                                                                            {/* Avatar - Lazy load photo */}
+                                                                            <div className={`size-11 rounded-full bg-gradient-to-br ${student.color || 'from-blue-400 to-blue-600'} flex items-center justify-center text-white shadow-sm shadow-slate-200 shrink-0 ring-2 ring-white group-hover:scale-105 transition-transform duration-300 overflow-hidden`}>
+                                                                                {student.photo ? (
+                                                                                    <img src={student.photo} alt={student.name} loading="lazy" decoding="async" className="w-full h-full rounded-full object-cover" />
+                                                                                ) : (
+                                                                                    <span className="text-sm font-bold tracking-tight">
+                                                                                        {student.initials || formatToTitleCase(student.name)?.substring(0, 2).toUpperCase() || '??'}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+
+                                                                            <div className="flex-1 min-w-0">
+                                                                                <div className="flex justify-between items-center">
+                                                                                    <h3 className="text-[14px] font-medium text-slate-600 leading-snug group-hover:text-blue-600 transition-colors truncate pr-2">{formatToTitleCase(student.name)}</h3>
+                                                                                    {isExpanded ? <ChevronUp size={20} className="text-blue-500" /> : <ChevronDown size={20} className="text-slate-300 stroke-[3]" />}
+                                                                                </div>
+                                                                                <div className="flex items-center gap-2 mt-1">
+                                                                                    <span className="text-[11px] font-semibold tracking-tight px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                                                                        NIS : {student.nis}
+                                                                                    </span>
+                                                                                    {student.gender && (
+                                                                                        <span className="text-[11px] font-semibold tracking-tight px-2.5 py-1 rounded-full bg-slate-50 text-slate-500">
+                                                                                            {student.gender === 'Laki-laki' ? 'L' : 'P'}
+                                                                                        </span>
+                                                                                    )}
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        {/* Expanded Details - Only render content when expanded */}
+                                                                        {isExpanded && (
+                                                                            <div className="bg-slate-50/50 animate-in fade-in slide-in-from-top-1 duration-200">
+                                                                                <div className="p-4 pt-0 space-y-3">
+                                                                                    <div className="h-px w-full bg-slate-100 mb-3"></div>
+
+                                                                                    {/* Details Grid */}
+                                                                                    <div className="grid grid-cols-2 gap-3">
+                                                                                        <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+                                                                                            <div className="flex items-center gap-2 mb-1.5">
+                                                                                                <Users size={14} className="text-blue-500" />
+                                                                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Gender</span>
+                                                                                            </div>
+                                                                                            <p className="text-[12px] font-bold text-slate-700">{student.gender || '-'}</p>
+                                                                                        </div>
+                                                                                        <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+                                                                                            <div className="flex items-center gap-2 mb-1.5">
+                                                                                                <School size={14} className="text-indigo-500" />
+                                                                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Kelas</span>
+                                                                                            </div>
+                                                                                            <p className="text-[12px] font-bold text-slate-700">{student.class || '-'}</p>
+                                                                                        </div>
+                                                                                        <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm col-span-2">
+                                                                                            <div className="flex items-center gap-2 mb-1.5">
+                                                                                                <Calendar size={14} className="text-rose-500" />
+                                                                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Tempat, Tanggal Lahir</span>
+                                                                                            </div>
+                                                                                            <p className="text-[12px] font-bold text-slate-700">
+                                                                                                {student.birthPlace ? `${formatToTitleCase(student.birthPlace)}, ` : ''}
+                                                                                                {student.birthDate ? formatDateDisplay(student.birthDate) : '-'}
+                                                                                            </p>
+                                                                                        </div>
+                                                                                        <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm col-span-2">
+                                                                                            <div className="flex items-center gap-2 mb-1.5">
+                                                                                                <FaWhatsapp size={14} className="text-emerald-500" />
+                                                                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">WhatsApp Wali</span>
+                                                                                            </div>
+                                                                                            <p className="text-[12px] font-bold text-slate-700">{formatPhoneNumber(student.parentPhone)}</p>
+                                                                                        </div>
+                                                                                    </div>
+
+                                                                                    <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm space-y-2.5">
+                                                                                        <div className="flex items-center gap-3.5">
+                                                                                            <div className="size-8 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+                                                                                                <Star size={14} className="fill-current" />
+                                                                                            </div>
+                                                                                            <div className="flex-1">
+                                                                                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Total Poin</p>
+                                                                                                <p className="text-[12px] font-black text-slate-700">{student.points} Poin</p>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                        <div className="flex items-center gap-3.5">
+                                                                                            <div className="size-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500">
+                                                                                                <ShieldCheck size={14} />
+                                                                                            </div>
+                                                                                            <div className="flex-1">
+                                                                                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Nomor Induk</p>
+                                                                                                <p className="text-[12px] font-mono font-bold text-slate-700">{student.nis}</p>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    </div>
+
+                                                                                    {/* Action Buttons */}
+                                                                                    <div className="flex gap-2.5 pt-2">
+                                                                                        <button
+                                                                                            onClick={() => openEditModal(student)}
+                                                                                            className="flex-1 h-8 rounded-lg bg-indigo-500 text-white text-[12px] font-bold flex items-center justify-center gap-1.5 hover:bg-indigo-600 active:scale-95 transition-all"
+                                                                                        >
+                                                                                            <Pencil size={12} />
+                                                                                            Edit
+                                                                                        </button>
+                                                                                        <button
+                                                                                            onClick={() => openDeleteModal('single', student.id, formatToTitleCase(student.name))}
+                                                                                            className="flex-1 h-8 rounded-lg bg-slate-100 text-red-500 text-[12px] font-bold flex items-center justify-center gap-1.5 hover:bg-red-50 active:scale-95 transition-all"
+                                                                                        >
+                                                                                            <Trash2 size={12} />
+                                                                                            Hapus
+                                                                                        </button>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
                                     </div>
-                                </div>
+                                )}
                             </div>
                         );
                     })}
@@ -1121,6 +1334,179 @@ const StudentsMobile = () => {
                                 >
                                     Hapus
                                 </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Import Excel Modal */}
+            {isImportModalOpen && (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={closeImportModal}></div>
+                    <div className="relative w-full max-w-[360px] bg-white rounded-[1.5rem] shadow-2xl animate-in fade-in zoom-in-95 duration-300 max-h-[90vh] overflow-y-auto scrollbar-hide">
+                        {/* Header */}
+                        <div className="relative overflow-hidden rounded-t-[1.5rem]">
+                            <div className="absolute inset-0 bg-gradient-to-br from-emerald-500 to-teal-600"></div>
+                            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle,_white_1px,_transparent_1px)] bg-[length:20px_20px]"></div>
+                            <div className="relative px-5 py-4 flex items-center justify-between">
+                                <div>
+                                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                                        <FileSpreadsheet size={18} />
+                                        Import Data Siswa
+                                    </h3>
+                                    <p className="text-emerald-100 text-[11px] mt-0.5">Upload file Excel (.xlsx)</p>
+                                </div>
+                                <button onClick={closeImportModal} disabled={isImporting} className="size-8 bg-white/20 rounded-full flex items-center justify-center text-white hover:bg-white/30 transition-colors disabled:opacity-50">
+                                    <X size={16} />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="p-5 space-y-4">
+                            {/* Download Template */}
+                            <button
+                                type="button"
+                                onClick={downloadImportTemplate}
+                                className="w-full flex items-center gap-3 p-3 bg-blue-50 rounded-xl border border-blue-100 hover:bg-blue-100 transition-colors group"
+                            >
+                                <div className="size-9 bg-blue-500 rounded-lg flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+                                    <Download size={16} />
+                                </div>
+                                <div className="text-left">
+                                    <p className="text-[12px] font-bold text-blue-700">Download Template</p>
+                                    <p className="text-[10px] text-blue-500">File Excel contoh format yang benar</p>
+                                </div>
+                            </button>
+
+                            {/* File Upload Area */}
+                            {!importResult && (
+                                <div
+                                    onClick={() => !isImporting && importFileInputRef.current?.click()}
+                                    className={`relative border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${importFile
+                                        ? 'border-emerald-300 bg-emerald-50/50'
+                                        : 'border-slate-200 bg-slate-50 hover:border-emerald-300 hover:bg-emerald-50/30'
+                                        } ${isImporting ? 'pointer-events-none opacity-60' : ''}`}
+                                >
+                                    {importFile ? (
+                                        <div className="space-y-2">
+                                            <div className="size-12 bg-emerald-100 rounded-xl flex items-center justify-center mx-auto">
+                                                <FileSpreadsheet size={24} className="text-emerald-600" />
+                                            </div>
+                                            <p className="text-[12px] font-bold text-slate-700 truncate px-2">{importFile.name}</p>
+                                            <p className="text-[10px] text-slate-400">{(importFile.size / 1024).toFixed(1)} KB • Klik untuk ganti file</p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-2">
+                                            <div className="size-12 bg-slate-100 rounded-xl flex items-center justify-center mx-auto">
+                                                <Upload size={24} className="text-slate-400" />
+                                            </div>
+                                            <p className="text-[12px] font-bold text-slate-600">Pilih File Excel</p>
+                                            <p className="text-[10px] text-slate-400">Format .xlsx atau .xls</p>
+                                        </div>
+                                    )}
+                                    <input
+                                        ref={importFileInputRef}
+                                        type="file"
+                                        accept=".xlsx,.xls"
+                                        onChange={handleImportFileSelect}
+                                        className="hidden"
+                                    />
+                                </div>
+                            )}
+
+                            {/* Progress */}
+                            {isImporting && (
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-center gap-2 text-emerald-600">
+                                        <Loader2 size={18} className="animate-spin" />
+                                        <span className="text-[12px] font-bold">Mengimport data...</span>
+                                    </div>
+                                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                        <div
+                                            className="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-300"
+                                            style={{ width: importProgress.total > 0 ? `${(importProgress.current / importProgress.total) * 100}%` : '0%' }}
+                                        ></div>
+                                    </div>
+                                    <p className="text-[11px] text-slate-400 text-center font-medium">
+                                        {importProgress.current} / {importProgress.total} baris
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Import Result */}
+                            {importResult && !isImporting && (
+                                <div className="space-y-3">
+                                    {/* Summary Cards */}
+                                    <div className="grid grid-cols-3 gap-2">
+                                        <div className="bg-emerald-50 rounded-xl p-3 text-center border border-emerald-100">
+                                            <CheckCircle2 size={18} className="text-emerald-500 mx-auto mb-1" />
+                                            <p className="text-lg font-black text-emerald-600">{importResult.imported}</p>
+                                            <p className="text-[9px] font-bold text-emerald-500 uppercase">Berhasil</p>
+                                        </div>
+                                        <div className="bg-amber-50 rounded-xl p-3 text-center border border-amber-100">
+                                            <AlertCircle size={18} className="text-amber-500 mx-auto mb-1" />
+                                            <p className="text-lg font-black text-amber-600">{importResult.skipped}</p>
+                                            <p className="text-[9px] font-bold text-amber-500 uppercase">Dilewati</p>
+                                        </div>
+                                        <div className="bg-red-50 rounded-xl p-3 text-center border border-red-100">
+                                            <XCircle size={18} className="text-red-500 mx-auto mb-1" />
+                                            <p className="text-lg font-black text-red-600">{importResult.failed}</p>
+                                            <p className="text-[9px] font-bold text-red-500 uppercase">Gagal</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Error Details */}
+                                    {importResult.errors.length > 0 && (
+                                        <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 max-h-32 overflow-y-auto scrollbar-hide">
+                                            <p className="text-[10px] font-bold text-slate-500 uppercase mb-2">Detail</p>
+                                            <div className="space-y-1">
+                                                {importResult.errors.map((err, i) => (
+                                                    <p key={i} className="text-[11px] text-slate-500 leading-relaxed">
+                                                        • {err}
+                                                    </p>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Action Buttons */}
+                            <div className="flex gap-2.5 pt-1">
+                                {!importResult ? (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={closeImportModal}
+                                            disabled={isImporting}
+                                            className="flex-1 h-11 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50 text-[13px]"
+                                        >
+                                            Batal
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleImportExcel}
+                                            disabled={!importFile || isImporting}
+                                            className="flex-1 h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-200 active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100 flex items-center justify-center gap-2 text-[13px]"
+                                        >
+                                            {isImporting ? (
+                                                <Loader2 size={16} className="animate-spin" />
+                                            ) : (
+                                                <Upload size={16} />
+                                            )}
+                                            {isImporting ? 'Importing...' : 'Mulai Import'}
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={closeImportModal}
+                                        className="w-full h-11 bg-slate-800 text-white font-bold rounded-xl hover:bg-slate-700 transition-colors active:scale-95 text-[13px]"
+                                    >
+                                        Selesai
+                                    </button>
+                                )}
                             </div>
                         </div>
                     </div>

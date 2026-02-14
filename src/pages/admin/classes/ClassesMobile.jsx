@@ -27,6 +27,7 @@ const ClassesMobile = () => {
         { id: '4', label: 'Kelas 4' },
         { id: '5', label: 'Kelas 5' },
         { id: '6', label: 'Kelas 6' },
+        { id: 'guru', label: 'Guru' },
     ];
 
     const [classes, setClasses] = useState([]);
@@ -100,6 +101,7 @@ const ClassesMobile = () => {
 
     const getLevelLabel = (level) => {
         if (level === 'other') return 'Belum Dikategorikan';
+        if (level === 'guru') return 'Guru';
         return `Kelas ${level}`;
     };
 
@@ -111,6 +113,7 @@ const ClassesMobile = () => {
             '4': { badge: 'bg-gradient-to-br from-rose-500 to-pink-500', header: 'bg-rose-50 border-rose-100', text: 'text-rose-600' },
             '5': { badge: 'bg-gradient-to-br from-violet-500 to-purple-600', header: 'bg-violet-50 border-violet-100', text: 'text-violet-600' },
             '6': { badge: 'bg-gradient-to-br from-cyan-500 to-teal-500', header: 'bg-cyan-50 border-cyan-100', text: 'text-cyan-600' },
+            'guru': { badge: 'bg-gradient-to-br from-slate-600 to-slate-700', header: 'bg-slate-100 border-slate-200', text: 'text-slate-700' },
             'other': { badge: 'bg-slate-400', header: 'bg-slate-50 border-slate-100', text: 'text-slate-500' }
         };
         return colors[level] || colors['other'];
@@ -323,7 +326,7 @@ const ClassesMobile = () => {
                                     className={`px-6 py-3 flex items-center gap-3 ${levelColor.header} ${!isLastLevel || levelExpanded ? 'border-b' : 'rounded-b-2xl'} ${levelIdx > 0 ? 'border-t' : ''} cursor-pointer hover:opacity-90 transition-opacity`}
                                 >
                                     <div className={`size-7 rounded-lg flex items-center justify-center text-white text-xs font-bold shadow-sm ${levelColor.badge}`}>
-                                        {level === 'other' ? '?' : level}
+                                        {level === 'other' ? '?' : level === 'guru' ? 'G' : level}
                                     </div>
                                     <span className={`text-sm font-bold ${levelColor.text}`}>{getLevelLabel(level)}</span>
                                     <div className="flex-1"></div>

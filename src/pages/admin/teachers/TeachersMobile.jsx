@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Plus, Trash2, ChevronDown, ChevronUp, Mail, Shield, GraduationCap, Pencil, Hash } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Search, Plus, Trash2, ChevronDown, ChevronUp, Mail, Shield, GraduationCap, Pencil, Hash, Download, Upload, X, FileSpreadsheet, CheckCircle, AlertCircle } from 'lucide-react';
 import AdminTeacherForm from './AdminTeacherForm';
 import { getTeachers, addTeacher, updateTeacher, deleteTeacher } from '../../../services/teacherDataService';
-// import { getClasses } from '../../../services/studentDataService'; // Unused
 import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
+import { exportToExcel } from '../../../utils/exportUtils';
+import { importTeachersFromExcel, downloadTeacherImportTemplate } from '../../../utils/teacherImportUtils';
+import { formatToTitleCase } from '../../../utils/textUtils';
 
 const TeachersMobile = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -15,6 +17,14 @@ const TeachersMobile = () => {
     // Load from Supabase
     const [teachers, setTeachers] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+
+    // Import/Export state
+    const [showImportModal, setShowImportModal] = useState(false);
+    const [importFile, setImportFile] = useState(null);
+    const [isImporting, setIsImporting] = useState(false);
+    const [importProgress, setImportProgress] = useState({ current: 0, total: 0 });
+    const [importResult, setImportResult] = useState(null);
+    const importFileRef = useRef(null);
 
     // Handle photo load error - show initials instead
     const handlePhotoError = (teacherId) => {
@@ -150,6 +160,49 @@ const TeachersMobile = () => {
         setExpandedId(expandedId === id ? null : id);
     };
 
+    // Export teachers to Excel
+    const handleExport = () => {
+        if (teachers.length === 0) {
+            alert('Tidak ada data guru untuk diekspor');
+            return;
+        }
+        const exportData = teachers.map(t => ({
+            'NIY': t.niy || '',
+            'Nama': t.name || '',
+            'Email': t.email || '',
+            'Jabatan': t.role || '',
+            'Jenis Kelamin': t.gender || '',
+            'Kelas': t.class || '',
+        }));
+        exportToExcel(exportData, 'Data_Guru', 'Guru', [
+            { wch: 15 }, { wch: 30 }, { wch: 30 }, { wch: 15 }, { wch: 15 }, { wch: 15 }
+        ]);
+    };
+
+    // Import teachers from Excel
+    const handleImport = async () => {
+        if (!importFile) return;
+        setIsImporting(true);
+        setImportProgress({ current: 0, total: 0 });
+        setImportResult(null);
+
+        try {
+            const result = await importTeachersFromExcel(
+                importFile,
+                teachers,
+                (current, total) => setImportProgress({ current, total })
+            );
+            setImportResult(result);
+            if (result.imported > 0) {
+                await loadTeachersData();
+            }
+        } catch (error) {
+            setImportResult({ success: false, imported: 0, skipped: 0, failed: 0, errors: [error.message] });
+        } finally {
+            setIsImporting(false);
+        }
+    };
+
     const filteredTeachers = teachers.filter(t =>
         t.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         t.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -180,13 +233,30 @@ const TeachersMobile = () => {
                                 </div>
                                 <div className="flex gap-2">
                                     {teachers.length > 0 && (
-                                        <button
-                                            onClick={() => { if (window.confirm('Hapus semua data guru?')) { setTeachers([]); localStorage.removeItem('teachers_data'); window.dispatchEvent(new Event('storage')); } }}
-                                            className="size-9 rounded-xl bg-white/20 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-white/30 backdrop-blur-sm"
-                                        >
-                                            <Trash2 size={18} />
-                                        </button>
+                                        <>
+                                            <button
+                                                onClick={() => { if (window.confirm('Hapus semua data guru?')) { setTeachers([]); localStorage.removeItem('teachers_data'); window.dispatchEvent(new Event('storage')); } }}
+                                                className="size-9 rounded-xl bg-white/20 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-white/30 backdrop-blur-sm"
+                                                title="Hapus Semua"
+                                            >
+                                                <Trash2 size={18} />
+                                            </button>
+                                            <button
+                                                onClick={handleExport}
+                                                className="size-9 rounded-xl bg-white/20 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-white/30 backdrop-blur-sm"
+                                                title="Export Excel"
+                                            >
+                                                <Download size={18} />
+                                            </button>
+                                        </>
                                     )}
+                                    <button
+                                        onClick={() => { setShowImportModal(true); setImportFile(null); setImportResult(null); }}
+                                        className="size-9 rounded-xl bg-white/20 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-white/30 backdrop-blur-sm"
+                                        title="Import Excel"
+                                    >
+                                        <Upload size={18} />
+                                    </button>
                                     <button
                                         onClick={handleAdd}
                                         className="size-9 rounded-xl bg-white text-blue-600 flex items-center justify-center active:scale-95 transition-all shadow-lg hover:shadow-xl"
@@ -349,6 +419,179 @@ const TeachersMobile = () => {
                 teacherData={selectedTeacher}
                 onSave={handleSave}
             />
+
+            {/* Import Excel Modal - matching student page style */}
+            {showImportModal && (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={() => !isImporting && setShowImportModal(false)}></div>
+                    <div className="relative w-full max-w-[360px] bg-white rounded-[1.5rem] shadow-2xl animate-in fade-in zoom-in-95 duration-300 max-h-[90vh] overflow-y-auto scrollbar-hide">
+                        {/* Gradient Header */}
+                        <div className="relative overflow-hidden rounded-t-[1.5rem]">
+                            <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-indigo-600"></div>
+                            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle,_white_1px,_transparent_1px)] bg-[length:20px_20px]"></div>
+                            <div className="relative px-5 py-4 flex items-center justify-between">
+                                <div>
+                                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                                        <FileSpreadsheet size={18} />
+                                        Import Data Guru
+                                    </h3>
+                                    <p className="text-blue-100 text-[11px] mt-0.5">Upload file Excel (.xlsx)</p>
+                                </div>
+                                <button onClick={() => !isImporting && setShowImportModal(false)} disabled={isImporting} className="size-8 bg-white/20 rounded-full flex items-center justify-center text-white hover:bg-white/30 transition-colors disabled:opacity-50">
+                                    <X size={16} />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="p-5 space-y-4">
+                            {/* Download Template */}
+                            <button
+                                type="button"
+                                onClick={downloadTeacherImportTemplate}
+                                className="w-full flex items-center gap-3 p-3 bg-blue-50 rounded-xl border border-blue-100 hover:bg-blue-100 transition-colors group"
+                            >
+                                <div className="size-9 bg-blue-500 rounded-lg flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+                                    <Download size={16} />
+                                </div>
+                                <div className="text-left">
+                                    <p className="text-[12px] font-bold text-blue-700">Download Template</p>
+                                    <p className="text-[10px] text-blue-500">File Excel contoh format yang benar</p>
+                                </div>
+                            </button>
+
+                            {/* File Upload Area */}
+                            {!importResult && (
+                                <div
+                                    onClick={() => !isImporting && importFileRef.current?.click()}
+                                    className={`relative border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${importFile
+                                        ? 'border-emerald-300 bg-emerald-50/50'
+                                        : 'border-slate-200 bg-slate-50 hover:border-emerald-300 hover:bg-emerald-50/30'
+                                        } ${isImporting ? 'pointer-events-none opacity-60' : ''}`}
+                                >
+                                    {importFile ? (
+                                        <div className="space-y-2">
+                                            <div className="size-12 bg-emerald-100 rounded-xl flex items-center justify-center mx-auto">
+                                                <FileSpreadsheet size={24} className="text-emerald-600" />
+                                            </div>
+                                            <p className="text-[12px] font-bold text-slate-700 truncate px-2">{importFile.name}</p>
+                                            <p className="text-[10px] text-slate-400">{(importFile.size / 1024).toFixed(1)} KB • Klik untuk ganti file</p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-2">
+                                            <div className="size-12 bg-slate-100 rounded-xl flex items-center justify-center mx-auto">
+                                                <Upload size={24} className="text-slate-400" />
+                                            </div>
+                                            <p className="text-[12px] font-bold text-slate-600">Pilih File Excel</p>
+                                            <p className="text-[10px] text-slate-400">Format .xlsx atau .xls</p>
+                                        </div>
+                                    )}
+                                    <input
+                                        ref={importFileRef}
+                                        type="file"
+                                        accept=".xlsx,.xls"
+                                        onChange={(e) => setImportFile(e.target.files[0])}
+                                        className="hidden"
+                                    />
+                                </div>
+                            )}
+
+                            {/* Progress */}
+                            {isImporting && (
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-center gap-2 text-blue-600">
+                                        <div className="size-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                                        <span className="text-[12px] font-bold">Mengimport data...</span>
+                                    </div>
+                                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                        <div
+                                            className="h-full bg-gradient-to-r from-blue-400 to-indigo-500 rounded-full transition-all duration-300"
+                                            style={{ width: importProgress.total > 0 ? `${(importProgress.current / importProgress.total) * 100}%` : '0%' }}
+                                        ></div>
+                                    </div>
+                                    <p className="text-[11px] text-slate-400 text-center font-medium">
+                                        {importProgress.current} / {importProgress.total} baris
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Import Result */}
+                            {importResult && !isImporting && (
+                                <div className="space-y-3">
+                                    {/* Summary Cards */}
+                                    <div className="grid grid-cols-3 gap-2">
+                                        <div className="bg-emerald-50 rounded-xl p-3 text-center border border-emerald-100">
+                                            <CheckCircle size={18} className="text-emerald-500 mx-auto mb-1" />
+                                            <p className="text-lg font-black text-emerald-600">{importResult.imported}</p>
+                                            <p className="text-[9px] font-bold text-emerald-500 uppercase">Berhasil</p>
+                                        </div>
+                                        <div className="bg-amber-50 rounded-xl p-3 text-center border border-amber-100">
+                                            <AlertCircle size={18} className="text-amber-500 mx-auto mb-1" />
+                                            <p className="text-lg font-black text-amber-600">{importResult.skipped}</p>
+                                            <p className="text-[9px] font-bold text-amber-500 uppercase">Dilewati</p>
+                                        </div>
+                                        <div className="bg-red-50 rounded-xl p-3 text-center border border-red-100">
+                                            <AlertCircle size={18} className="text-red-500 mx-auto mb-1" />
+                                            <p className="text-lg font-black text-red-600">{importResult.failed}</p>
+                                            <p className="text-[9px] font-bold text-red-500 uppercase">Gagal</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Error Details */}
+                                    {importResult.errors.length > 0 && (
+                                        <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 max-h-32 overflow-y-auto scrollbar-hide">
+                                            <p className="text-[10px] font-bold text-slate-500 uppercase mb-2">Detail</p>
+                                            <div className="space-y-1">
+                                                {importResult.errors.map((err, i) => (
+                                                    <p key={i} className="text-[11px] text-slate-500 leading-relaxed">
+                                                        • {err}
+                                                    </p>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Action Buttons */}
+                            <div className="flex gap-2.5 pt-1">
+                                {!importResult ? (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowImportModal(false)}
+                                            disabled={isImporting}
+                                            className="flex-1 h-11 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50 text-[13px]"
+                                        >
+                                            Batal
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleImport}
+                                            disabled={!importFile || isImporting}
+                                            className="flex-1 h-11 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg shadow-blue-200 active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100 flex items-center justify-center gap-2 text-[13px]"
+                                        >
+                                            {isImporting ? (
+                                                <div className="size-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            ) : (
+                                                <Upload size={16} />
+                                            )}
+                                            {isImporting ? 'Importing...' : 'Mulai Import'}
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowImportModal(false)}
+                                        className="w-full h-11 bg-slate-800 text-white font-bold rounded-xl hover:bg-slate-700 transition-colors active:scale-95 text-[13px]"
+                                    >
+                                        Selesai
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

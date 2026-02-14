@@ -9,6 +9,7 @@ import { formatToTitleCase } from '../../../utils/textUtils';
 
 
 import { getLeaderboard, formatLastUpdate } from '../../../services/leaderboardService';
+import { getClasses } from '../../../services/studentDataService';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Helper alias for display
@@ -16,7 +17,7 @@ const formatName = formatToTitleCase;
 
 const LeaderboardMobile = () => {
     const navigate = useNavigate();
-    const [period, setPeriod] = useState('weekly');
+    const [period, setPeriod] = useState('semester');
     const [scope, setScope] = useState('class'); // 'global' or 'class'
     const [leaderboardData, setLeaderboardData] = useState([]);
     const { user } = useAuth();
@@ -27,6 +28,7 @@ const LeaderboardMobile = () => {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [showAllClass, setShowAllClass] = useState(false);
+    const [isGuruClass, setIsGuruClass] = useState(false);
 
     // Lazy loading states
     const [hasMore, setHasMore] = useState(false);
@@ -60,9 +62,19 @@ const LeaderboardMobile = () => {
             try {
                 const userContext = user ? { ...user, class: user.class || '1 Ar-Rahman' } : { class: '1 Ar-Rahman' };
 
+                // Check if user's class is a guru-level class
+                const allClasses = await getClasses();
+                const userClassName = (userContext.class || '').toLowerCase().trim();
+                const userClass = allClasses.find(c => c.name.toLowerCase().trim() === userClassName);
+                const isGuru = userClass?.level === 'guru';
+                setIsGuruClass(isGuru);
+
+                // Force class scope for guru users
+                const effectiveScope = isGuru ? 'class' : scope;
+
                 // For class scope, initially load only 10 students to reduce database load
-                const limit = scope === 'class' ? INITIAL_LOAD_LIMIT : null;
-                const result = await getLeaderboard(period, scope, userContext, limit);
+                const limit = effectiveScope === 'class' ? INITIAL_LOAD_LIMIT : null;
+                const result = await getLeaderboard(period, effectiveScope, userContext, limit);
 
                 setLeaderboardData(result.data);
                 setCurrentUser(result.currentUser);
@@ -171,7 +183,7 @@ const LeaderboardMobile = () => {
                                 Panggung Juara <FaTrophy className="text-yellow-500 text-lg drop-shadow-sm" />
                             </span>
                         }
-                        subtitle="Peringkat keaktifan siswa ✨"
+                        subtitle="Poin dihitung berdasarkan semester berjalan ✨"
                     />
                 </div>
 
@@ -185,83 +197,54 @@ const LeaderboardMobile = () => {
                         <div className="pt-5 pb-8 space-y-3 bg-gradient-to-b from-white to-slate-50/50">
                             <div className="px-6 relative z-10">
                                 <div className="flex flex-col gap-4">
-                                    {/* Period Row - Segmented Control */}
-                                    <div className="w-full flex bg-slate-100 rounded-xl p-1 relative">
-                                        <button
-                                            onClick={() => setPeriod('weekly')}
-                                            className={`flex-1 py-2 rounded-lg text-[13px] font-bold transition-all duration-300 relative z-10 ${period === 'weekly'
-                                                ? 'bg-blue-600 text-white shadow-md shadow-blue-200'
-                                                : 'text-slate-500 hover:text-slate-700'
-                                                }`}
-                                        >
-                                            Mingguan
-                                        </button>
-                                        <button
-                                            onClick={() => setPeriod('semester')}
-                                            className={`flex-1 py-2 rounded-lg text-[13px] font-bold transition-all duration-300 relative z-10 ${period === 'semester'
-                                                ? 'bg-blue-600 text-white shadow-md shadow-blue-200'
-                                                : 'text-slate-500 hover:text-slate-700'
-                                                }`}
-                                        >
-                                            Semester
-                                        </button>
-                                        {/* Animated Background Selector */}
-                                        <motion.div
-                                            className="absolute top-1 bottom-1 bg-blue-600 rounded-lg shadow-md"
-                                            initial={false}
-                                            animate={{
-                                                left: period === 'weekly' ? '4px' : '50%',
-                                                right: period === 'weekly' ? '50%' : '4px'
-                                            }}
-                                            transition={{ type: "spring", stiffness: 400, damping: 35 }}
-                                        />
-                                    </div>
+                                    {/* Scope Row - Modern Pills (hidden for guru users) */}
+                                    {!isGuruClass && (
+                                        <div className="flex justify-center gap-3">
+                                            <button
+                                                onClick={() => setScope('class')}
+                                                className={`px-5 py-2 rounded-full text-[12px] font-bold transition-all duration-300 flex items-center gap-2 border relative overflow-hidden ${scope === 'class'
+                                                    ? 'text-white border-blue-600 shadow-md shadow-blue-200'
+                                                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                                                    }`}
+                                            >
+                                                <AnimatePresence mode='wait'>
+                                                    {scope === 'class' && (
+                                                        <motion.div
+                                                            layoutId="scope-bg"
+                                                            className="absolute inset-0 bg-blue-600"
+                                                            initial={{ opacity: 0 }}
+                                                            animate={{ opacity: 1 }}
+                                                            exit={{ opacity: 0 }}
+                                                        />
+                                                    )}
+                                                </AnimatePresence>
+                                                <FaUsers className={`relative z-10 ${scope === 'class' ? 'text-white' : 'text-slate-400'}`} />
+                                                <span className="relative z-10">Kelas</span>
+                                            </button>
+                                            <button
+                                                onClick={() => setScope('global')}
+                                                className={`px-5 py-2 rounded-full text-[12px] font-bold transition-all duration-300 flex items-center gap-2 border relative overflow-hidden ${scope === 'global'
+                                                    ? 'text-white border-blue-600 shadow-md shadow-blue-200'
+                                                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                                                    }`}
+                                            >
+                                                <AnimatePresence mode='wait'>
+                                                    {scope === 'global' && (
+                                                        <motion.div
+                                                            layoutId="scope-bg"
+                                                            className="absolute inset-0 bg-blue-600"
+                                                            initial={{ opacity: 0 }}
+                                                            animate={{ opacity: 1 }}
+                                                            exit={{ opacity: 0 }}
+                                                        />
+                                                    )}
+                                                </AnimatePresence>
+                                                <FaSchool className={`relative z-10 ${scope === 'global' ? 'text-white' : 'text-slate-400'}`} />
+                                                <span className="relative z-10">Sekolah</span>
+                                            </button>
+                                        </div>
+                                    )}
 
-                                    {/* Scope Row - Modern Pills */}
-                                    <div className="flex justify-center gap-3">
-                                        <button
-                                            onClick={() => setScope('class')}
-                                            className={`px-5 py-2 rounded-full text-[12px] font-bold transition-all duration-300 flex items-center gap-2 border relative overflow-hidden ${scope === 'class'
-                                                ? 'text-white border-blue-600 shadow-md shadow-blue-200'
-                                                : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
-                                                }`}
-                                        >
-                                            <AnimatePresence mode='wait'>
-                                                {scope === 'class' && (
-                                                    <motion.div
-                                                        layoutId="scope-bg"
-                                                        className="absolute inset-0 bg-blue-600"
-                                                        initial={{ opacity: 0 }}
-                                                        animate={{ opacity: 1 }}
-                                                        exit={{ opacity: 0 }}
-                                                    />
-                                                )}
-                                            </AnimatePresence>
-                                            <FaUsers className={`relative z-10 ${scope === 'class' ? 'text-white' : 'text-slate-400'}`} />
-                                            <span className="relative z-10">Kelas</span>
-                                        </button>
-                                        <button
-                                            onClick={() => setScope('global')}
-                                            className={`px-5 py-2 rounded-full text-[12px] font-bold transition-all duration-300 flex items-center gap-2 border relative overflow-hidden ${scope === 'global'
-                                                ? 'text-white border-blue-600 shadow-md shadow-blue-200'
-                                                : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
-                                                }`}
-                                        >
-                                            <AnimatePresence mode='wait'>
-                                                {scope === 'global' && (
-                                                    <motion.div
-                                                        layoutId="scope-bg"
-                                                        className="absolute inset-0 bg-blue-600"
-                                                        initial={{ opacity: 0 }}
-                                                        animate={{ opacity: 1 }}
-                                                        exit={{ opacity: 0 }}
-                                                    />
-                                                )}
-                                            </AnimatePresence>
-                                            <FaSchool className={`relative z-10 ${scope === 'global' ? 'text-white' : 'text-slate-400'}`} />
-                                            <span className="relative z-10">Sekolah</span>
-                                        </button>
-                                    </div>
                                 </div>
                             </div>
                         </div>
