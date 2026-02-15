@@ -4,8 +4,7 @@
  */
 
 import { getStudents, getClasses, ensureDataSeeded } from './studentDataService';
-import { fetchActivities } from './activityService';
-import { formatToTitleCase } from '../utils/textUtils';
+import { supabase } from '../lib/supabaseClient';
 
 // ==============================================
 // CACHE CONFIGURATION
@@ -72,18 +71,84 @@ export const getCacheInfo = () => {
 // CORE FUNCTIONS
 // ==============================================
 
-// Calculate actual points from VERIFIED activity reports for a specific student
-const calculateActualPoints = async (studentId = null) => {
+/**
+ * Get current semester date range.
+ * Matches the logic used in student dashboard (index.jsx) and profile (ProfileMobile.jsx).
+ * Jul-Dec = Semester 1, Jan-Jun = Semester 2.
+ */
+const getCurrentSemesterRange = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth(); // 0-11
+
+    if (month >= 6) { // Jul - Dec (Semester 1)
+        return { start: `${year}-07-01`, end: `${year}-12-31` };
+    } else { // Jan - Jun (Semester 2)
+        return { start: `${year}-01-01`, end: `${year}-06-30` };
+    }
+};
+
+/**
+ * Batch calculate points for ALL students in a single query.
+ * Filters by current semester to match student dashboard/profile views.
+ * 
+ * Old: 470 students × 1 query each = 470 API calls
+ * New: 1 single query → group by student_id client-side
+ */
+const calculateAllStudentPointsBatch = async () => {
     try {
-        const result = await fetchActivities(studentId, { limit: 1000, offset: 0 });
-        const activities = result.activities || [];
-        // Only count verified activities
-        const verifiedActivities = activities.filter(a =>
-            a.status === 'Terverifikasi' || a.status === 'Disetujui'
-        );
-        return verifiedActivities.reduce((sum, activity) => sum + (activity.points || 0), 0);
+        const { start, end } = getCurrentSemesterRange();
+
+        // Single query: fetch student_id and points for verified activities in current semester
+        const { data, error } = await supabase
+            .from('activities')
+            .select('student_id, points')
+            .in('status', ['Terverifikasi', 'Disetujui'])
+            .gte('activity_date', start)
+            .lte('activity_date', end);
+
+        if (error) {
+            console.error('[Leaderboard] Error fetching batch points:', error);
+            return new Map();
+        }
+
+        // Aggregate points per student client-side
+        const pointsMap = new Map();
+        for (const row of (data || [])) {
+            const current = pointsMap.get(row.student_id) || 0;
+            pointsMap.set(row.student_id, current + (row.points || 0));
+        }
+
+
+        return pointsMap;
     } catch (e) {
-        console.error("Error calculating points for", studentId, e);
+        console.error('[Leaderboard] Batch points calculation failed:', e);
+        return new Map();
+    }
+};
+
+/**
+ * Calculate points for a single student (fallback, used only when student
+ * is not found in the batch result, e.g. for currentUser lookup).
+ * Uses same semester filter as batch function for consistency.
+ */
+const calculateActualPoints = async (studentId) => {
+    if (!studentId) return 0;
+    try {
+        const { start, end } = getCurrentSemesterRange();
+
+        const { data, error } = await supabase
+            .from('activities')
+            .select('points')
+            .eq('student_id', studentId)
+            .in('status', ['Terverifikasi', 'Disetujui'])
+            .gte('activity_date', start)
+            .lte('activity_date', end);
+
+        if (error) return 0;
+        return (data || []).reduce((sum, row) => sum + (row.points || 0), 0);
+    } catch (e) {
+        console.error('Error calculating points for', studentId, e);
         return 0;
     }
 };
@@ -93,28 +158,24 @@ const getLeaderboardData = async () => {
     // Check cache first
     const cachedData = getCachedData();
     if (cachedData) {
-        // console.log('[Leaderboard] Using cached data, expires in', getCacheInfo().expiresIn, 'minutes');
         return cachedData;
     }
 
-    // console.log('[Leaderboard] Cache expired or empty, fetching fresh data...');
+    // Fetch students and all points in parallel (2 queries instead of 470+)
+    const [students, pointsMap] = await Promise.all([
+        getStudents(),
+        calculateAllStudentPointsBatch()
+    ]);
 
-    const students = await getStudents();
-
-    // Calculate actual points for each student based on their UUID (id)
-    // Use Promise.all for parallel fetching
-    const freshData = await Promise.all(students.map(async (student) => {
-        const actualPoints = await calculateActualPoints(student.id);
-        return {
-            ...student,
-            weeklyPoints: actualPoints,
-            semesterPoints: actualPoints
-        };
+    // Merge points into student data
+    const freshData = students.map(student => ({
+        ...student,
+        weeklyPoints: pointsMap.get(student.id) || 0,
+        semesterPoints: pointsMap.get(student.id) || 0
     }));
 
-    // Save to cache
+    // Save to cache (15 minutes)
     setCacheData(freshData);
-    // console.log('[Leaderboard] Data cached for 15 minutes');
 
     return freshData;
 };
@@ -181,9 +242,6 @@ const getWeeklyLabel = () => {
  * @returns {Promise<{data: Array, currentUser: Object, lastUpdated: number, meta: Object, hasMore: boolean, totalCount: number}>}
  */
 export const getLeaderboard = async (period = 'weekly', scope = 'global', userContext = null, limit = null) => {
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 400));
-
     // Determine metadata
     let periodLabel = '';
     if (period === 'semester') {
@@ -191,12 +249,6 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
     } else {
         periodLabel = getWeeklyLabel(); // Default 'weekly'
     }
-
-    // Skip cache for now to ensure fresh photo data
-    // In production, we would listen for photo update events to clear specific cache entries
-    const cacheKey = `leaderboard_cache_${period}_${scope}_${userContext?.class || 'global'}_v8`;
-    // Cache disabled temporarily to always get fresh data with updated photos
-    // This ensures photos update in real-time when changed
 
     // Filter Data based on Scope
     const allData = await getLeaderboardData();
@@ -298,9 +350,6 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
         hasMore,
         totalCount
     };
-
-    // Save to cache
-    localStorage.setItem(cacheKey, JSON.stringify(result));
 
     return result;
 };

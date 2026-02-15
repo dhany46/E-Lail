@@ -218,11 +218,20 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10 }
 
     let pointsMap = {};
     if (studentIds.length > 0) {
+        // Determine current semester date range (same as leaderboard)
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        const semesterStart = month >= 6 ? `${year}-07-01` : `${year}-01-01`;
+        const semesterEnd = month >= 6 ? `${year}-12-31` : `${year}-06-30`;
+
         const { data: activities, error: actError } = await supabase
             .from('activities')
             .select('student_id, points, status')
             .in('student_id', studentIds)
-            .eq('status', 'Disetujui');
+            .in('status', ['Disetujui', 'Terverifikasi'])
+            .gte('activity_date', semesterStart)
+            .lte('activity_date', semesterEnd);
 
         if (!actError && activities) {
             // Calculate total points per student

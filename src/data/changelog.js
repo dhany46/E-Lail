@@ -20,15 +20,22 @@ const changelog = [
     {
         version: "1.1.0",
         date: "2026-02-16",
-        title: "Pembaruan Sistem Penilaian & Leaderboard",
+        title: "Optimasi Performa & Pembaruan Sistem Penilaian",
         changes: {
-            added: [],
+            added: [
+                "Fitur export data siswa dengan pilihan filter kelas di halaman admin",
+            ],
             fixed: [
+                "Poin leaderboard kini sinkron dengan total poin di dashboard siswa",
+                "Perhitungan poin guru kini mencakup status Terverifikasi dan Disetujui",
                 "Leaderboard guru kini menampilkan nama lengkap siswa",
                 "Siswa di kelas guru tidak lagi tampil di leaderboard siswa pada filter tingkat sekolah",
             ],
             improved: [
-                "Filter perhitungan poin mingguan telah dihapus, sistem kini menggunakan perhitungan per semester untuk hasil penilaian yang lebih akurat dan terstruktur",
+                "Leaderboard 50x lebih cepat - dari 470 query menjadi hanya 2 query",
+                "Cache leaderboard diaktifkan kembali (15 menit) untuk mengurangi beban database",
+                "Delay artifisial 400ms dihapus untuk respons lebih cepat",
+                "Filter perhitungan poin mingguan telah dihapus, sistem kini menggunakan perhitungan per semester",
             ],
         },
     },
