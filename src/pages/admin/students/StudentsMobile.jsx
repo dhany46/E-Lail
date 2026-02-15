@@ -255,6 +255,10 @@ const StudentsMobile = () => {
     const [importProgress, setImportProgress] = useState({ current: 0, total: 0 });
     const [importResult, setImportResult] = useState(null);
 
+    // Export Excel State
+    const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+    const [exportSelectedClass, setExportSelectedClass] = useState('Semua');
+
     // Class-level collapse state
     const [expandedClasses, setExpandedClasses] = useState({});
     // Level-level collapse state
@@ -560,8 +564,26 @@ const StudentsMobile = () => {
             return;
         }
 
+        // Filter students based on export class selection
+        let dataToExport = students;
+        if (exportSelectedClass !== 'Semua') {
+            dataToExport = students.filter(s => s.class === exportSelectedClass);
+        }
+
+        if (dataToExport.length === 0) {
+            alert('Tidak ada data siswa di kelas ini');
+            return;
+        }
+
+        // Sort by class then name
+        dataToExport = [...dataToExport].sort((a, b) => {
+            const classCompare = (a.class || '').localeCompare(b.class || '');
+            if (classCompare !== 0) return classCompare;
+            return (a.name || '').localeCompare(b.name || '');
+        });
+
         // Format data for export
-        const exportData = filteredStudents.map((s, index) => ({
+        const exportData = dataToExport.map((s, index) => ({
             "No": index + 1,
             "Nama Siswa": s.name,
             "NIS": s.nis,
@@ -570,7 +592,8 @@ const StudentsMobile = () => {
             "No HP Ortu": s.parentPhone || '-'
         }));
 
-        const fileName = `Data_Siswa_${selectedGrade === 'Semua' ? 'Semua_Kelas' : 'Kelas_' + selectedGrade}_${new Date().toISOString().split('T')[0]}`;
+        const classLabel = exportSelectedClass === 'Semua' ? 'Semua_Kelas' : exportSelectedClass.replace(/\s+/g, '_');
+        const fileName = `DATA_NIS_SISWA_KELAS_${classLabel}`;
 
         const columnWidths = [
             { wch: 5 },  // No
@@ -584,8 +607,8 @@ const StudentsMobile = () => {
         const result = exportToExcel(exportData, fileName, "Data Siswa", columnWidths);
 
         if (result.success) {
-            // Optional: Show toast or notification
-            console.log('Export successful');
+            setIsExportModalOpen(false);
+            setExportSelectedClass('Semua');
         } else {
             alert('Gagal mengekspor data: ' + result.error);
         }
@@ -858,7 +881,7 @@ const StudentsMobile = () => {
                                     )}
                                     {students.length > 0 && (
                                         <button
-                                            onClick={handleExportExcel}
+                                            onClick={() => { setExportSelectedClass('Semua'); setIsExportModalOpen(true); }}
                                             title="Export to Excel"
                                             className="size-9 rounded-xl bg-white/20 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-white/30 backdrop-blur-sm"
                                         >
@@ -1508,6 +1531,108 @@ const StudentsMobile = () => {
                                     </button>
                                 )}
                             </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Export Excel Modal */}
+            {isExportModalOpen && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={() => setIsExportModalOpen(false)}></div>
+                    <div className="relative w-full max-w-[360px] bg-white rounded-[2rem] shadow-2xl p-5 animate-in slide-in-from-bottom duration-300 flex flex-col max-h-[75vh]">
+                        {/* Header */}
+                        <div className="flex items-center gap-3 mb-5">
+                            <div className="size-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-200">
+                                <Download size={18} className="text-white" />
+                            </div>
+                            <div>
+                                <h3 className="text-[15px] font-bold text-slate-800">Export Data Siswa</h3>
+                                <p className="text-[11px] text-slate-400 font-medium">Pilih kelas untuk diekspor</p>
+                            </div>
+                            <button
+                                onClick={() => setIsExportModalOpen(false)}
+                                className="ml-auto size-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 hover:bg-slate-200 transition-colors"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+
+                        {/* Class Selection */}
+                        <div className="space-y-1.5 max-h-[280px] overflow-y-auto pr-1 mb-5">
+                            {/* All option */}
+                            <button
+                                onClick={() => setExportSelectedClass('Semua')}
+                                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all text-left ${exportSelectedClass === 'Semua'
+                                    ? 'bg-blue-50 border-2 border-blue-500 shadow-sm'
+                                    : 'bg-slate-50 border-2 border-transparent hover:bg-slate-100'
+                                    }`}
+                            >
+                                <div className="flex items-center gap-3">
+                                    <div className={`size-8 rounded-lg flex items-center justify-center ${exportSelectedClass === 'Semua' ? 'bg-blue-500 text-white' : 'bg-slate-200 text-slate-500'
+                                        }`}>
+                                        <Users size={14} />
+                                    </div>
+                                    <div>
+                                        <p className={`text-[13px] font-bold ${exportSelectedClass === 'Semua' ? 'text-blue-700' : 'text-slate-700'}`}>Semua Kelas</p>
+                                        <p className="text-[10px] text-slate-400 font-medium">{students.length} siswa</p>
+                                    </div>
+                                </div>
+                                {exportSelectedClass === 'Semua' && (
+                                    <div className="size-5 rounded-full bg-blue-500 flex items-center justify-center">
+                                        <Check size={12} className="text-white" strokeWidth={3} />
+                                    </div>
+                                )}
+                            </button>
+
+                            {/* Individual classes */}
+                            {classOptions.map(className => {
+                                const count = students.filter(s => s.class === className).length;
+                                const isSelected = exportSelectedClass === className;
+                                return (
+                                    <button
+                                        key={className}
+                                        onClick={() => setExportSelectedClass(className)}
+                                        className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all text-left ${isSelected
+                                            ? 'bg-blue-50 border-2 border-blue-500 shadow-sm'
+                                            : 'bg-slate-50 border-2 border-transparent hover:bg-slate-100'
+                                            }`}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <div className={`size-8 rounded-lg flex items-center justify-center ${isSelected ? 'bg-blue-500 text-white' : 'bg-slate-200 text-slate-500'
+                                                }`}>
+                                                <School size={14} />
+                                            </div>
+                                            <div>
+                                                <p className={`text-[13px] font-bold ${isSelected ? 'text-blue-700' : 'text-slate-700'}`}>{className}</p>
+                                                <p className="text-[10px] text-slate-400 font-medium">{count} siswa</p>
+                                            </div>
+                                        </div>
+                                        {isSelected && (
+                                            <div className="size-5 rounded-full bg-blue-500 flex items-center justify-center">
+                                                <Check size={12} className="text-white" strokeWidth={3} />
+                                            </div>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* Actions */}
+                        <div className="grid grid-cols-2 gap-3">
+                            <button
+                                onClick={() => setIsExportModalOpen(false)}
+                                className="h-11 rounded-xl bg-slate-100 text-slate-600 font-bold text-[13px] hover:bg-slate-200 transition-colors active:scale-95"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                onClick={handleExportExcel}
+                                className="h-11 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-[13px] hover:shadow-lg shadow-blue-200 transition-all active:scale-95 flex items-center justify-center gap-2"
+                            >
+                                <Download size={14} />
+                                Export
+                            </button>
                         </div>
                     </div>
                 </div>
