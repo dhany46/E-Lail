@@ -203,7 +203,7 @@ const TeacherLeaderboardMobile = () => {
                                     {/* Info */}
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-1.5">
-                                            <h4 className={`font-black text-sm truncate ${isTop3 ? 'text-gray-800' : 'text-gray-400'}`}>{formatName(student.name).split(' ')[0]}</h4>
+                                            <h4 className={`font-black text-sm truncate ${isTop3 ? 'text-gray-800' : 'text-gray-400'}`}>{formatName(student.name)}</h4>
                                             {isTop3 && <span className={`material-symbols-outlined text-[14px] ${theme.color}`}>{theme.icon}</span>}
                                         </div>
                                         <p className="text-[8px] font-black text-gray-300 uppercase tracking-widest leading-none mt-1">

@@ -268,16 +268,16 @@ const SettingsMobile = () => {
                         </button>
                         <hr className="border-gray-50" />
                         <button
-                            onClick={() => navigate('/teacher/change-password')}
+                            onClick={() => navigate('/teacher/change-email')}
                             className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors group"
                         >
                             <div className="flex items-center gap-3">
                                 <div className="size-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-active:scale-95 transition-transform">
-                                    <span className="material-symbols-outlined">lock</span>
+                                    <span className="material-symbols-outlined">mail</span>
                                 </div>
                                 <div className="text-left">
-                                    <h4 className="font-bold text-sm text-gray-800">Ganti Password</h4>
-                                    <p className="text-[10px] text-gray-500">Perbarui kata sandi akun</p>
+                                    <h4 className="font-bold text-sm text-gray-800">Ganti Email</h4>
+                                    <p className="text-[10px] text-gray-500">Perbarui alamat email akun</p>
                                 </div>
                             </div>
                             <span className="material-symbols-outlined text-gray-300">chevron_right</span>
