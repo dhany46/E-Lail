@@ -8,11 +8,8 @@
 const AUTH_USERS_KEY = 'auth_users';
 const AUTH_SESSION_KEY = 'auth_session';
 
-// Default admin/guru accounts
-const DEFAULT_USERS = [
-  { id: 'admin-001', email: 'admin@admin.com', role: 'Admin', name: 'Administrator' },
-  { id: 'guru-001', email: 'guru@sekolah.com', role: 'Guru', name: 'Guru Demo' },
-];
+// No default accounts - admin must be created via SQL
+const DEFAULT_USERS = [];
 
 /**
  * Initialize auth storage with default users
@@ -186,18 +183,7 @@ export const localAuthAdapter = {
         return sNis === inputNIS || sId === inputNIS;
       });
 
-      // Fallback to demo student
-      if (!student && inputNIS === '12345') {
-        student = {
-          id: 'demo-siswa-001',
-          name: 'Siswa Demo',
-          nis: '12345',
-          class: '4B',
-          points: 150,
-          streak: 5,
-          avatar: 'https://ui-avatars.com/api/?name=Siswa+Demo&background=10b981&color=fff'
-        };
-      }
+      // No demo student fallback
 
       if (!student) {
         return {

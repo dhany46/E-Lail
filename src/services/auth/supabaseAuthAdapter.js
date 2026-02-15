@@ -84,8 +84,8 @@ export const supabaseAuthAdapter = {
                 return { data: { user: null }, error: new Error('Email tidak ditemukan.') };
             }
 
-            // Simple role logic
-            const role = email.toLowerCase() === 'admin@admin.com' ? 'Admin' : 'Guru';
+            // Role from database (no hardcoded check)
+            const role = data.role || 'Guru';
 
             // Map class name from joined data
             const user = {
