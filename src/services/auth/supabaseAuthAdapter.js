@@ -84,15 +84,19 @@ export const supabaseAuthAdapter = {
                 return { data: { user: null }, error: new Error('Email tidak ditemukan.') };
             }
 
-            // Role from database (no hardcoded check)
-            const role = data.role || 'Guru';
+            // Map DB role to app role for routing
+            // DB has: 'Admin', 'Wali Kelas', 'Guru Kelas', etc.
+            // App routing expects: 'Admin' or 'Guru'
+            const dbRole = data.role || '';
+            const role = dbRole === 'Admin' ? 'Admin' : 'Guru';
 
             // Map class name from joined data
             const user = {
                 ...data,
                 role,
-                photo: data.photo_url || data.photo || null,  // Map photo_url to photo
-                class: data.classes?.name || null  // Add class NAME for teacher reports
+                dbRole, // Keep original DB role for display (e.g., 'Wali Kelas')
+                photo: data.photo_url || data.photo || null,
+                class: data.classes?.name || null
             };
             const session = {
                 user,

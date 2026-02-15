@@ -54,10 +54,12 @@ const LoginMobile = () => {
                 navigate('/student/dashboard');
             } else {
                 const email = String(formData.email).trim();
-                await signInWithEmail(email);
+                const data = await signInWithEmail(email);
 
-                if (role === 'Admin') navigate('/admin/dashboard');
-                else if (role === 'Guru') navigate('/teacher/dashboard');
+                // Navigate based on role from DATABASE, not dropdown
+                const dbRole = data?.user?.role;
+                if (dbRole === 'Admin') navigate('/admin/dashboard');
+                else navigate('/teacher/dashboard');
             }
         } catch (error) {
             setErrorMessage(error.message);

@@ -72,11 +72,13 @@ const LoginDesktop = () => {
                 navigate('/student/dashboard');
             } else {
                 const email = String(formData.email).trim();
-                await signInWithEmail(email);
+                const data = await signInWithEmail(email);
 
-                if (role === 'Admin') {
+                // Navigate based on role from DATABASE, not dropdown
+                const dbRole = data?.user?.role;
+                if (dbRole === 'Admin') {
                     navigate('/admin/dashboard');
-                } else if (role === 'Guru') {
+                } else {
                     navigate('/teacher/dashboard');
                 }
             }
