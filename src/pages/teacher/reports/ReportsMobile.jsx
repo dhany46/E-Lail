@@ -9,6 +9,7 @@ import ExportConfigModal from '@/components/teacher/ExportConfigModal';
 import { getAllWorshipCategories } from '@/utils/worshipConfig';
 
 import { updateActivity, fetchActivitiesForStudents } from '@/services/activityService';
+import { clearLeaderboardCache } from '@/services/leaderboardService';
 
 const ReportManagementMobile = () => {
     const { user } = useAuth();
@@ -129,6 +130,7 @@ const ReportManagementMobile = () => {
 
         if (success) {
             showToast('Laporan berhasil disetujui', 'success');
+            clearLeaderboardCache(); // Invalidate leaderboard cache so points update
 
             // Delay state update to allow exit animation to play (500ms)
             setTimeout(() => {
@@ -191,6 +193,7 @@ const ReportManagementMobile = () => {
 
         // Update UI only for successful ones
         if (successIds.length > 0) {
+            clearLeaderboardCache(); // Invalidate leaderboard cache so points update
             setReports(prevReports =>
                 prevReports.map(report =>
                     successIds.includes(report.id)

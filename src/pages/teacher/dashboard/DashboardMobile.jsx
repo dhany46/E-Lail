@@ -9,6 +9,7 @@ import MessageModal from '@/components/teacher/messages/MessageModal';
 import InputPointsModal from '@/components/teacher/input/InputPointsModal';
 import { getStudentsByClassName } from '@/services/studentDataService';
 import { formatToTitleCase } from '@/utils/textUtils';
+import LeaderboardItem from '@/components/teacher/leaderboard/LeaderboardItem';
 
 const TeacherDashboardMobile = () => {
     const navigate = useNavigate();
@@ -207,17 +208,24 @@ const TeacherDashboardMobile = () => {
         window.open(`https://wa.me/?text=${encoded}`, '_blank');
     };
 
-    // Stats Card Component - Simple & Elegant
-    const StatsCard = ({ label, value, subtext, icon, color }) => (
-        <div className="bg-white p-4 rounded-2xl ring-1 ring-gray-100 shadow-sm shadow-gray-100/50 flex items-center gap-3">
-            <div className={`${color}`}>
-                <span className="material-symbols-outlined text-3xl opacity-80">{icon}</span>
+    // Stats Card Component - Colorful & Decorated
+    const StatsCard = ({ label, value, subtext, icon, color, bg }) => (
+        <div className={`${bg} p-4 rounded-2xl ring-1 ring-gray-100/50 shadow-sm relative overflow-hidden`}>
+            {/* Decorative circle */}
+            <div className={`absolute -top-3 -right-3 size-16 rounded-full ${bg} opacity-50 blur-sm`}></div>
+            <div className={`absolute bottom-1 right-2 ${color} opacity-10`}>
+                <span className="material-symbols-outlined text-5xl">{icon}</span>
             </div>
-            <div className="flex-1">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{label}</p>
-                <div className="flex items-baseline gap-1.5">
-                    <h3 className="text-2xl font-bold text-gray-800">{value}</h3>
-                    <span className="text-[10px] text-gray-400">{subtext}</span>
+            <div className="relative z-10 flex items-center gap-3">
+                <div className={`size-10 rounded-xl ${color === 'text-emerald-600' ? 'bg-gradient-to-br from-emerald-400 to-emerald-600' : 'bg-gradient-to-br from-amber-400 to-orange-500'} flex items-center justify-center shadow-lg shadow-current/20`}>
+                    <span className="material-symbols-outlined text-white text-xl">{icon}</span>
+                </div>
+                <div className="flex-1">
+                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">{label}</p>
+                    <div className="flex items-baseline gap-1.5">
+                        <h3 className={`text-2xl font-black ${color}`}>{value}</h3>
+                        <span className="text-[10px] text-gray-400 font-medium">{subtext}</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -236,92 +244,7 @@ const TeacherDashboardMobile = () => {
         </button>
     );
 
-    // StudentRank Item Component
-    const StudentRank = ({ rank, name, classRoom, points, avatar, initials }) => {
-        const isTop3 = rank <= 3;
-        const getRankTheme = () => {
-            if (rank === 1) return {
-                badge: "bg-gradient-to-br from-yellow-400 to-amber-500",
-                cardBg: "bg-gradient-to-r from-amber-50 to-yellow-50 border-amber-100",
-                icon: "rocket_launch",
-                color: "text-amber-600",
-                medal: "🥇",
-                label: "Super Star!"
-            };
-            if (rank === 2) return {
-                badge: "bg-gradient-to-br from-purple-400 to-indigo-500",
-                cardBg: "bg-gradient-to-r from-indigo-50 to-purple-50 border-indigo-100",
-                icon: "auto_awesome",
-                color: "text-indigo-600",
-                medal: "🥈",
-                label: "Hebat!"
-            };
-            if (rank === 3) return {
-                badge: "bg-gradient-to-br from-emerald-400 to-teal-500",
-                cardBg: "bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-100",
-                icon: "celebration",
-                color: "text-emerald-600",
-                medal: "🥉",
-                label: "Mantap!"
-            };
-            // Rank 4-5 dengan style lebih subtle tapi tetap ada warna
-            return {
-                badge: "bg-gradient-to-br from-slate-300 to-slate-400",
-                cardBg: "bg-slate-50/50 border-slate-100",
-                icon: "face",
-                color: "text-slate-500",
-                medal: rank === 4 ? "4️⃣" : "5️⃣",
-                label: "Semangat!"
-            };
-        };
 
-        const theme = getRankTheme();
-
-        return (
-            <div className={`relative flex items-center gap-3 p-3 rounded-xl transition-all active:scale-[0.98] border ${theme.cardBg}`}>
-                {/* Left: Avatar & Rank Badge */}
-                <div className="relative shrink-0">
-                    <div className={`size-11 rounded-full p-[2px] ${theme.badge}`}>
-                        <div className="w-full h-full rounded-full overflow-hidden bg-white border border-white flex items-center justify-center">
-                            {avatar ? (
-                                <img src={avatar} alt={name} className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }} />
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-gray-50 text-gray-400 text-[10px] font-black">
-                                    {initials}
-                                </div>
-                            )}
-                            <div className={`${avatar ? 'hidden ' : ''}w-full h-full flex items-center justify-center bg-gray-50 text-gray-400 text-[10px] font-black hidden`}>
-                                {initials}
-                            </div>
-                        </div>
-                    </div>
-                    {/* Rank Number Badge */}
-                    <div className={`absolute -bottom-0.5 -right-0.5 size-5 rounded-lg ${theme.badge} text-white flex items-center justify-center shadow-md border-2 border-white`}>
-                        <span className="text-[9px] font-black">{rank}</span>
-                    </div>
-                </div>
-
-                {/* Middle: Name & Class Info */}
-                <div className="flex-1 min-w-0">
-                    <div className="flex flex-col">
-                        <h4 className={`font-bold text-[13px] truncate ${isTop3 ? 'text-gray-800' : 'text-gray-600'}`}>{name}</h4>
-                        <span className="text-[9px] font-semibold text-gray-400 uppercase tracking-wider">Kelas {classRoom}</span>
-                    </div>
-                </div>
-
-                {/* Right: Points with Medal */}
-                <div className="text-right flex items-center gap-2">
-                    <div>
-                        <div className="flex items-center justify-end gap-1">
-                            <span className={`text-lg font-black tabular-nums ${theme.color}`}>{points}</span>
-                        </div>
-                        <p className="text-[8px] font-bold text-gray-400 uppercase tracking-tight">Poin</p>
-                    </div>
-                    <span className="text-xl">{theme.medal}</span>
-                </div>
-            </div>
-        );
-    };
 
     if (!user) return null;
 
@@ -449,17 +372,22 @@ const TeacherDashboardMobile = () => {
             </div>
 
             {/* Quick Actions - Card Style */}
-            <div className="bg-white p-4 rounded-2xl ring-1 ring-gray-100 shadow-sm shadow-gray-100/50">
-                <div className="flex items-center gap-2 mb-4">
-                    <div className="w-1 h-4 bg-indigo-500 rounded-full"></div>
-                    <h3 className="font-black text-gray-800 uppercase tracking-widest text-[10px]">Menu Utama</h3>
-                </div>
-                <div className="grid grid-cols-5 gap-2">
-                    <ActionButton icon="face_6" label="Cek Siswa" color="bg-gradient-to-br from-indigo-400 to-indigo-600" onClick={() => navigate('/teacher/students')} />
-                    <ActionButton icon="edit_note" label="Input Nilai" color="bg-gradient-to-br from-rose-400 to-rose-600" onClick={() => setIsInputPointsModalOpen(true)} />
-                    <ActionButton icon="volunteer_activism" label="Pesan" color="bg-gradient-to-br from-amber-400 to-orange-500" onClick={() => setIsMessageModalOpen(true)} />
-                    <ActionButton icon="description" label="Laporan" color="bg-gradient-to-br from-emerald-400 to-teal-600" onClick={() => navigate('/teacher/reports')} />
-                    <ActionButton icon="event_available" label="Absensi" color="bg-gradient-to-br from-blue-400 to-blue-600" />
+            <div className="bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-4 rounded-2xl ring-1 ring-indigo-100/50 shadow-sm relative overflow-hidden">
+                {/* Decorative elements */}
+                <div className="absolute -top-4 -right-4 size-20 bg-indigo-100/40 rounded-full blur-md"></div>
+                <div className="absolute -bottom-3 -left-3 size-14 bg-blue-100/30 rounded-full blur-md"></div>
+                <div className="relative z-10">
+                    <div className="flex items-center gap-2 mb-4">
+                        <div className="w-1 h-4 bg-gradient-to-b from-indigo-500 to-blue-500 rounded-full"></div>
+                        <h3 className="font-black text-gray-800 uppercase tracking-widest text-[10px]">Menu Utama</h3>
+                    </div>
+                    <div className="grid grid-cols-5 gap-2">
+                        <ActionButton icon="face_6" label="Cek Siswa" color="bg-gradient-to-br from-indigo-400 to-indigo-600" onClick={() => navigate('/teacher/students')} />
+                        <ActionButton icon="edit_note" label="Input Nilai" color="bg-gradient-to-br from-rose-400 to-rose-600" onClick={() => setIsInputPointsModalOpen(true)} />
+                        <ActionButton icon="volunteer_activism" label="Pesan" color="bg-gradient-to-br from-amber-400 to-orange-500" onClick={() => setIsMessageModalOpen(true)} />
+                        <ActionButton icon="description" label="Laporan" color="bg-gradient-to-br from-emerald-400 to-teal-600" onClick={() => navigate('/teacher/reports')} />
+                        <ActionButton icon="event_available" label="Absensi" color="bg-gradient-to-br from-blue-400 to-blue-600" onClick={() => navigate('/teacher/attendance')} />
+                    </div>
                 </div>
             </div>
 
@@ -479,25 +407,21 @@ const TeacherDashboardMobile = () => {
                     </div>
 
                     <div className="px-3 pb-2 flex flex-col gap-1.5">
-                        {topStudents.map((student, index) => (
-                            <StudentRank
+                        {topStudents.map((student) => (
+                            <LeaderboardItem
                                 key={student.id}
-                                rank={index + 1}
-                                name={student.name}
-                                classRoom={String(student.class || '-')}
-                                points={student.points || 0}
-                                avatar={student.avatar}
-                                initials={student.initials}
+                                student={student}
+                                compact
                             />
                         ))}
                     </div>
 
                     <button
                         onClick={() => navigate('/teacher/leaderboard')}
-                        className="w-full py-3 text-[10px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50/50 hover:bg-indigo-50 transition-colors flex items-center justify-center gap-2 border-t border-gray-100"
+                        className="w-full py-3 text-[10px] font-bold text-indigo-600 uppercase tracking-widest bg-gradient-to-r from-indigo-50 to-blue-50 hover:from-indigo-100 hover:to-blue-100 transition-all flex items-center justify-center gap-1.5 border-t border-indigo-100/50 rounded-b-2xl"
                     >
-                        Lihat Papan Skor
-                        <span className="material-symbols-outlined text-[16px]">arrow_right_alt</span>
+                        Lihat Semua Peringkat
+                        <span className="material-symbols-outlined text-[14px]">arrow_right_alt</span>
                     </button>
                 </div>
             )}

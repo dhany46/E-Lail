@@ -99,26 +99,44 @@ const calculateAllStudentPointsBatch = async () => {
     try {
         const { start, end } = getCurrentSemesterRange();
 
-        // Single query: fetch student_id and points for verified activities in current semester
-        const { data, error } = await supabase
-            .from('activities')
-            .select('student_id, points')
-            .in('status', ['Terverifikasi', 'Disetujui'])
-            .gte('activity_date', start)
-            .lte('activity_date', end);
+        // Supabase returns max 1000 rows by default.
+        // With 470 students × 8 activities/day, we can easily exceed 1000 rows.
+        // Use pagination to fetch ALL verified activities for accurate points.
+        const PAGE_SIZE = 1000;
+        let allData = [];
+        let from = 0;
+        let hasMore = true;
 
-        if (error) {
-            console.error('[Leaderboard] Error fetching batch points:', error);
-            return new Map();
+        while (hasMore) {
+            const { data, error } = await supabase
+                .from('activities')
+                .select('student_id, points')
+                .in('status', ['Terverifikasi', 'Disetujui'])
+                .gte('activity_date', start)
+                .lte('activity_date', end)
+                .range(from, from + PAGE_SIZE - 1);
+
+            if (error) {
+                console.error('[Leaderboard] Error fetching batch points:', error);
+                return new Map();
+            }
+
+            const rows = data || [];
+            allData = allData.concat(rows);
+
+            // If we got fewer rows than PAGE_SIZE, we've fetched everything
+            hasMore = rows.length === PAGE_SIZE;
+            from += PAGE_SIZE;
         }
 
         // Aggregate points per student client-side
         const pointsMap = new Map();
-        for (const row of (data || [])) {
+        for (const row of allData) {
             const current = pointsMap.get(row.student_id) || 0;
             pointsMap.set(row.student_id, current + (row.points || 0));
         }
 
+        console.log(`[Leaderboard] Fetched ${allData.length} activities for ${pointsMap.size} students`);
 
         return pointsMap;
     } catch (e) {

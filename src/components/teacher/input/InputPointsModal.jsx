@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import { useAuth } from '@/context/auth/AuthContext';
 import { getStudentsByClassName } from '@/services/studentDataService';
+import { clearLeaderboardCache } from '@/services/leaderboardService';
 import Toast from '@/components/ui/feedback/Toast';
 
 const InputPointsModal = ({ isOpen, onClose, preSelectedStudent = null }) => {
@@ -112,6 +113,7 @@ const InputPointsModal = ({ isOpen, onClose, preSelectedStudent = null }) => {
             if (error) throw error;
 
             setToast({ type: 'success', message: 'Nilai berhasil disimpan!' });
+            clearLeaderboardCache(); // Invalidate so leaderboard reflects new points
 
             setTimeout(() => {
                 // Reset form

@@ -108,6 +108,7 @@ function App() {
               <Route path="students" element={<TeacherStudentDetail />} />
               <Route path="leaderboard" element={<TeacherLeaderboard />} />
               <Route path="settings" element={<TeacherSettings />} />
+              <Route path="attendance" element={<PagePlaceholder title="Absensi" />} />
               <Route path="edit-profile" element={<PagePlaceholder title="Edit Profil" />} />
               <Route path="change-email" element={<PagePlaceholder title="Ganti Email" />} />
               <Route path="help" element={<PagePlaceholder title="Bantuan" />} />

@@ -1,16 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaStar, FaTrophy, FaCrown, FaMedal, FaSearch, FaTimes, FaUsers, FaSchool } from "react-icons/fa";
 import { useAuth } from '@/context/auth/AuthContext';
-import { formatToTitleCase } from '@/utils/textUtils';
 import { getLeaderboard, formatLastUpdate } from '@/services/leaderboardService';
 import { motion, AnimatePresence } from 'framer-motion';
 import Toast from '@/components/ui/feedback/Toast';
+import LeaderboardItem from '@/components/teacher/leaderboard/LeaderboardItem';
 
 const TeacherLeaderboardMobile = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
-    const [period, setPeriod] = useState('semester');
     const [leaderboardData, setLeaderboardData] = useState([]);
     const [lastUpdate, setLastUpdate] = useState('');
     const [isLoading, setIsLoading] = useState(true);
@@ -31,7 +29,8 @@ const TeacherLeaderboardMobile = () => {
             setIsLoading(true);
             try {
                 // Teachers always see their own class's leaderboard
-                const result = await getLeaderboard(period, 'class', user);
+                // Period is hardcoded to 'semester' as weekly filter is removed
+                const result = await getLeaderboard('semester', 'class', user);
                 setLeaderboardData(result.data);
                 setLastUpdate(formatLastUpdate(result.timestamp));
             } catch (error) {
@@ -43,14 +42,14 @@ const TeacherLeaderboardMobile = () => {
         };
 
         loadData();
-    }, [period, user]);
+    }, [user]);
 
     // Scroll to top when page loads
     useEffect(() => {
         window.scrollTo(0, 0);
     }, []);
 
-    const formatName = (name) => formatToTitleCase(name);
+
 
     if (isLoading) {
         return (
@@ -75,33 +74,17 @@ const TeacherLeaderboardMobile = () => {
                         <span className="material-symbols-outlined text-xl">arrow_back</span>
                     </button>
                     <div className="flex-1">
-                        <h1 className="text-gray-800 font-bold text-base leading-tight">Papan Peringkat</h1>
-                        <p className="text-gray-400 text-[10px] font-semibold uppercase tracking-wider">{user?.class || 'Kelas'}</p>
+                        <h1 className="text-gray-800 font-bold text-lg leading-tight">Papan Peringkat</h1>
+                        <div className="flex items-center gap-1.5 text-gray-500 text-[11px] font-medium mt-0.5">
+                            <span>{user?.class || 'Kelas'}</span>
+                            <span className="size-1 rounded-full bg-gray-300"></span>
+                            <span className="text-indigo-500 font-bold">Semester Berjalan</span>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-1 bg-indigo-50 px-2.5 py-1.5 rounded-xl">
+                    <div className="flex items-center gap-1 bg-indigo-50 px-3 py-1.5 rounded-full border border-indigo-100">
                         <span className="material-symbols-outlined text-indigo-500 text-sm">groups</span>
                         <span className="text-indigo-600 text-xs font-bold">{leaderboardData.length}</span>
                     </div>
-                </div>
-
-                {/* Period Tabs */}
-                <div className="px-4 pb-3 flex gap-2">
-                    <button
-                        onClick={() => setPeriod('weekly')}
-                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${period === 'weekly'
-                            ? 'bg-indigo-500 text-white shadow-md shadow-indigo-200'
-                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
-                    >
-                        Mingguan
-                    </button>
-                    <button
-                        onClick={() => setPeriod('semester')}
-                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${period === 'semester'
-                            ? 'bg-indigo-500 text-white shadow-md shadow-indigo-200'
-                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
-                    >
-                        Semester
-                    </button>
                 </div>
             </div>
 
@@ -137,91 +120,17 @@ const TeacherLeaderboardMobile = () => {
                 {/* List Items */}
                 <div className="space-y-2">
                     <AnimatePresence mode='popLayout'>
-                        {filteredData.map((student, index) => {
-                            const rank = student.rank;
-                            const isTop3 = rank <= 3;
-
-                            const getRankTheme = () => {
-                                if (rank === 1) return {
-                                    badge: "bg-gradient-to-br from-yellow-400 to-amber-500",
-                                    bg: "bg-amber-50/30",
-                                    icon: "rocket_launch",
-                                    color: "text-amber-500",
-                                    label: "Super Star!"
-                                };
-                                if (rank === 2) return {
-                                    badge: "bg-gradient-to-br from-purple-400 to-indigo-500",
-                                    bg: "bg-indigo-50/30",
-                                    icon: "auto_awesome",
-                                    color: "text-indigo-500",
-                                    label: "Hebat!"
-                                };
-                                if (rank === 3) return {
-                                    badge: "bg-gradient-to-br from-emerald-400 to-teal-500",
-                                    bg: "bg-emerald-50/30",
-                                    icon: "celebration",
-                                    color: "text-emerald-500",
-                                    label: "Mantap!"
-                                };
-                                return {
-                                    badge: "bg-gray-200",
-                                    bg: "bg-transparent",
-                                    icon: "face",
-                                    color: "text-gray-300",
-                                    label: student.class || "Semangat!"
-                                };
-                            };
-
-                            const theme = getRankTheme();
-
-                            return (
-                                <motion.div
-                                    key={student.id}
-                                    layout
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: index * 0.03 }}
-                                    className={`relative flex items-center gap-3 p-3 rounded-2xl transition-all active:scale-[0.98] ${isTop3 ? 'bg-white shadow-md shadow-gray-100/50 border border-gray-50' : 'bg-transparent'}`}
-                                >
-                                    {/* Avatar with Rank Badge */}
-                                    <div className="relative shrink-0">
-                                        <div className={`size-12 rounded-full p-[2px] ${isTop3 ? theme.badge : 'bg-gray-100'}`}>
-                                            <div className="w-full h-full rounded-full overflow-hidden bg-white border border-white flex items-center justify-center">
-                                                {student.avatar ? (
-                                                    <img src={student.avatar} alt={student.name} className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }} />
-                                                ) : null}
-                                                <div className={`${student.avatar ? 'hidden ' : ''}w-full h-full flex items-center justify-center bg-gray-50 text-gray-400 text-[10px] font-black`}>
-                                                    {student.initials}
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className={`absolute -bottom-1 -right-1 size-6 rounded-xl ${theme.badge} text-white flex items-center justify-center shadow-lg border-2 border-white`}>
-                                            <span className="text-[10px] font-black">{rank}</span>
-                                        </div>
-                                    </div>
-
-                                    {/* Info */}
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-1.5">
-                                            <h4 className={`font-black text-sm truncate ${isTop3 ? 'text-gray-800' : 'text-gray-400'}`}>{formatName(student.name)}</h4>
-                                            {isTop3 && <span className={`material-symbols-outlined text-[14px] ${theme.color}`}>{theme.icon}</span>}
-                                        </div>
-                                        <p className="text-[8px] font-black text-gray-300 uppercase tracking-widest leading-none mt-1">
-                                            {isTop3 ? theme.label : `Kelas ${student.class || '-'}`}
-                                        </p>
-                                    </div>
-
-                                    {/* Points */}
-                                    <div className="text-right">
-                                        <div className="flex items-center justify-end gap-0.5">
-                                            <span className={`text-base font-black tabular-nums ${isTop3 ? theme.color : 'text-gray-200'}`}>{student.points}</span>
-                                            <span className="material-symbols-outlined text-[10px] text-amber-400 font-black">stars</span>
-                                        </div>
-                                        <p className="text-[7px] font-black text-gray-300 uppercase tracking-tighter">Ibadah Poin</p>
-                                    </div>
-                                </motion.div>
-                            );
-                        })}
+                        {filteredData.map((student, index) => (
+                            <motion.div
+                                key={student.id}
+                                layout
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: index * 0.05 }}
+                            >
+                                <LeaderboardItem student={student} />
+                            </motion.div>
+                        ))}
                     </AnimatePresence>
 
                     {filteredData.length === 0 && (
