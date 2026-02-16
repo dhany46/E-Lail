@@ -3,14 +3,14 @@ import React from 'react';
 const PwaLoading = ({ isExiting = false }) => {
     return (
         <div
-            className={`flex min-h-[100svh] items-center justify-center bg-slate-50 ${isExiting ? 'animate-fade-out' : ''}`}
+            className={`flex min-h-[100svh] items-center justify-center ${isExiting ? 'animate-fade-out' : ''}`}
             role="status"
             aria-live="polite"
         >
             <div className="flex flex-col items-center gap-4">
                 {/* Simple Logo */}
                 <img
-                    src="/logo.png"
+                    src="/icon.png"
                     alt="Jinga Lail"
                     className="h-16 w-16 object-contain"
                 />
