@@ -233,7 +233,7 @@ const HistoryMobile = () => {
             const monthCount = allActivities.filter(a => a.rawDate?.startsWith(currentMonthPrefix)).length;
             const pendingCount = allActivities.filter(a => a.status === 'Menunggu').length;
             // Calculate today's activities count from ALL activities (not paginated)
-            const todayCount = allActivities.filter(a => a.rawDate === today).length;
+            const todayCount = allActivities.filter(a => a.rawDate === today && a.status !== 'Ditolak').length;
 
             // Calculate daily counts for all dates
             const dailyCounts = allActivities.reduce((acc, curr) => {

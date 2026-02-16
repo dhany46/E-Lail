@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaHourglassHalf, FaCheckCircle, FaBell, FaStar } from "react-icons/fa";
+import { FaHourglassHalf, FaCheckCircle, FaBell, FaStar, FaTimesCircle } from "react-icons/fa";
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { getActivityDisplayConfig } from '../../../services/activityService.jsx';
@@ -583,6 +583,15 @@ const ActivityList = ({ activities }) => {
                 isPending: false
             };
         }
+        if (status === 'Ditolak') {
+            return {
+                icon: <FaTimesCircle className="text-sm" />,
+                color: 'text-red-500',
+                bg: 'bg-red-50',
+                label: 'Ditolak',
+                isPending: false
+            };
+        }
         return {
             icon: <FaHourglassHalf className="text-sm" />,
             color: 'text-yellow-500', // keeping similar to history
@@ -723,9 +732,12 @@ const ActivityList = ({ activities }) => {
                                                 {/* Right Side Info & Chevron Wrapper */}
                                                 <div className="flex items-start gap-2 shrink-0 pl-1">
                                                     <div className="text-right">
-                                                        <div className={`text-xs font-bold mb-0.5 ${activity.points >= 0 ? 'text-blue-500' : 'text-red-500'}`}>
+                                                        <div className={`text-xs font-bold mb-0.5 ${activity.status === 'Ditolak' ? 'text-slate-400 line-through decoration-red-500' : (activity.points >= 0 ? 'text-blue-500' : 'text-red-500')}`}>
                                                             {activity.points >= 0 ? '+' : ''}{activity.points}
                                                         </div>
+                                                        {activity.status === 'Ditolak' && (
+                                                            <div className="text-[10px] font-bold text-red-500">0 Poin</div>
+                                                        )}
                                                         <div className={`text-[9px] font-semibold ${statusConfig.isPending ? 'text-yellow-600' : 'text-slate-400'}`}>
                                                             {statusConfig.isPending ? 'Menunggu' : statusConfig.label}
                                                         </div>

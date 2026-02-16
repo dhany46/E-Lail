@@ -83,7 +83,8 @@ const Dashboard = () => {
         // Exclude Prestasi/Pelanggaran from daily target count (only student worship activities)
         const todayCount = todayActivities.filter(a =>
             a.category !== 'Prestasi' && a.category !== 'Pelanggaran' &&
-            a.type !== 'Prestasi' && a.type !== 'Pelanggaran'
+            a.type !== 'Prestasi' && a.type !== 'Pelanggaran' &&
+            a.status !== 'Ditolak'
         ).length;
 
         setStats({
