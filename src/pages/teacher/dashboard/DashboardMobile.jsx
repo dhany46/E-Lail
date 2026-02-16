@@ -64,14 +64,21 @@ const TeacherDashboardMobile = () => {
                     // Set top students
                     setTopStudents(leaderboard.data.slice(0, 5));
 
-                    // Fetch activities for stats - ONLY TODAY
+                    // Fetch activities for stats - TODAY & YESTERDAY
                     if (filtered.length > 0) {
                         const studentIds = filtered.map(s => s.id);
-                        const today = new Date().toISOString().split('T')[0];
-                        // Optimized: Increased limit to 1000 to prevent data truncation
+
+                        const now = new Date();
+                        const offset = now.getTimezoneOffset();
+                        const localToday = new Date(now.getTime() - (offset * 60 * 1000));
+                        const localYesterday = new Date(localToday.getTime() - (24 * 60 * 60 * 1000));
+
+                        const todayStr = localToday.toISOString().split('T')[0];
+                        const yesterdayStr = localYesterday.toISOString().split('T')[0];
+
                         const activities = await fetchActivitiesForStudents(studentIds, {
-                            dateFrom: today,
-                            dateTo: today,
+                            dateFrom: yesterdayStr,
+                            dateTo: todayStr,
                             limit: 1000
                         });
                         calculateStats(filtered, activities);
@@ -111,11 +118,20 @@ const TeacherDashboardMobile = () => {
 
         const activeCount = activeStudentIds.size;
 
-        // 2. Calculate Rates
-        const currentRate = Math.round((activeCount / totalStudents) * 100);
+        // 2. Calculate Active Students Yesterday
+        const yesterday = new Date(localDate.getTime() - (24 * 60 * 60 * 1000));
+        const yesterdayStr = yesterday.toISOString().split('T')[0];
 
-        // Simulate previous rate slightly lower/higher for dynamic effect if real data missing
-        const prevRate = Math.max(0, currentRate - (Math.random() > 0.5 ? 5 : -5));
+        const yesterdayActiveIds = new Set(
+            activities
+                .filter(a => (a.rawDate || a.date) === yesterdayStr)
+                .map(a => a.studentId)
+        );
+        const activeCountYesterday = yesterdayActiveIds.size;
+
+        // 3. Calculate Rates & Growth
+        const currentRate = Math.round((activeCount / totalStudents) * 100);
+        const prevRate = Math.round((activeCountYesterday / totalStudents) * 100);
         const growth = currentRate - prevRate;
 
         // 3. Determine Class Status

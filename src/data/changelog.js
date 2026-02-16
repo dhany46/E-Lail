@@ -18,6 +18,37 @@
 
 const changelog = [
     {
+        version: "1.4.1",
+        date: "2026-02-17",
+        title: "Optimasi UI & Interaksi Siswa",
+        changes: {
+            added: [],
+            fixed: [],
+            improved: [
+                "Proporsi tombol aksi pada halaman input siswa agar lebih presisi",
+                "Standardisasi tipografi dan padding pada seluruh modal input",
+            ],
+        },
+    },
+    {
+        version: "1.4.0",
+        date: "2026-02-17",
+        title: "Overhaul UI/UX Dashboard Guru",
+        changes: {
+            added: [
+                "Layout responsif layar ultra-kecil (auto-wrap & adaptive footer)",
+            ],
+            fixed: [],
+            improved: [
+                "Estetika Kartu Laporan Siswa dengan tema emerald premium",
+                "Penyelarasan tipografi dan proporsi tombol aksi dashboard",
+            ],
+            changed: [
+                "Pembaruan label status persetujuan menjadi 'TERVERIFIKASI'",
+            ],
+        },
+    },
+    {
         version: "1.3.0",
         date: "2026-02-16",
         title: "Pembaruan Tampilan & Perbaikan Bug",

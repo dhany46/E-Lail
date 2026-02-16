@@ -23,7 +23,17 @@ const StudentsMobile = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [totalItems, setTotalItems] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const itemsPerPage = 10;
+
+    // Debounce search input
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchQuery);
+            setCurrentPage(1); // Reset to page 1 on new search
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
     // Initial Data Load
     const loadStudents = async () => {
@@ -33,7 +43,8 @@ const StudentsMobile = () => {
                 // Fetch students with pagination
                 const { students: classStudents, total } = await getStudentsByClassName(user.class, {
                     page: currentPage,
-                    limit: itemsPerPage
+                    limit: itemsPerPage,
+                    search: debouncedSearch
                 });
                 setStudents(classStudents);
                 setTotalPages(Math.ceil(total / itemsPerPage));
@@ -48,7 +59,7 @@ const StudentsMobile = () => {
 
     useEffect(() => {
         loadStudents();
-    }, [user, currentPage]);
+    }, [user, currentPage, debouncedSearch]);
 
     const handleEdit = (student) => {
         setEditingStudent(student);
@@ -64,12 +75,6 @@ const StudentsMobile = () => {
         setIsInputPointsModalOpen(true);
     };
 
-    // Filter Logic
-    const filteredStudents = students.filter(s => {
-        const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            s.nis.includes(searchQuery);
-        return matchesSearch;
-    });
 
     const handleExportExcel = () => {
         if (!students || students.length === 0) {
@@ -78,7 +83,7 @@ const StudentsMobile = () => {
         }
 
         // Format data for export
-        const exportData = filteredStudents.map((s, index) => ({
+        const exportData = students.map((s, index) => ({
             "No": index + 1,
             "Nama Siswa": s.name,
             "NIS": s.nis,
@@ -155,7 +160,7 @@ const StudentsMobile = () => {
                         <div className="flex items-center justify-between mb-4">
                             <div>
                                 <h3 className="text-lg font-bold text-white">Siswa Kelas {user.class}</h3>
-                                <p className="text-blue-200 text-[11px] font-normal">Total {students.length} Siswa</p>
+                                <p className="text-blue-200 text-[11px] font-normal">Total {totalItems} Siswa</p>
                             </div>
                             <div className="flex gap-2">
                                 <button
@@ -187,8 +192,8 @@ const StudentsMobile = () => {
 
                 {/* Students List */}
                 <div className="bg-white min-h-[300px] divide-y divide-slate-100">
-                    {filteredStudents.length > 0 ? (
-                        filteredStudents.map((student, index) => {
+                    {students.length > 0 ? (
+                        students.map((student, index) => {
                             const isExpanded = expandedId === student.id;
                             const isOdd = index % 2 === 1;
                             return (

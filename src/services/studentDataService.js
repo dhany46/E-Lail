@@ -180,58 +180,97 @@ export const deleteStudent = async (id) => {
 };
 
 // Fetch students by class name (for Teacher Reports)
-// Fetch students by class name (for Teacher Reports)
-// Now supports pagination
-// Now supports pagination and search
-export const getStudentsByClassName = async (className, { page = 1, limit = 10, search = '' } = {}) => {
-    if (!className) return { students: [], total: 0 };
+// OPTIMIZED: cached class ID, combined queries, inline counts
+const classIdCache = {};
 
-    const from = (page - 1) * limit;
-    const to = from + limit - 1;
-
-    // First, get the class ID by name
-    const { data: classData, error: classError } = await supabase
+const getCachedClassId = async (className) => {
+    if (classIdCache[className]) return classIdCache[className];
+    const { data, error } = await supabase
         .from('classes')
         .select('id')
         .eq('name', className)
         .single();
+    if (error || !data) return null;
+    classIdCache[className] = data.id;
+    return data.id;
+};
 
-    if (classError || !classData) {
-        console.error('Error finding class:', classError);
-        return { students: [], total: 0 };
+export const getStudentsByClassName = async (className, { page = 1, limit = 10, search = '', filterStatus = 'all' } = {}) => {
+    if (!className) return { students: [], total: 0, counts: { pending: 0, approved: 0 } };
+
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+
+    // 1. Get class ID (cached after first call)
+    const classId = await getCachedClassId(className);
+    if (!classId) return { students: [], total: 0, counts: { pending: 0, unreported: 0 } };
+
+    // 2. Get ALL student IDs in class (needed for filter + counts)
+    const { data: allClassStudents } = await supabase
+        .from('students')
+        .select('id')
+        .eq('class_id', classId);
+
+    const allIds = (allClassStudents || []).map(s => s.id);
+    const totalClassStudents = allIds.length;
+
+    // 3. Two lightweight parallel queries — only fetch student_id (not full rows)
+    let pendingStudentIds = new Set();
+    let approvedStudentIds = new Set();
+
+    if (allIds.length > 0) {
+        // Run both queries in parallel for speed
+        const [pendingResult, approvedResult] = await Promise.all([
+            supabase.from('activities').select('student_id').in('student_id', allIds).eq('status', 'Menunggu'),
+            supabase.from('activities').select('student_id').in('student_id', allIds).in('status', ['Disetujui', 'Terverifikasi'])
+        ]);
+
+        (pendingResult.data || []).forEach(a => pendingStudentIds.add(a.student_id));
+        (approvedResult.data || []).forEach(a => approvedStudentIds.add(a.student_id));
     }
 
-    // Build Student Query
+    // 4. Calculate counts (inline, no separate function needed)
+    const counts = {
+        pending: pendingStudentIds.size,
+        approved: approvedStudentIds.size
+    };
+
+    // 5. Build filtered student query
     let studentQuery = supabase
         .from('students')
         .select('*', { count: 'exact' })
-        .eq('class_id', classData.id);
+        .eq('class_id', classId);
 
-    // Apply Search if provided (ILIKE for Name or NIS)
+    // Apply search
     if (search && search.trim() !== '') {
         const searchTerm = `%${search.trim()}%`;
-        // Supabase "or" syntax: "column.operator.value,column.operator.value"
         studentQuery = studentQuery.or(`name.ilike.${searchTerm},nis.ilike.${searchTerm}`);
     }
 
-    // Apply Order and Pagination
-    studentQuery = studentQuery
-        .order('name')
-        .range(from, to);
+    // Apply filter using already-fetched data (no extra queries!)
+    if (filterStatus === 'pending') {
+        const ids = [...pendingStudentIds];
+        studentQuery = studentQuery.in('id', ids.length > 0 ? ids : ['00000000-0000-0000-0000-000000000000']);
+    } else if (filterStatus === 'approved') {
+        const ids = [...approvedStudentIds];
+        studentQuery = studentQuery.in('id', ids.length > 0 ? ids : ['00000000-0000-0000-0000-000000000000']);
+    }
+
+    // 6. Apply pagination
+    studentQuery = studentQuery.order('name').range(from, to);
 
     const { data: students, count, error: studentError } = await studentQuery;
 
     if (studentError) {
         console.error('Error fetching students by class:', studentError);
-        return { students: [], total: 0 };
+        return { students: [], total: 0, counts };
     }
 
-    // Get activities for these students to calculate total points
+    // 7. Get semester points (only for returned page of students)
     const studentIds = (students || []).map(s => s.id);
-
     let pointsMap = {};
+
     if (studentIds.length > 0) {
-        // Determine current semester date range (same as leaderboard)
         const now = new Date();
         const year = now.getFullYear();
         const month = now.getMonth();
@@ -247,11 +286,8 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
             .lte('activity_date', semesterEnd);
 
         if (!actError && activities) {
-            // Calculate total points per student
             activities.forEach(act => {
-                if (!pointsMap[act.student_id]) {
-                    pointsMap[act.student_id] = 0;
-                }
+                if (!pointsMap[act.student_id]) pointsMap[act.student_id] = 0;
                 pointsMap[act.student_id] += (act.points || 0);
             });
         }
@@ -274,9 +310,11 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
 
     return {
         students: formattedStudents,
-        total: count || 0
+        total: count || 0,
+        counts
     };
 };
+
 export const seedClassAndStudentData = () => ({});
 export const seedAdminDemoData = () => ({});
 export const ensureAdminDemoDataSeeded = () => { };

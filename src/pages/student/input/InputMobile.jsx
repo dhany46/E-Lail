@@ -182,9 +182,9 @@ const ConfirmationModal = ({ isOpen, onClose, onConfirm }) => {
                     </div>
                     <h3 className="text-lg font-bold text-gray-900 mb-2">Belum Disimpan!</h3>
                     <p className="text-sm text-gray-500 mb-6">Yakin mau keluar? Datamu akan hilang lho.</p>
-                    <div className="grid grid-cols-2 gap-3">
-                        <button onClick={onClose} className="py-3 rounded-xl font-bold text-gray-600 bg-gray-100">Batal</button>
-                        <button onClick={onConfirm} className="py-3 rounded-xl font-bold text-white bg-amber-500 shadow-lg shadow-amber-200">Keluar</button>
+                    <div className="grid grid-cols-2 gap-3 mt-1">
+                        <button onClick={onClose} className="py-2.5 rounded-xl font-bold text-[13px] text-slate-500 bg-slate-100 active:scale-95 transition-all">Batal</button>
+                        <button onClick={onConfirm} className="py-2.5 rounded-xl font-bold text-[13px] text-white bg-amber-500 shadow-md shadow-amber-200 active:scale-95 transition-all">Keluar</button>
                     </div>
                 </div>
             </div>
@@ -306,33 +306,33 @@ const PrayerModalMobile = ({ isOpen, onClose, onSave, prayerData }) => {
                 <CustomTimePicker value={time} onChange={setTime} />
 
                 <div className="space-y-4">
-                    <div className="flex bg-slate-50 p-1.5 rounded-2xl gap-1.5 border border-slate-100">
+                    <div className="flex bg-slate-50 p-1 rounded-xl gap-1 border border-slate-100">
                         <button
-                            className={`flex-1 py-3 rounded-xl text-sm font-extrabold transition-all flex items-center justify-center gap-2 ${isCongregation ? 'bg-emerald-500 text-white shadow-md' : 'bg-transparent text-slate-400'}`}
+                            className={`flex-1 py-2.5 rounded-lg text-[13px] font-bold transition-all flex items-center justify-center gap-2 ${isCongregation ? 'bg-emerald-500 text-white shadow-sm' : 'bg-transparent text-slate-400'}`}
                             onClick={() => setIsCongregation(true)}
                         >
-                            <span className="material-symbols-outlined text-lg notranslate">groups</span>
+                            <span className="material-symbols-outlined text-base notranslate">groups</span>
                             <span>Berjamaah</span>
                         </button>
                         <button
-                            className={`flex-1 py-3 rounded-xl text-sm font-extrabold transition-all flex items-center justify-center gap-2 ${!isCongregation ? 'bg-blue-500 text-white shadow-md' : 'bg-transparent text-slate-400'}`}
+                            className={`flex-1 py-2.5 rounded-lg text-[13px] font-bold transition-all flex items-center justify-center gap-2 ${!isCongregation ? 'bg-blue-500 text-white shadow-sm' : 'bg-transparent text-slate-400'}`}
                             onClick={() => setIsCongregation(false)}
                         >
-                            <span className="material-symbols-outlined text-lg notranslate">person</span>
+                            <span className="material-symbols-outlined text-base notranslate">person</span>
                             <span>Sendiri</span>
                         </button>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 pt-2">
+                    <div className="grid grid-cols-2 gap-3 pt-1">
                         <button
                             onClick={handleClose}
-                            className="py-3.5 rounded-2xl font-bold text-sm text-slate-500 bg-slate-100 hover:bg-slate-200 transition-colors"
+                            className="py-2.5 rounded-xl font-bold text-[13px] text-slate-500 bg-slate-100 hover:bg-slate-200 transition-colors active:scale-95"
                         >
                             Batal
                         </button>
                         <button
                             onClick={() => onSave(prayerData.id, time, isCongregation)}
-                            className="py-3.5 rounded-2xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 shadow-xl shadow-blue-200 transition-all active:scale-95"
+                            className="py-2.5 rounded-xl font-bold text-[13px] text-white bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95"
                         >
                             Simpan
                         </button>
@@ -566,13 +566,13 @@ const SummaryModal = ({ isOpen, onClose, onConfirm, activities }) => {
                     <div className="grid grid-cols-2 gap-3">
                         <button
                             onClick={onClose}
-                            className="py-3.5 rounded-xl font-bold text-slate-500 bg-white border border-slate-200 hover:bg-slate-50 transition-colors"
+                            className="py-2.5 rounded-xl font-bold text-[13px] text-slate-500 bg-white border border-slate-200 hover:bg-slate-50 transition-colors active:scale-95"
                         >
                             Periksa Lagi
                         </button>
                         <button
                             onClick={onConfirm}
-                            className="py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-blue-500 to-indigo-600 shadow-lg shadow-blue-200 active:scale-95 transition-all"
+                            className="py-2.5 rounded-xl font-bold text-[13px] text-white bg-gradient-to-r from-blue-500 to-indigo-600 shadow-lg shadow-blue-200 active:scale-95 transition-all"
                         >
                             Kirim Sekarang 🚀
                         </button>
@@ -1457,7 +1457,7 @@ const InputMobile = () => {
                     <button
                         onClick={handleSendReport}
                         disabled={isSubmitting}
-                        className={`w-[240px] px-8 py-3 rounded-xl font-bold text-white shadow-lg flex items-center justify-center gap-2.5 transition-all duration-300 active:scale-[0.95] active:shadow-md text-sm tracking-wide relative overflow-hidden group ${isSubmitting ? 'bg-slate-300 cursor-not-allowed shadow-none text-slate-500' : 'bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-600 shadow-blue-500/30 hover:shadow-blue-500/50'}`}
+                        className={`w-[210px] px-8 py-2.5 rounded-xl font-extrabold text-white shadow-lg flex items-center justify-center gap-2.5 transition-all duration-300 active:scale-[0.96] active:shadow-md text-[13px] tracking-wide relative overflow-hidden group ${isSubmitting ? 'bg-slate-300 cursor-not-allowed shadow-none text-slate-500' : 'bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-600 shadow-blue-500/30 hover:shadow-blue-500/50'}`}
                     >
                         {/* Efek Kilau */}
                         {!isSubmitting && <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-shimmer" style={{ animation: 'shimmer 2.5s infinite' }}></div>}
@@ -1469,7 +1469,7 @@ const InputMobile = () => {
                             </>
                         ) : (
                             <>
-                                <span className="text-lg filter drop-shadow-md">🚀</span>
+                                <span className="text-base filter drop-shadow-md">🚀</span>
                                 <span className="drop-shadow-sm">Kirim Laporan</span>
                             </>
                         )}
