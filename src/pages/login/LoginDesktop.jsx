@@ -150,7 +150,7 @@ const LoginDesktop = () => {
                     <div className="relative z-10 flex flex-col items-center text-center">
                         <div className="w-36 h-36 bg-white/25 backdrop-blur-sm rounded-full p-4 mb-5 shadow-2xl flex items-center justify-center animate-float ring-4 ring-white/40 animate-pulse-glow">
                             <div className="w-full h-full rounded-full flex items-center justify-center overflow-hidden shadow-inner bg-white">
-                                <img src="/logo.png" alt="Logo" className="w-full h-full object-contain scale-105" />
+                                <img src="/loading.png" alt="Logo" className="w-full h-full object-contain scale-105" />
                             </div>
                         </div>
 
