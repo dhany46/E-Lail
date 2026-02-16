@@ -62,8 +62,45 @@
     </div>
   </noscript>
   <div id="root" translate="no" class="notranslate"></div>
+  <!-- Auto Cache Busting on Version Change -->
+  <script>
+    (function () {
+      var APP_VERSION = '1.2.0'; // Increment this on each deploy to force cache clear
+      var storedVersion = localStorage.getItem('app-version');
 
+      if (storedVersion !== APP_VERSION) {
+        console.log('[CacheBust] Version changed:', storedVersion, '->', APP_VERSION);
 
+        // Clear all caches (Workbox, SW precache, etc.)
+        if ('caches' in window) {
+          caches.keys().then(function (names) {
+            names.forEach(function (name) {
+              caches.delete(name);
+              console.log('[CacheBust] Deleted cache:', name);
+            });
+          });
+        }
+
+        // Unregister old service workers so new one takes over
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (registrations) {
+            registrations.forEach(function (registration) {
+              registration.unregister();
+              console.log('[CacheBust] Unregistered old SW');
+            });
+          });
+        }
+
+        // Save new version
+        localStorage.setItem('app-version', APP_VERSION);
+
+        // Reload to get fresh content (only if there was a previous version)
+        if (storedVersion) {
+          window.location.reload();
+        }
+      }
+    })();
+  </script>
 
   <script type="module" src="/src/main.jsx"></script>
 </body>

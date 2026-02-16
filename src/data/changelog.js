@@ -18,6 +18,31 @@
 
 const changelog = [
     {
+        version: "1.2.0",
+        date: "2026-02-16",
+        title: "Progressive Web App & Optimasi Loading",
+        changes: {
+            added: [
+                "Progressive Web App (PWA) dengan install prompt otomatis",
+                "Service Worker untuk caching offline (Google Fonts, assets, Supabase API)",
+                "Install banner dengan panduan per browser (Chrome, Firefox, Samsung, iOS Safari, dll)",
+                "Deteksi WebView (WhatsApp/Instagram) dengan panduan buka di browser",
+                "Deteksi iPad iPadOS 13+ dan browser non-Safari di iOS",
+                "Auto cache busting saat versi berubah — user tidak perlu clear data manual",
+                "Splash screen dengan icon loading.png",
+            ],
+            fixed: [
+                "Icon WhatsApp share link sekarang muncul (og:image diperbaiki)",
+                "Double loading glitch di halaman login dihilangkan",
+            ],
+            improved: [
+                "Initial loading screen menggunakan icon yang lebih ringan (437KB vs 1.8MB)",
+                "Icon PWA menggunakan maskable icon terpisah agar tidak terpotong di home screen",
+                "Login page menggunakan loading.png (437KB) untuk logo, bukan logo.png (1.8MB)",
+            ],
+        },
+    },
+    {
         version: "1.1.0",
         date: "2026-02-16",
         title: "Optimasi Performa & Pembaruan Sistem Penilaian",
