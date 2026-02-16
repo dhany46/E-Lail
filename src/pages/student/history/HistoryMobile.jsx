@@ -212,6 +212,8 @@ const HistoryMobile = () => {
         loadActivitiesPage(1, filter, newDate);
     };
 
+    const [notificationData, setNotificationData] = useState([]);
+
     // Calculate stats (fetch all for stats separately - lighter query)
     useEffect(() => {
         const loadStats = async () => {
@@ -220,6 +222,16 @@ const HistoryMobile = () => {
             // Fetch all activities without pagination for stats calculation
             const result = await fetchActivities(user.id || user.nis, { limit: 1000, offset: 0 });
             const allActivities = result.activities || [];
+
+            // Helper for sorting
+            const notifs = allActivities
+                .filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui' || a.status === 'Ditolak')
+                .sort((a, b) => {
+                    const dateA = new Date(`${a.rawDate}T${a.time}`);
+                    const dateB = new Date(`${b.rawDate}T${b.time}`);
+                    return dateB - dateA;
+                });
+            setNotificationData(notifs);
 
             const totalPoints = allActivities.reduce((sum, a) => sum + a.points, 0);
 
@@ -230,7 +242,8 @@ const HistoryMobile = () => {
             const today = `${year}-${month}-${day}`;
             const currentMonthPrefix = `${year}-${month}`;
 
-            const monthCount = allActivities.filter(a => a.rawDate?.startsWith(currentMonthPrefix)).length;
+            // Modified to exclude Rejected activities from Monthly Total
+            const monthCount = allActivities.filter(a => a.rawDate?.startsWith(currentMonthPrefix) && a.status !== 'Ditolak').length;
             const pendingCount = allActivities.filter(a => a.status === 'Menunggu').length;
             // Calculate today's activities count from ALL activities (not paginated)
             const todayCount = allActivities.filter(a => a.rawDate === today && a.status !== 'Ditolak').length;
@@ -335,9 +348,6 @@ const HistoryMobile = () => {
         }
     };
 
-    // Derived state for notifications
-    const verifiedActivities = activities.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui');
-
     // Calculate total counts per date from the current page activities
     const dateCounts = activities.reduce((acc, curr) => {
         const date = curr.rawDate;
@@ -372,7 +382,7 @@ const HistoryMobile = () => {
                         <div className="relative">
                             <StudentHeader
                                 user={user}
-                                verifiedActivities={verifiedActivities}
+                                verifiedActivities={notificationData}
                                 variant="simple"
                                 title="Riwayat Ibadahku ✨"
                                 subtitle="Lihat semua kebaikanmu! 🤲"

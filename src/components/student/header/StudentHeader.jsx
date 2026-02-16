@@ -60,13 +60,15 @@ const Avatar = ({ user }) => {
 
 const NotificationItem = ({ type, data, showBadge, isFading }) => {
     const isTeacherNote = type === 'teacherNote';
-    const bgHover = isTeacherNote ? 'hover:bg-blue-50/30' : 'hover:bg-blue-50/30';
-    const iconBg = isTeacherNote ? 'bg-blue-100 text-blue-600' : 'bg-blue-100 text-blue-600';
-    const icon = isTeacherNote ? 'campaign' : 'verified';
-    const title = isTeacherNote ? 'Catatan Guru Baru' : 'Laporan Diterima';
-    const message = isTeacherNote ? data.message : data.title;
-    const footer = isTeacherNote ? `Dari ${data.teacherName}` : `${data.date} • ${data.points} Poin`;
-    const footerColor = isTeacherNote ? 'text-blue-500' : 'text-blue-500';
+    const isRejected = !isTeacherNote && data.status === 'Ditolak';
+
+    const bgHover = isTeacherNote ? 'hover:bg-blue-50/30' : (isRejected ? 'hover:bg-red-50/30' : 'hover:bg-emerald-50/30');
+    const iconBg = isTeacherNote ? 'bg-blue-100 text-blue-600' : (isRejected ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-600');
+    const icon = isTeacherNote ? 'campaign' : (isRejected ? 'cancel' : 'verified');
+    const title = isTeacherNote ? 'Catatan Guru Baru' : (isRejected ? 'Laporan Ditolak' : 'Laporan Diterima');
+    const message = isTeacherNote ? data.message : (isRejected ? `"${data.title}" ditolak oleh guru.` : `"${data.title}" sudah diverifikasi oleh guru.`);
+    const footer = isTeacherNote ? `Dari ${data.teacherName}` : `${data.time} • ${isRejected ? '0 Poin' : data.points + ' Poin'}`;
+    const footerColor = isTeacherNote ? 'text-blue-500' : (isRejected ? 'text-red-500' : 'text-emerald-500');
 
     return (
         <div className={`p-4 border-b border-gray-50 ${bgHover} transition-colors`}>

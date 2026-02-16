@@ -845,8 +845,14 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
     const navigate = useNavigate();
     const [messages, setMessages] = useState([]);
 
-    // Filter verified activities for notifications
-    const verifiedActivities = activities?.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui') || [];
+    // Filter verified/rejected activities and sort by date/time (Newest first)
+    const verifiedActivities = activities
+        ?.filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui' || a.status === 'Ditolak')
+        .sort((a, b) => {
+            const dateA = new Date(`${a.rawDate}T${a.time}`);
+            const dateB = new Date(`${b.rawDate}T${b.time}`);
+            return dateB - dateA;
+        }) || [];
 
     // Fetch messages
     useEffect(() => {
