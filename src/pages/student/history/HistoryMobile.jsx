@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { fetchActivities, saveActivity, deleteActivity, getActivityDisplayConfig } from '../../../services/activityService';
+import { fetchActivities, saveActivity, deleteActivity, getActivityDisplayConfig, fetchActivityStats } from '../../../services/activityService';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { useToast } from '../../../context/ui/ToastContext';
 import { getAppConfig } from '../../../utils/constants';
@@ -163,10 +163,21 @@ const HistoryMobile = () => {
     // State for pagination
     const [totalCount, setTotalCount] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
+    const abortControllerRef = useRef(null);
 
+    // Load activities from Supabase with pagination
     // Load activities from Supabase with pagination
     const loadActivitiesPage = async (page = 1, categoryFilter = filter, date = dateFilter) => {
         if (!user?.id && !user?.nis) return;
+
+        // Cancel previous request if exists
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+
+        // Create new controller
+        abortControllerRef.current = new AbortController();
+        const signal = abortControllerRef.current.signal;
 
         setIsLoading(true);
         try {
@@ -175,15 +186,22 @@ const HistoryMobile = () => {
                 limit: itemsPerPage,
                 offset: offset,
                 category: categoryFilter !== 'Semua' ? categoryFilter : null,
-                dateFilter: date || null
+                dateFilter: date || null,
+                signal // Pass signal to service (implied support or future proofing)
             });
 
-            setActivities(result.activities);
-            setTotalCount(result.totalCount);
+            if (!signal.aborted) {
+                setActivities(result.activities);
+                setTotalCount(result.totalCount);
+            }
         } catch (error) {
-            console.error("Failed to load activities:", error);
+            if (error.name !== 'AbortError') {
+                console.error("Failed to load activities:", error);
+            }
         } finally {
-            setIsLoading(false);
+            if (!signal.aborted) {
+                setIsLoading(false);
+            }
         }
     };
 
@@ -215,50 +233,39 @@ const HistoryMobile = () => {
     const [notificationData, setNotificationData] = useState([]);
 
     // Calculate stats (fetch all for stats separately - lighter query)
+    // Calculate stats (fetch all for stats separately - lighter query)
     useEffect(() => {
+        const controller = new AbortController();
+
         const loadStats = async () => {
             if (!user?.id && !user?.nis) return;
 
-            // Fetch all activities without pagination for stats calculation
-            const result = await fetchActivities(user.id || user.nis, { limit: 1000, offset: 0 });
-            const allActivities = result.activities || [];
+            try {
+                // 1. Fetch Stats (Counts & Points) - Optimized
+                const statsData = await fetchActivityStats(user.id || user.nis);
 
-            // Helper for sorting
-            const notifs = allActivities
-                .filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui' || a.status === 'Ditolak')
-                .sort((a, b) => {
-                    const dateA = new Date(`${a.rawDate}T${a.time}`);
-                    const dateB = new Date(`${b.rawDate}T${b.time}`);
-                    return dateB - dateA;
-                });
-            setNotificationData(notifs);
+                if (controller.signal.aborted) return;
+                setStats(statsData);
 
-            const totalPoints = allActivities.reduce((sum, a) => sum + a.points, 0);
+                // 2. Fetch recent activities for Notifications (Limit 20 instead of 1000)
+                const recentData = await fetchActivities(user.id || user.nis, { limit: 20, offset: 0 });
 
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            const today = `${year}-${month}-${day}`;
-            const currentMonthPrefix = `${year}-${month}`;
+                if (controller.signal.aborted) return;
 
-            // Modified to exclude Rejected activities from Monthly Total
-            const monthCount = allActivities.filter(a => a.rawDate?.startsWith(currentMonthPrefix) && a.status !== 'Ditolak').length;
-            const pendingCount = allActivities.filter(a => a.status === 'Menunggu').length;
-            // Calculate today's activities count from ALL activities (not paginated)
-            const todayCount = allActivities.filter(a => a.rawDate === today && a.status !== 'Ditolak').length;
+                const notifs = (recentData.activities || [])
+                    .filter(a => a.status === 'Terverifikasi' || a.status === 'Disetujui' || a.status === 'Ditolak');
+                // Already sorted by fetchActivities
 
-            // Calculate daily counts for all dates
-            const dailyCounts = allActivities.reduce((acc, curr) => {
-                const d = curr.rawDate;
-                acc[d] = (acc[d] || 0) + 1;
-                return acc;
-            }, {});
+                setNotificationData(notifs);
 
-            setStats({ totalPoints, monthCount, pendingCount, todayCount, dailyCounts });
+            } catch (err) {
+                console.error("Error loading stats:", err);
+            }
         };
 
         loadStats();
+
+        return () => controller.abort();
     }, [user]);
 
 

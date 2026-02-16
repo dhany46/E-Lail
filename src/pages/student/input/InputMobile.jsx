@@ -449,6 +449,140 @@ const DatePickerSheet = ({ isOpen, onClose, selectedDate, onDateSelect }) => {
     );
 };
 
+// Helper for color mapping
+const getColorTheme = (colorName) => {
+    const colors = {
+        blue: { bg: 'bg-blue-100', text: 'text-blue-600' },
+        amber: { bg: 'bg-amber-100', text: 'text-amber-600' },
+        emerald: { bg: 'bg-emerald-100', text: 'text-emerald-600' },
+        rose: { bg: 'bg-rose-100', text: 'text-rose-600' },
+        purple: { bg: 'bg-purple-100', text: 'text-purple-600' },
+        indigo: { bg: 'bg-indigo-100', text: 'text-indigo-600' },
+        cyan: { bg: 'bg-cyan-100', text: 'text-cyan-600' },
+        teal: { bg: 'bg-teal-100', text: 'text-teal-600' },
+        orange: { bg: 'bg-orange-100', text: 'text-orange-600' },
+        pink: { bg: 'bg-pink-100', text: 'text-pink-600' },
+        red: { bg: 'bg-red-100', text: 'text-red-600' },
+        slate: { bg: 'bg-slate-100', text: 'text-slate-600' },
+        violet: { bg: 'bg-violet-100', text: 'text-violet-600' },
+        fuchsia: { bg: 'bg-fuchsia-100', text: 'text-fuchsia-600' },
+        sky: { bg: 'bg-sky-100', text: 'text-sky-600' },
+        lime: { bg: 'bg-lime-100', text: 'text-lime-600' },
+    };
+    // Special handling for 'bg-X-Y' strings if passed directly
+    if (colorName && colorName.startsWith('bg-')) {
+        // Try to extract color name
+        const match = colorName.match(/bg-(\w+)-/);
+        if (match && colors[match[1]]) return colors[match[1]];
+    }
+    return colors[colorName] || colors['purple'];
+};
+
+// Komponen Modal Ringkasan Laporan
+const SummaryModal = ({ isOpen, onClose, onConfirm, activities }) => {
+    if (!isOpen) return null;
+
+    // Hitung total poin
+    const totalPoints = activities.reduce((sum, item) => sum + (item.points || 0), 0);
+    const totalCount = activities.length;
+
+    return (
+        <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-4 animate-fade-in pb-24 sm:pb-4">
+            {/* Backdrop */}
+            <div
+                className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                onClick={onClose}
+            ></div>
+
+            {/* Modal Content */}
+            <div className="bg-white rounded-[2rem] w-full max-w-sm flex flex-col max-h-[65vh] shadow-2xl relative z-10 animate-pop-up overflow-hidden mb-4 sm:mb-0">
+                {/* Header */}
+                <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                    <div>
+                        <h3 className="text-lg font-black text-slate-800 tracking-tight">Ringkasan Laporan</h3>
+                        <p className="text-[11px] font-bold text-slate-400">Pastikan datanya sudah benar ya! 🧐</p>
+                    </div>
+                    <button
+                        onClick={onClose}
+                        className="size-8 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                    >
+                        <span className="material-symbols-outlined text-lg">close</span>
+                    </button>
+                </div>
+
+                {/* List Content */}
+                <div className="flex-1 overflow-y-auto p-5 scrollbar-hide">
+                    {activities.length > 0 ? (
+                        <div className="space-y-3">
+                            {activities.map((item, idx) => (
+                                <div key={idx} className="flex gap-3 p-3 rounded-2xl border border-slate-100 bg-white shadow-sm items-start">
+                                    {/* Icon */}
+                                    {/* Icon */}
+                                    <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 text-lg shadow-sm ${item.bgColor || 'bg-slate-100'} ${item.textColor || 'text-slate-500'}`}>
+                                        {/* Render Icon Component if available, else fallback */}
+                                        {item.IconComponent ? (
+                                            <item.IconComponent className="text-lg" />
+                                        ) : (
+                                            <span className="material-symbols-outlined notranslate text-lg">
+                                                {item.icon === 'mosque' ? 'mosque' :
+                                                    item.icon === 'book' ? 'menu_book' :
+                                                        item.icon === 'book_2' ? 'import_contacts' :
+                                                            item.icon === 'description' ? 'description' :
+                                                                'star'}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <h4 className="text-sm font-bold text-slate-800 line-clamp-1">{item.title}</h4>
+                                        <p className="text-[10px] text-slate-500 font-medium line-clamp-1">{item.subtitle || item.category}</p>
+                                    </div>
+                                    <div className="text-right shrink-0">
+                                        <div className="text-xs font-black text-blue-600">+{item.points}</div>
+                                        <div className="text-[9px] font-bold text-slate-400">Poin</div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-8 text-slate-400">
+                            <p>Belum ada ibadah yang dipilih.</p>
+                        </div>
+                    )}
+                </div>
+
+                {/* Footer Sum & Action */}
+                <div className="p-5 border-t border-slate-100 bg-slate-50">
+                    <div className="flex items-center justify-between mb-4 px-1">
+                        <div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Ibadah</p>
+                            <p className="text-lg font-black text-slate-800">{totalCount} <span className="text-sm font-bold text-slate-400">Aktivitas</span></p>
+                        </div>
+                        <div className="text-right">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Perkiraan Poin</p>
+                            <p className="text-lg font-black text-blue-600">+{totalPoints} <span className="text-sm font-bold text-blue-400">Poin</span></p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <button
+                            onClick={onClose}
+                            className="py-3.5 rounded-xl font-bold text-slate-500 bg-white border border-slate-200 hover:bg-slate-50 transition-colors"
+                        >
+                            Periksa Lagi
+                        </button>
+                        <button
+                            onClick={onConfirm}
+                            className="py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-blue-500 to-indigo-600 shadow-lg shadow-blue-200 active:scale-95 transition-all"
+                        >
+                            Kirim Sekarang 🚀
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 const InputMobile = () => {
     const navigate = useNavigate();
     const { setNavigationBlocker } = useStudentContext();
@@ -461,6 +595,11 @@ const InputMobile = () => {
     const [prayerData, setPrayerData] = useState({});
     const [activeModal, setActiveModal] = useState(null);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
+
+    // Summary Modal State
+    const [showSummaryModal, setShowSummaryModal] = useState(false);
+    const [pendingSubmissionData, setPendingSubmissionData] = useState([]);
+
     const [showSuccessModal, setShowSuccessModal] = useState(false);
     const [pendingPath, setPendingPath] = useState(null);
     const [selectedAdditionalWorships, setSelectedAdditionalWorships] = useState({});
@@ -705,14 +844,18 @@ const InputMobile = () => {
         setIsSubmitting(true);
 
         try {
-            // --- CONSTRUCT ACTIVITY LIST FOR SUPABASE ---
+            // --- PREPARE DATA FOR CONFIRMATION ---
             const activitiesToSubmit = [];
 
             // 1. PRAYERS
             selectedPrayers.forEach(id => {
                 const info = getActivityInfo(id);
+                // Use default time if not set in prayerData
+                const savedTime = prayerData[id]?.time;
+                const defaultTime = prayers.find(p => p.id === id)?.defaultTime || '12:00';
+                const time = savedTime || defaultTime;
+
                 const isCongregation = prayerData[id]?.isCongregation !== false;
-                const time = prayerData[id]?.time || prayers.find(p => p.id === id).defaultTime;
 
                 activitiesToSubmit.push({
                     id: id,
@@ -720,7 +863,13 @@ const InputMobile = () => {
                     title: `Salat ${id} ${isCongregation ? 'Berjamaah' : 'Sendiri'}`,
                     subtitle: `${isCongregation ? 'Dilakukan berjamaah' : 'Munfarid (Sendiri)'} • ${time}`,
                     points: isCongregation ? (info.pointsCongregation || info.points) : info.points,
-                    icon: 'mosque'
+                    icon: 'mosque',
+                    IconComponent: FaMosque, // Pass component directly
+                    bgColor: 'bg-blue-100',
+                    textColor: 'text-blue-600',
+                    // Technical fields
+                    time: time,
+                    isCongregation: isCongregation
                 });
             });
 
@@ -729,42 +878,55 @@ const InputMobile = () => {
             const hasHijrati = !!(form.page && form.jilid);
 
             if (hasAlQuran) {
+                const theme = getColorTheme('blue');
                 activitiesToSubmit.push({
                     id: 'tadarus-quran',
                     category: "Tadarus Al-Qur'an",
                     title: `Tadarus Al-Qur'an`,
                     subtitle: `Surat ${form.surah} • Ayat ${form.ayatStart} - ${form.ayatEnd}`,
                     points: getActivityInfo('alquran').points,
-                    icon: 'book'
+                    icon: 'book',
+                    IconComponent: FaBookOpen,
+                    bgColor: theme.bg,
+                    textColor: theme.text
                 });
             }
 
             if (hasHijrati) {
+                const theme = getColorTheme('amber');
                 activitiesToSubmit.push({
                     id: 'tadarus-hijrati',
                     category: "Tadarus Al-Qur'an",
                     title: `Hijrati`,
                     subtitle: `Jilid ${form.jilid} • Halaman ${form.page}`,
                     points: getActivityInfo('hijrati').points,
-                    icon: 'book'
+                    icon: 'book',
+                    IconComponent: FaBookOpen,
+                    bgColor: theme.bg,
+                    textColor: theme.text
                 });
             }
 
             // 3. LITERACY
             if (form.literacyTitle && form.literacyPage) {
+                const theme = getColorTheme('indigo');
                 activitiesToSubmit.push({
                     id: 'literacy',
                     category: "Literasi",
                     title: "Membaca Buku",
                     subtitle: `Judul: ${form.literacyTitle} • ${form.literacyPage} Halaman`,
                     points: getActivityInfo('literasi').points,
-                    icon: 'book_2'
+                    icon: 'book_2',
+                    IconComponent: FaBook,
+                    bgColor: theme.bg,
+                    textColor: theme.text
                 });
             }
 
             // 4. ADDITIONAL & CUSTOM
             // Combine checked items
             const allCustomItems = [
+                ...sunnahWorships,
                 ...additionalWorships,
                 ...customCategories.flatMap(c => c.items || [])
             ];
@@ -773,13 +935,18 @@ const InputMobile = () => {
             Object.keys(selectedAdditionalWorships).forEach(id => {
                 if (selectedAdditionalWorships[id]) {
                     const item = allCustomItems.find(i => i.id === id) || getActivityInfo(id);
+                    const theme = getColorTheme(item.color || 'purple');
+
                     activitiesToSubmit.push({
                         id: item.id,
                         category: item.category || 'Kebaikan & Karakter',
                         title: item.label || item.title,
                         subtitle: additionalNotes[id] || item.subtitle || '',
                         points: item.points || 10,
-                        icon: item.icon
+                        icon: item.icon,
+                        IconComponent: item.Icon || FaStar,
+                        bgColor: theme.bg,
+                        textColor: theme.text
                     });
                 }
             });
@@ -789,13 +956,18 @@ const InputMobile = () => {
                 if ((item.type === 'form' || item.type === 'text') && additionalNotes[item.id]?.trim()) {
                     // Avoid duplicates if already added via "checked" logic
                     if (!selectedAdditionalWorships[item.id]) {
+                        const theme = getColorTheme(item.color || 'purple');
+
                         activitiesToSubmit.push({
                             id: item.id,
                             category: item.category || 'Kebaikan & Karakter',
                             title: item.label,
                             subtitle: additionalNotes[item.id],
                             points: item.points || 10,
-                            icon: item.icon
+                            icon: item.icon,
+                            IconComponent: item.Icon || FaStar,
+                            bgColor: theme.bg,
+                            textColor: theme.text
                         });
                     }
                 }
@@ -813,41 +985,57 @@ const InputMobile = () => {
                 });
             }
 
-            // --- SUBMIT VIA SERVICE ---
-            // Use selectedDate for submission (handles retro-dates)
-            // Ensure we have user ID (from AuthContext)
-            if (user?.id) {
-                await submitActivitiesBatch(user.id, activitiesToSubmit, selectedDate);
+            // Show Summary Modal
+            setPendingSubmissionData(activitiesToSubmit);
+            setShowSummaryModal(true);
+            setIsSubmitting(false);
 
-                // Show Success
-                setShowSuccessModal(true);
+        } catch (error) {
+            console.error("Preparation failed:", error);
+            setIsSubmitting(false);
+        }
+    };
 
-                // Reset Form
-                setForm({
-                    surah: '',
-                    ayatStart: '',
-                    ayatEnd: '',
-                    page: '',
-                    jilid: '',
-                    literacyTitle: '',
-                    literacyPage: '',
-                    notes: ''
-                });
-                setSelectedPrayers([]);
-                setSelectedAdditionalWorships({});
-                setAdditionalNotes({});
+    const handleFinalSubmit = async () => {
+        if (!user?.id) {
+            toast.error("Data user tidak ditemukan. Silakan login ulang.");
+            return;
+        }
 
-                // Navigate after delay
-                setTimeout(() => {
-                    navigate('/student/dashboard');
-                }, 2000);
-            } else {
-                toast.error("Data user tidak ditemukan. Silakan login ulang.");
-            }
+        setIsSubmitting(true);
+        setShowSummaryModal(false); // Close modal
+
+        try {
+            await submitActivitiesBatch(user.id, pendingSubmissionData, selectedDate);
+
+            // Show Success
+            setShowSuccessModal(true);
+
+            // Reset Form
+            setForm({
+                surah: '',
+                ayatStart: '',
+                ayatEnd: '',
+                page: '',
+                jilid: '',
+                literacyTitle: '',
+                literacyPage: '',
+                notes: ''
+            });
+            setSelectedPrayers([]);
+            setSelectedAdditionalWorships({});
+            setAdditionalNotes({});
+
+            // Navigate after delay
+            setTimeout(() => {
+                navigate('/student/dashboard');
+            }, 2000);
 
         } catch (error) {
             console.error("Submission failed:", error);
             toast.error("Gagal mengirim laporan. Coba lagi ya!");
+            // Re-open summary modal if failed so user doesn't lose data context?
+            // Or just stay on page.
         } finally {
             setIsSubmitting(false);
         }
@@ -1059,7 +1247,7 @@ const InputMobile = () => {
                                                             <input
                                                                 type="number"
                                                                 placeholder="1"
-                                                                className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.ayatStart ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
+                                                                className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center placeholder:font-medium placeholder:text-slate-300 ${errors.ayatStart ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
                                                                 value={form.ayatStart}
                                                                 onChange={(e) => setForm({ ...form, ayatStart: e.target.value })}
                                                             />
@@ -1072,7 +1260,7 @@ const InputMobile = () => {
                                                             <input
                                                                 type="number"
                                                                 placeholder="10"
-                                                                className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.ayatEnd ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
+                                                                className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center placeholder:font-medium placeholder:text-slate-300 ${errors.ayatEnd ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
                                                                 value={form.ayatEnd}
                                                                 onChange={(e) => setForm({ ...form, ayatEnd: e.target.value })}
                                                             />
@@ -1086,7 +1274,7 @@ const InputMobile = () => {
                                                         <input
                                                             type="text"
                                                             placeholder="Contoh: 1"
-                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.jilid ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
+                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center placeholder:font-medium placeholder:text-slate-300 ${errors.jilid ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
                                                             value={form.jilid || ''}
                                                             onChange={(e) => setForm({ ...form, jilid: e.target.value })}
                                                         />
@@ -1096,7 +1284,7 @@ const InputMobile = () => {
                                                         <input
                                                             type="number"
                                                             placeholder="1"
-                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center ${errors.page ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
+                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center placeholder:font-medium placeholder:text-slate-300 ${errors.page ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
                                                             value={form.page || ''}
                                                             onChange={(e) => setForm({ ...form, page: e.target.value })}
                                                         />
@@ -1297,6 +1485,14 @@ const InputMobile = () => {
                 onClose={() => setActiveModal(null)}
                 onSave={handleSaveModal}
                 prayerData={activeModal ? { ...prayerData[activeModal], ...prayers.find(p => p.id === activeModal) } : null}
+            />
+
+            {/* Summary Modal */}
+            <SummaryModal
+                isOpen={showSummaryModal}
+                onClose={() => setShowSummaryModal(false)}
+                onConfirm={handleFinalSubmit}
+                activities={pendingSubmissionData}
             />
 
         </div>

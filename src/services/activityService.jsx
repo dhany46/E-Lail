@@ -229,50 +229,148 @@ export const fetchActivities = async (studentIdentifier, options = {}) => {
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1);
 
-    const { data, error, count } = await query;
+    try {
+        const { data, error, count } = await query;
 
-    if (error) {
-        console.error("Error fetching activities:", error);
+        if (error) {
+            console.error("Error fetching activities:", error);
+            return { activities: [], totalCount: 0 };
+        }
+
+        // Map Supabase rows to Frontend Activity Model
+        const activities = data.map(row => {
+            const metadata = row.metadata || {};
+
+            // Determine Config/Style
+            const style = getActivityDisplayConfig(row.type, row.title);
+
+            return {
+                id: row.id, // UUID
+                originalId: metadata.original_id || row.id,
+
+                // Core Display Data
+                title: row.title,
+                category: row.type || 'Lainnya',
+                subtitle: row.detail || '',
+                notes: row.detail || '', // Alias for some components
+
+                // Status & Points
+                status: row.status,
+                points: row.points,
+
+                // Dates
+                date: row.activity_date, // YYYY-MM-DD
+                rawDate: row.activity_date,
+                time: row.submitted_at ? new Date(row.submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '00:00',
+                timestamp: row.submitted_at,
+
+                // Styling
+                bg: style.bg,
+                color: style.color,
+                icon: metadata.icon_type || style.icon,
+                categoryBg: style.categoryBg,
+                categoryColor: style.categoryColor
+            };
+        });
+
+        return { activities, totalCount: count || 0 };
+    } catch (err) {
+        console.error("Unexpected error in fetchActivities:", err);
         return { activities: [], totalCount: 0 };
     }
+};
 
-    // Map Supabase rows to Frontend Activity Model
-    const activities = data.map(row => {
-        const metadata = row.metadata || {};
+/**
+ * Fetch simplified activity stats (Counts & Points)
+ * Optimized to avoid fetching full rows for simple metrics.
+ */
+export const fetchActivityStats = async (studentIdentifier) => {
 
-        // Determine Config/Style
-        const style = getActivityDisplayConfig(row.type, row.title);
+    if (!studentIdentifier) return { totalPoints: 0, todayCount: 0, monthCount: 0, pendingCount: 0, dailyCounts: {} };
+
+    let userId = studentIdentifier;
+
+    // Quick check if UUID or NIS
+    const isUuid = studentIdentifier.length > 20 && studentIdentifier.includes('-');
+
+    if (!isUuid) {
+
+        const { data: userData } = await supabase
+            .from('students')
+            .select('id')
+            .eq('nis', studentIdentifier)
+            .single();
+        if (userData) {
+            userId = userData.id;
+        } else {
+            console.warn("Could not resolve NIS:", studentIdentifier);
+            return { totalPoints: 0, todayCount: 0, monthCount: 0, pendingCount: 0, dailyCounts: {} };
+        }
+    }
+
+    try {
+        // Fetch ALL activities (temporarily remove Ditolak filter to debug)
+        const { data: activities, error } = await supabase
+            .from('activities')
+            .select('points, activity_date, status')
+            .eq('student_id', userId);
+
+        if (error) {
+            console.error("fetchActivityStats DB Error:", error);
+            throw error;
+        }
+
+        // Process in memory
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const today = `${year}-${month}-${day}`;
+        const currentMonthPrefix = `${year}-${month}`;
+
+        let totalPoints = 0;
+        let monthCount = 0;
+        let todayCount = 0;
+        let pendingCount = 0;
+        const dailyCounts = {};
+
+        activities.forEach(act => {
+            // Skip Ditolak for progress counts and points
+            if (act.status === 'Ditolak') return;
+
+            // Total Points: Original logic summed points for ALL activities (including Pending)
+            totalPoints += (act.points || 0);
+
+            if (act.status === 'Menunggu') {
+                pendingCount++;
+            }
+
+            // Count for month/today
+            if (act.activity_date.startsWith(currentMonthPrefix)) {
+                monthCount++;
+            }
+            if (act.activity_date === today) {
+                todayCount++;
+            }
+
+            // Daily distribution
+            dailyCounts[act.activity_date] = (dailyCounts[act.activity_date] || 0) + 1;
+        });
+
+
 
         return {
-            id: row.id, // UUID
-            originalId: metadata.original_id || row.id,
-
-            // Core Display Data
-            title: row.title,
-            category: row.type || 'Lainnya',
-            subtitle: row.detail || '',
-            notes: row.detail || '', // Alias for some components
-
-            // Status & Points
-            status: row.status,
-            points: row.points,
-
-            // Dates
-            date: row.activity_date, // YYYY-MM-DD
-            rawDate: row.activity_date,
-            time: row.submitted_at ? new Date(row.submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '00:00',
-            timestamp: row.submitted_at,
-
-            // Styling
-            bg: style.bg,
-            color: style.color,
-            icon: metadata.icon_type || style.icon,
-            categoryBg: style.categoryBg,
-            categoryColor: style.categoryColor
+            totalPoints,
+            monthCount,
+            todayCount,
+            pendingCount,
+            dailyCounts
         };
-    });
 
-    return { activities, totalCount: count || 0 };
+    } catch (err) {
+        console.error("Error fetching activity stats:", err);
+        return { totalPoints: 0, todayCount: 0, monthCount: 0, pendingCount: 0, dailyCounts: {} };
+    }
 };
 
 /**
@@ -280,59 +378,64 @@ export const fetchActivities = async (studentIdentifier, options = {}) => {
  * Limits to 500 recent activities to prevent overload.
  */
 export const fetchAllActivities = async () => {
-    const { data, error } = await supabase
-        .from('activities')
-        .select('*')
-        .order('activity_date', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(500);
+    try {
+        const { data, error } = await supabase
+            .from('activities')
+            .select('*')
+            .order('activity_date', { ascending: false })
+            .order('created_at', { ascending: false })
+            .limit(500);
 
-    if (error) {
-        console.error("Error fetching all activities:", error);
-        return [];
-    }
-
-    return data.map(row => {
-        const metadata = row.metadata || {};
-        const style = getActivityDisplayConfig(row.type, row.title);
-
-        // Infer originalId from title if missing (critical for icon lookup)
-        let resolvedOriginalId = metadata.original_id;
-        if (!resolvedOriginalId) {
-            const lowerTitle = row.title?.toLowerCase() || '';
-            const lowerCat = row.type?.toLowerCase() || '';
-
-            if (lowerTitle.includes("qur'an") || lowerTitle.includes('alquran') || lowerTitle.includes('iqro')) {
-                resolvedOriginalId = 'alquran';
-            } else if (lowerTitle.includes('buku') || lowerCat.includes('literasi')) {
-                resolvedOriginalId = 'literasi';
-            } else if (lowerTitle.includes('hijrati')) {
-                resolvedOriginalId = 'hijrati';
-            } else {
-                resolvedOriginalId = row.id;
-            }
+        if (error) {
+            console.error("Error fetching all activities:", error);
+            return [];
         }
 
-        return {
-            id: row.id,
-            originalId: resolvedOriginalId,
-            studentId: row.student_id,
-            title: row.title,
-            category: row.type || 'Lainnya',
-            subtitle: row.detail || '',
-            notes: row.detail || '',
-            status: row.status,
-            points: row.points,
-            date: row.activity_date,
-            rawDate: row.activity_date,
-            time: row.submitted_at ? new Date(row.submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '00:00',
-            bg: style.bg,
-            color: style.color,
-            icon: metadata.icon_type || style.icon,
-            categoryBg: style.categoryBg,
-            categoryColor: style.categoryColor
-        };
-    });
+        return data.map(row => {
+            const metadata = row.metadata || {};
+            const style = getActivityDisplayConfig(row.type, row.title);
+
+            // Infer originalId from title if missing (critical for icon lookup)
+            let resolvedOriginalId = metadata.original_id;
+            if (!resolvedOriginalId) {
+                const lowerTitle = row.title?.toLowerCase() || '';
+                const lowerCat = row.type?.toLowerCase() || '';
+
+                if (lowerTitle.includes("qur'an") || lowerTitle.includes('alquran') || lowerTitle.includes('iqro')) {
+                    resolvedOriginalId = 'alquran';
+                } else if (lowerTitle.includes('buku') || lowerCat.includes('literasi')) {
+                    resolvedOriginalId = 'literasi';
+                } else if (lowerTitle.includes('hijrati')) {
+                    resolvedOriginalId = 'hijrati';
+                } else {
+                    resolvedOriginalId = row.id;
+                }
+            }
+
+            return {
+                id: row.id,
+                originalId: resolvedOriginalId,
+                studentId: row.student_id,
+                title: row.title,
+                category: row.type || 'Lainnya',
+                subtitle: row.detail || '',
+                notes: row.detail || '',
+                status: row.status,
+                points: row.points,
+                date: row.activity_date,
+                rawDate: row.activity_date,
+                time: row.submitted_at ? new Date(row.submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '00:00',
+                bg: style.bg,
+                color: style.color,
+                icon: metadata.icon_type || style.icon,
+                categoryBg: style.categoryBg,
+                categoryColor: style.categoryColor
+            };
+        });
+    } catch (err) {
+        console.error("Unexpected error in fetchAllActivities:", err);
+        return [];
+    }
 };
 
 /**
@@ -374,39 +477,44 @@ export const fetchActivitiesForStudents = async (studentIds, options = {}) => {
         .order('created_at', { ascending: false })
         .limit(limit);
 
-    const { data, error } = await query;
+    try {
+        const { data, error } = await query;
 
-    if (error) {
-        console.error("Error fetching class activities:", error);
+        if (error) {
+            console.error("Error fetching class activities:", error);
+            return [];
+        }
+
+        // Map to Frontend Model (Reuse logic if possible, repeating for safety/independence)
+        return data.map(row => {
+            const metadata = row.metadata || {};
+            const style = getActivityDisplayConfig(row.type, row.title);
+
+            return {
+                id: row.id,
+                originalId: metadata.original_id || row.id,
+                studentId: row.student_id, // Important for mapping back to student
+                title: row.title,
+                category: row.type || 'Lainnya',
+                subtitle: row.detail || '',
+                notes: row.detail || '',
+                status: row.status,
+                points: row.points,
+                date: row.activity_date,
+                rawDate: row.activity_date,
+                time: row.submitted_at ? new Date(row.submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '00:00',
+                timestamp: row.submitted_at,
+                bg: style.bg,
+                color: style.color,
+                icon: metadata.icon_type || style.icon,
+                categoryBg: style.categoryBg,
+                categoryColor: style.categoryColor
+            };
+        });
+    } catch (err) {
+        console.error("Unexpected error in fetchActivitiesForStudents:", err);
         return [];
     }
-
-    // Map to Frontend Model (Reuse logic if possible, repeating for safety/independence)
-    return data.map(row => {
-        const metadata = row.metadata || {};
-        const style = getActivityDisplayConfig(row.type, row.title);
-
-        return {
-            id: row.id,
-            originalId: metadata.original_id || row.id,
-            studentId: row.student_id, // Important for mapping back to student
-            title: row.title,
-            category: row.type || 'Lainnya',
-            subtitle: row.detail || '',
-            notes: row.detail || '',
-            status: row.status,
-            points: row.points,
-            date: row.activity_date,
-            rawDate: row.activity_date,
-            time: row.submitted_at ? new Date(row.submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '00:00',
-            timestamp: row.submitted_at,
-            bg: style.bg,
-            color: style.color,
-            icon: metadata.icon_type || style.icon,
-            categoryBg: style.categoryBg,
-            categoryColor: style.categoryColor
-        };
-    });
 };
 
 // Backward compatibility alias (but async now)

@@ -142,12 +142,16 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
                 .cl-enter { animation: clSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
                 .cl-exit { animation: clSlideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
                 .cl-expand { animation: clExpandIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+                @keyframes rotateRing {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
+                }
             `}</style>
 
-            <div className={`bg-white rounded-[1.75rem] shadow-2xl w-full max-w-[330px] max-h-[82vh] flex flex-col relative overflow-hidden ${show ? 'cl-enter' : 'cl-exit'}`}>
+            <div className={`bg-white rounded-[1.75rem] shadow-2xl w-full max-w-md max-h-[82vh] flex flex-col relative overflow-hidden ${show ? 'cl-enter' : 'cl-exit'}`}>
 
                 {/* Header */}
-                <div className="bg-gradient-to-b from-blue-600 to-indigo-800 pt-4 pb-5 px-5 text-center relative shrink-0 overflow-hidden rounded-t-[1.75rem]">
+                <div className="bg-gradient-to-b from-blue-600 to-indigo-800 pt-6 pb-4 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[1.75rem]">
                     {/* Decorative Background */}
                     <div className="absolute inset-0 opacity-[0.06]"
                         style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '14px 14px' }}>
@@ -159,24 +163,39 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
                     <div className="flex items-center justify-between mb-3.5 relative z-10">
                         <button
                             onClick={onBack}
-                            className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all backdrop-blur-md duration-200 shadow-sm"
+                            className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all backdrop-blur-md duration-200 shadow-sm"
                             type="button"
                         >
-                            <ChevronLeft size={16} />
+                            <ChevronLeft size={20} />
                         </button>
                         <button
                             onClick={onClose}
-                            className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all backdrop-blur-md hover:rotate-90 duration-300 shadow-sm"
+                            className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all backdrop-blur-md hover:rotate-90 duration-300 shadow-sm"
                             type="button"
                         >
-                            <X size={16} />
+                            <X size={20} />
                         </button>
                     </div>
 
                     {/* Title */}
                     <div className="relative z-10 flex flex-col items-center">
-                        <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center mb-2.5 border border-white/20 shadow-inner">
-                            <History size={18} className="text-white" />
+                        <div className="relative mb-3">
+                            {/* Rotating Gradient Ring */}
+                            <div
+                                className="absolute -inset-2 rounded-full blur-[2px]"
+                                style={{
+                                    background: 'conic-gradient(from 0deg, #3b82f6, #ffffff, #6366f1, #ffffff, #3b82f6)',
+                                    animation: 'rotateRing 10s linear infinite'
+                                }}
+                            ></div>
+
+                            {/* Inner White Ring */}
+                            <div className="absolute -inset-[1.5px] bg-white rounded-full"></div>
+
+                            {/* Icon Container */}
+                            <div className="relative w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center border-0 shadow-lg">
+                                <History size={24} className="text-white" />
+                            </div>
                         </div>
                         <h3 className="text-white text-base font-bold tracking-wide mb-0.5" style={{ fontFamily: '"Poppins", sans-serif' }}>
                             Log Perubahan
@@ -307,23 +326,23 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
                 </div>
 
                 {/* Footer */}
-                <div className="shrink-0 px-4 pt-2 pb-4 bg-gradient-to-t from-white via-white to-white/80">
+                <div className="shrink-0 px-4 pt-3 pb-6 bg-gradient-to-t from-white via-white to-white/80">
                     <div className="flex gap-2">
                         <button
                             onClick={onBack}
-                            className="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-[11px] rounded-2xl shadow-lg shadow-slate-900/20 hover:shadow-xl active:scale-[0.98] transition-all duration-200 tracking-wide flex items-center justify-center gap-2 group"
+                            className="flex-1 py-3 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-bold text-xs rounded-xl shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-300 tracking-wide flex items-center justify-center gap-2 group"
                             style={{ fontFamily: '"Poppins", sans-serif' }}
                         >
-                            <ChevronLeft size={13} className="group-hover:-translate-x-0.5 transition-transform duration-200" />
-                            <span>Kembali</span>
+                            <span>Tutup</span>
+                            <X size={14} className="group-hover:rotate-90 transition-transform duration-300" />
                         </button>
                         <button
                             onClick={shareToWhatsApp}
-                            className="w-11 shrink-0 flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl shadow-lg shadow-emerald-500/25 hover:shadow-xl active:scale-95 transition-all duration-200"
+                            className="w-11 shrink-0 flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl shadow-lg shadow-emerald-500/25 hover:shadow-xl active:scale-95 transition-all duration-200"
                             type="button"
                             title="Bagikan ke WhatsApp"
                         >
-                            <Share2 size={14} />
+                            <Share2 size={16} />
                         </button>
                     </div>
                 </div>

@@ -619,6 +619,9 @@ const ActivityList = ({ activities }) => {
 
     // NEW: Calculate total counts per date from the full activities list (using the same key)
     const fullDateCounts = (activities || []).reduce((acc, curr) => {
+        // Skip Ditolak for the count badge
+        if (curr.status === 'Ditolak') return acc;
+
         const rawDate = curr.date || 'Hari ini';
         const { dayName, fullDate } = formatDateIndonesian(rawDate);
         const key = `${dayName}, ${fullDate}`;

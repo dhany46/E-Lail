@@ -18,6 +18,25 @@
 
 const changelog = [
     {
+        version: "1.3.0",
+        date: "2026-02-16",
+        title: "Pembaruan Tampilan & Perbaikan Bug",
+        changes: {
+            added: [
+                "Fitur konfirmasi ringkasan laporan",
+            ],
+            fixed: [
+                "Masalah teks bahasa Inggris pada ikon saat pemuatan",
+                "Sinkronisasi status kegiatan antara Riwayat dan Dashboard",
+                "Skema warna kategori pada ringkasan laporan",
+            ],
+            improved: [
+                "Visualisasi nama siswa pada Header & Profil",
+                "Konsistensi styling placeholder pada seluruh form input",
+            ],
+        },
+    },
+    {
         version: "1.2.0",
         date: "2026-02-16",
         title: "Progressive Web App & Optimasi Loading",
