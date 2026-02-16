@@ -28,6 +28,7 @@ import TeacherSettings from '@/pages/teacher/settings';
 import TeacherLeaderboard from '@/pages/teacher/leaderboard';
 import PagePlaceholder from './components/ui/common/PagePlaceholder';
 import PwaLoading from './components/ui/common/PwaLoading';
+import InstallPromptBanner from './components/ui/common/InstallPromptBanner';
 
 // Protected Route Wrapper
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -68,6 +69,7 @@ function App() {
   return (
     <AuthProvider>
       <ToastProvider>
+        <InstallPromptBanner />
         <Router>
           <Routes>
             <Route path="/login" element={<Login />} />
