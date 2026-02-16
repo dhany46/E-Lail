@@ -39,6 +39,9 @@ export const AuthProvider = ({ children }) => {
     // Compute if we need PWA splash screen
     const needsPwaSplash = () => {
         if (typeof window === 'undefined') return false;
+        // ?splash=1 → force splash for testing
+        const forceTest = new URLSearchParams(window.location.search).get('splash') === '1';
+        if (forceTest) return true;
         const isPwa = window.matchMedia('(display-mode: standalone)').matches ||
             window.navigator.standalone === true;
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
@@ -118,8 +121,9 @@ export const AuthProvider = ({ children }) => {
 
         // Only show splash screen in PWA mode on mobile (and only once per session)
         const splashAlreadyShown = sessionStorage.getItem('splashShown');
+        const forceTest = new URLSearchParams(window.location.search).get('splash') === '1';
 
-        if (isPwaOnMobile() && !splashAlreadyShown) {
+        if (forceTest || (isPwaOnMobile() && !splashAlreadyShown)) {
             sessionStorage.setItem('splashShown', 'true');
             const splashTimer = setTimeout(() => {
                 initializeAuth();
