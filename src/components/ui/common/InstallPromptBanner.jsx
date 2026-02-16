@@ -1,11 +1,55 @@
 import React, { useState, useEffect, useRef } from 'react';
 
+// ============================================================
+// Platform & Browser Detection
+// ============================================================
+
 /**
- * Deteksi browser Android user
+ * Deteksi iOS termasuk iPad (iPadOS 13+ yang UA-nya seperti Mac)
+ */
+const detectIsIOS = () => {
+    const ua = navigator.userAgent;
+    // iPhone/iPod klasik
+    if (/iPhone|iPod/.test(ua)) return true;
+    // iPad klasik (sebelum iPadOS 13)
+    if (/iPad/.test(ua)) return true;
+    // iPad dengan iPadOS 13+ (UA berubah jadi Macintosh)
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true;
+    return false;
+};
+
+/**
+ * Deteksi apakah dibuka di WebView (WhatsApp, Instagram, Facebook, LINE, dll)
+ */
+const detectIsWebView = () => {
+    const ua = navigator.userAgent;
+    return (
+        /FBAN|FBAV|Instagram|Line\//i.test(ua) || // Facebook, IG, LINE
+        /WhatsApp/i.test(ua) ||                   // WhatsApp in-app
+        /wv\)/.test(ua) ||                        // Android WebView
+        (!/Safari/i.test(ua) && /AppleWebKit/i.test(ua) && detectIsIOS()) // iOS WebView (no Safari in UA)
+    );
+};
+
+/**
+ * Deteksi browser iOS (bukan Safari)
+ */
+const detectIOSBrowser = () => {
+    if (!detectIsIOS()) return null;
+    const ua = navigator.userAgent;
+    if (/CriOS/i.test(ua)) return 'chrome-ios';
+    if (/FxiOS/i.test(ua)) return 'firefox-ios';
+    if (/EdgiOS/i.test(ua)) return 'edge-ios';
+    if (/OPiOS/i.test(ua)) return 'opera-ios';
+    if (/brave/i.test(ua)) return 'brave-ios';
+    return null; // Safari
+};
+
+/**
+ * Deteksi browser Android
  */
 const detectBrowser = () => {
     const ua = navigator.userAgent;
-
     if (/Firefox/i.test(ua)) return 'firefox';
     if (/SamsungBrowser/i.test(ua)) return 'samsung';
     if (/OPR|Opera/i.test(ua)) return 'opera';
@@ -17,10 +61,11 @@ const detectBrowser = () => {
     return 'other';
 };
 
-/**
- * Panduan manual per browser (untuk fallback)
- */
-const getManualGuide = (browser) => {
+// ============================================================
+// Manual Install Guides
+// ============================================================
+
+const getAndroidGuide = (browser) => {
     switch (browser) {
         case 'firefox':
             return {
@@ -49,16 +94,6 @@ const getManualGuide = (browser) => {
                     { num: '3', text: 'Tekan "Add" untuk konfirmasi' },
                 ],
             };
-        case 'uc':
-        case 'mi':
-            return {
-                title: 'Cara Install:',
-                steps: [
-                    { num: '1', text: 'Tekan tombol menu ⋮ atau ☰' },
-                    { num: '2', text: 'Pilih "Add to Home Screen" atau "Tambah ke Layar Utama"' },
-                    { num: '3', text: 'Tekan "Add" untuk konfirmasi' },
-                ],
-            };
         default:
             return {
                 title: 'Cara Install:',
@@ -71,14 +106,55 @@ const getManualGuide = (browser) => {
     }
 };
 
+const SAFARI_GUIDE = {
+    title: 'Cara Install di Safari:',
+    steps: [
+        { num: '1', text: 'Tekan tombol Share ⬆️ di bawah layar' },
+        { num: '2', text: 'Scroll ke bawah, pilih "Add to Home Screen"' },
+        { num: '3', text: 'Tekan "Add" di kanan atas' },
+    ],
+};
+
+const getIOSNonSafariGuide = (iosBrowser) => {
+    const browserName = {
+        'chrome-ios': 'Chrome',
+        'firefox-ios': 'Firefox',
+        'edge-ios': 'Edge',
+        'opera-ios': 'Opera',
+        'brave-ios': 'Brave',
+    }[iosBrowser] || 'browser ini';
+
+    return {
+        title: `⚠️ Buka di Safari untuk install`,
+        steps: [
+            { num: '1', text: `${browserName} di iPhone tidak bisa install app` },
+            { num: '2', text: 'Salin link: tekan lama di address bar → "Copy"' },
+            { num: '3', text: 'Buka Safari, paste link, lalu ikuti panduan install' },
+        ],
+    };
+};
+
+const WEBVIEW_GUIDE = {
+    title: '⚠️ Buka di Safari untuk install',
+    steps: [
+        { num: '1', text: 'Tekan tombol ⋯ atau ⋮ di pojok kanan' },
+        { num: '2', text: 'Pilih "Open in Safari" atau "Buka di Browser"' },
+        { num: '3', text: 'Di Safari, ikuti panduan install ke Home Screen' },
+    ],
+};
+
+// ============================================================
+// Component
+// ============================================================
+
 const InstallPromptBanner = () => {
     const [deferredPrompt, setDeferredPrompt] = useState(null);
     const [showBanner, setShowBanner] = useState(false);
     const [isInstalled, setIsInstalled] = useState(false);
-    const [isIOS, setIsIOS] = useState(false);
     const [showGuide, setShowGuide] = useState(false);
     const [isFallback, setIsFallback] = useState(false);
-    const [browser, setBrowser] = useState('other');
+    const [guide, setGuide] = useState(null);
+    const [canNativeInstall, setCanNativeInstall] = useState(false);
     const fallbackTimerRef = useRef(null);
 
     useEffect(() => {
@@ -92,15 +168,7 @@ const InstallPromptBanner = () => {
             return;
         }
 
-        // Detect iOS
-        const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-        setIsIOS(isIOSDevice);
-
-        // Detect browser
-        const detectedBrowser = detectBrowser();
-        setBrowser(detectedBrowser);
-
-        // Check if user dismissed the banner recently (max 6 hours)
+        // Check dismiss timer (6 hours)
         const dismissedAt = localStorage.getItem('pwa-banner-dismissed');
         if (dismissedAt) {
             const dismissedTime = parseInt(dismissedAt, 10);
@@ -110,19 +178,55 @@ const InstallPromptBanner = () => {
             }
         }
 
-        // For iOS, show custom guide after delay
-        if (isIOSDevice) {
+        const isIOS = detectIsIOS();
+        const isWebView = detectIsWebView();
+        const iosBrowser = detectIOSBrowser();
+
+        // --- iOS Handling ---
+        if (isIOS) {
+            let selectedGuide;
+
+            if (isWebView) {
+                // Dibuka dari WhatsApp/Instagram/Facebook
+                selectedGuide = WEBVIEW_GUIDE;
+            } else if (iosBrowser) {
+                // Dibuka dari Chrome/Firefox/Edge iOS → arahkan ke Safari
+                selectedGuide = getIOSNonSafariGuide(iosBrowser);
+            } else {
+                // Safari → panduan install normal
+                selectedGuide = SAFARI_GUIDE;
+            }
+
+            setGuide(selectedGuide);
+            setIsFallback(true);
             const timer = setTimeout(() => setShowBanner(true), 2000);
             return () => clearTimeout(timer);
         }
 
-        // For Android/Desktop — listen for beforeinstallprompt
+        // --- Android WebView Handling ---
+        if (isWebView) {
+            setGuide({
+                title: '⚠️ Buka di Browser untuk install',
+                steps: [
+                    { num: '1', text: 'Tekan tombol ⋯ atau ⋮ di pojok kanan atas' },
+                    { num: '2', text: 'Pilih "Open in Browser" atau "Buka di Browser"' },
+                    { num: '3', text: 'Di browser, tap tombol "Install" yang muncul' },
+                ],
+            });
+            setIsFallback(true);
+            const timer = setTimeout(() => setShowBanner(true), 2000);
+            return () => clearTimeout(timer);
+        }
+
+        // --- Android/Desktop Browser Handling ---
+        const browser = detectBrowser();
+
         const handler = (e) => {
             e.preventDefault();
             setDeferredPrompt(e);
+            setCanNativeInstall(true);
             setShowBanner(true);
             setIsFallback(false);
-            // Cancel fallback timer since native prompt is available
             if (fallbackTimerRef.current) {
                 clearTimeout(fallbackTimerRef.current);
                 fallbackTimerRef.current = null;
@@ -131,16 +235,13 @@ const InstallPromptBanner = () => {
 
         window.addEventListener('beforeinstallprompt', handler);
 
-        // Fallback: if beforeinstallprompt doesn't fire within 3 seconds,
-        // show manual guide (for Firefox, UC Browser, Mi Browser, etc.)
+        // Fallback: if beforeinstallprompt doesn't fire within 3 seconds
         fallbackTimerRef.current = setTimeout(() => {
-            if (!deferredPrompt) {
-                setIsFallback(true);
-                setShowBanner(true);
-            }
+            setGuide(getAndroidGuide(browser));
+            setIsFallback(true);
+            setShowBanner(true);
         }, 3000);
 
-        // Listen for successful install
         const installedHandler = () => {
             setIsInstalled(true);
             setShowBanner(false);
@@ -158,18 +259,14 @@ const InstallPromptBanner = () => {
     }, []);
 
     const handleInstall = async () => {
-        // iOS or fallback mode → show manual guide
-        if (isIOS || isFallback) {
+        if (isFallback || !canNativeInstall) {
             setShowGuide(true);
             return;
         }
 
-        // Native install prompt (Chrome, Edge, Samsung, etc.)
         if (!deferredPrompt) return;
-
         deferredPrompt.prompt();
         const { outcome } = await deferredPrompt.userChoice;
-
         if (outcome === 'accepted') {
             setShowBanner(false);
         }
@@ -183,18 +280,6 @@ const InstallPromptBanner = () => {
     };
 
     if (isInstalled || !showBanner) return null;
-
-    // Get guide for current platform
-    const guide = isIOS
-        ? {
-            title: 'Cara Install di iPhone/iPad:',
-            steps: [
-                { num: '1', text: 'Tekan tombol Share ⬆️ di bawah Safari' },
-                { num: '2', text: 'Scroll ke bawah, pilih "Add to Home Screen"' },
-                { num: '3', text: 'Tekan "Add" di kanan atas' },
-            ],
-        }
-        : getManualGuide(browser);
 
     return (
         <>
@@ -248,8 +333,8 @@ const InstallPromptBanner = () => {
                             </div>
                         </div>
 
-                        {/* Manual Guide (iOS / Fallback) */}
-                        {showGuide && (
+                        {/* Manual Guide */}
+                        {showGuide && guide && (
                             <div className="mb-4 rounded-xl bg-blue-50 p-4">
                                 <p className="mb-2 text-sm font-semibold text-blue-800">
                                     {guide.title}
@@ -273,23 +358,21 @@ const InstallPromptBanner = () => {
                             onClick={handleInstall}
                             className="w-full rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 py-3.5 text-base font-bold text-white shadow-lg shadow-green-200 transition-all hover:shadow-xl hover:shadow-green-300 active:scale-[0.98]"
                         >
-                            {(isIOS || isFallback)
-                                ? showGuide
+                            {canNativeInstall && !isFallback
+                                ? '📲 Install Sekarang'
+                                : showGuide
                                     ? 'Mengerti! 👍'
-                                    : 'Cara Install →'
-                                : '📲 Install Sekarang'}
+                                    : 'Cara Install →'}
                         </button>
 
-                        {showGuide && (
+                        {showGuide ? (
                             <button
                                 onClick={handleDismiss}
                                 className="mt-2 w-full py-2 text-sm text-gray-400"
                             >
                                 Tutup
                             </button>
-                        )}
-
-                        {!showGuide && (
+                        ) : (
                             <p
                                 className="mt-3 cursor-pointer text-center text-xs text-gray-400"
                                 onClick={handleDismiss}
