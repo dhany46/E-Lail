@@ -4,12 +4,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="google" content="notranslate" />
-  
+
   <!-- Cache Control - Force browser to always get fresh content -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="icon" type="image/png" href="/Logo.png" />
+  <link rel="icon" type="image/png" href="/icon.png" />
 
   <!-- Optimized Mobile Viewport -->
   <meta name="viewport"
@@ -24,8 +24,21 @@
   <meta name="theme-color" content="#EEF7FF" />
   <meta name="mobile-web-app-capable" content="yes" />
 
-  <meta name="description"
-    content="Aplikasi Laporan Akhlak Ibadah Literasi (LAIL) - Platform monitoring kegiatan siswa." />
+  <meta name="description" content="Yuk catat ibadah, akhlak & literasi harianmu! 🚀" />
+
+  <!-- Open Graph / WhatsApp Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="JinGa Lail" />
+  <meta property="og:description" content="Yuk catat ibadah, akhlak & literasi harianmu! 🚀" />
+  <meta property="og:image" content="https://e-lail.vercel.app/og-image.png" />
+  <meta property="og:url" content="https://e-lail.vercel.app" />
+  <meta property="og:site_name" content="JinGa Lail" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="JinGa Lail" />
+  <meta name="twitter:description" content="Yuk catat ibadah, akhlak & literasi harianmu! 🚀" />
+  <meta name="twitter:image" content="https://e-lail.vercel.app/icon.png" />
 
   <!-- Preconnect for Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,7 +51,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
     rel="stylesheet" />
 
-  <title>Jinga Lail</title>
+  <title>JinGa Lail</title>
 </head>
 
 <body class="notranslate">
@@ -49,32 +62,32 @@
     </div>
   </noscript>
   <div id="root" translate="no" class="notranslate"></div>
-  
+
   <!-- Cleanup old service workers and caches -->
   <script>
     // Unregister all service workers from previous PWA
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+      navigator.serviceWorker.getRegistrations().then(function (registrations) {
         for (let registration of registrations) {
-          registration.unregister().then(function() {
+          registration.unregister().then(function () {
             console.log('[SW] Service worker unregistered');
           });
         }
       });
     }
-    
+
     // Clear all caches
     if ('caches' in window) {
-      caches.keys().then(function(names) {
+      caches.keys().then(function (names) {
         for (let name of names) {
-          caches.delete(name).then(function() {
+          caches.delete(name).then(function () {
             console.log('[Cache] Deleted cache:', name);
           });
         }
       });
     }
   </script>
-  
+
   <script type="module" src="/src/main.jsx"></script>
 </body>
 
