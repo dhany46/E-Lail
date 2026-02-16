@@ -43,29 +43,36 @@ const TeacherDashboardMobile = () => {
             if (user) {
                 setIsLoading(true);
                 try {
-                    // Optimized: Fetch only students for this class
-                    const { students: filtered } = await getStudentsByClassName(user.class, { limit: 1000 });
+                    // Optimized: Fetch all independent data in parallel
+                    // 1. Students in class
+                    // 2. All classes (for guru check)
+                    // 3. Leaderboard
+                    const [studentsResult, allClasses, leaderboard] = await Promise.all([
+                        getStudentsByClassName(user.class, { limit: 1000 }),
+                        getClasses(),
+                        getLeaderboard('semester', 'class', user)
+                    ]);
 
+                    const { students: filtered } = studentsResult;
                     setClassStudents(filtered);
 
                     // Detect if this is a guru-level class
-                    const allClasses = await getClasses();
                     const userClassName = (user.class || '').toLowerCase().trim();
                     const userClass = allClasses.find(c => c.name.toLowerCase().trim() === userClassName);
                     setIsGuruClass(userClass?.level === 'guru');
 
-                    // Calculate top students using Leaderboard Service (fetches real points)
-                    const leaderboard = await getLeaderboard('semester', 'class', user);
+                    // Set top students
                     setTopStudents(leaderboard.data.slice(0, 5));
 
                     // Fetch activities for stats - ONLY TODAY
                     if (filtered.length > 0) {
                         const studentIds = filtered.map(s => s.id);
                         const today = new Date().toISOString().split('T')[0];
+                        // Optimized: Increased limit to 1000 to prevent data truncation
                         const activities = await fetchActivitiesForStudents(studentIds, {
                             dateFrom: today,
                             dateTo: today,
-                            limit: 200
+                            limit: 1000
                         });
                         calculateStats(filtered, activities);
                     } else {
@@ -73,6 +80,7 @@ const TeacherDashboardMobile = () => {
                     }
                 } catch (error) {
                     console.error('Error loading dashboard data:', error);
+                    showToast('Gagal memuat data dashboard', 'error');
                 } finally {
                     setIsLoading(false);
                 }

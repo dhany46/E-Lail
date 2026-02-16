@@ -182,7 +182,8 @@ export const deleteStudent = async (id) => {
 // Fetch students by class name (for Teacher Reports)
 // Fetch students by class name (for Teacher Reports)
 // Now supports pagination
-export const getStudentsByClassName = async (className, { page = 1, limit = 10 } = {}) => {
+// Now supports pagination and search
+export const getStudentsByClassName = async (className, { page = 1, limit = 10, search = '' } = {}) => {
     if (!className) return { students: [], total: 0 };
 
     const from = (page - 1) * limit;
@@ -200,13 +201,25 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10 }
         return { students: [], total: 0 };
     }
 
-    // Then get students in that class with pagination
-    const { data: students, count, error: studentError } = await supabase
+    // Build Student Query
+    let studentQuery = supabase
         .from('students')
         .select('*', { count: 'exact' })
-        .eq('class_id', classData.id)
+        .eq('class_id', classData.id);
+
+    // Apply Search if provided (ILIKE for Name or NIS)
+    if (search && search.trim() !== '') {
+        const searchTerm = `%${search.trim()}%`;
+        // Supabase "or" syntax: "column.operator.value,column.operator.value"
+        studentQuery = studentQuery.or(`name.ilike.${searchTerm},nis.ilike.${searchTerm}`);
+    }
+
+    // Apply Order and Pagination
+    studentQuery = studentQuery
         .order('name')
         .range(from, to);
+
+    const { data: students, count, error: studentError } = await studentQuery;
 
     if (studentError) {
         console.error('Error fetching students by class:', studentError);

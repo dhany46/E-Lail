@@ -352,7 +352,7 @@ export const fetchActivitiesForStudents = async (studentIds, options = {}) => {
     const {
         dateFrom = null,
         dateTo = null,
-        limit = 100,
+        limit = 1000,
         status = null
     } = options;
 
