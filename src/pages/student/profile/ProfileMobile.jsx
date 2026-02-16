@@ -323,7 +323,7 @@ const ProfileMobile = () => {
                             />
                         </div>
 
-                        <h2 className="text-xl font-extrabold text-slate-900 text-center tracking-tight mb-2">{formatToTitleCase(user?.name) || 'Nama Siswa'}</h2>
+                        <h2 className="text-lg font-semibold text-gray-800 text-center tracking-tight mb-2">{formatToTitleCase(user?.name) || 'Nama Siswa'}</h2>
                         <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
                             {/* Class Badge */}
                             <div className={`px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-sm border ${(() => {

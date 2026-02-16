@@ -161,7 +161,7 @@ const StudentHeader = ({
                 <div className="flex flex-col">
                     {variant === 'profile' ? (
                         <>
-                            <h1 className="text-lg font-extrabold text-slate-900 leading-tight flex items-center gap-1">
+                            <h1 className="text-base font-semibold text-gray-800 leading-tight flex items-center gap-1">
                                 {greeting}
                             </h1>
                             <p className="text-[11px] text-slate-500 font-medium mt-0.5">{subGreeting}</p>
@@ -171,7 +171,7 @@ const StudentHeader = ({
                             {greeting && (
                                 <p className="text-[10px] text-blue-500 font-semibold tracking-wide mb-0.5">{greeting}</p>
                             )}
-                            <h2 className="text-base font-extrabold text-slate-800 leading-tight">
+                            <h2 className="text-sm font-semibold text-gray-800 leading-tight">
                                 {displayTitle}
                             </h2>
                             {(variant === 'dashboard' || propSubtitle) && (

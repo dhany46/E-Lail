@@ -79,7 +79,7 @@ const ProfileDesktop = () => {
         <div className="space-y-6">
             {/* Header */}
             <div className="bg-gradient-to-r from-blue-50/50 to-indigo-50/50 p-6 rounded-2xl shadow-sm border border-blue-100/50">
-                <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <h1 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                     <span className="text-3xl">👋</span>
                     Hai {studentInfo.name}!
                 </h1>
@@ -105,7 +105,7 @@ const ProfileDesktop = () => {
                             </div>
 
                             <div className="text-center md:text-left flex-1">
-                                <h2 className="text-xl font-bold text-gray-900 mb-2">{studentInfo.fullName}</h2>
+                                <h2 className="text-lg font-semibold text-gray-900 mb-2">{studentInfo.fullName}</h2>
                                 <div className="flex flex-row flex-wrap justify-center md:justify-start gap-2 mb-3">
                                     <span className="px-3 py-1.5 bg-blue-50 text-blue-600 text-xs font-bold rounded-lg border border-blue-100 flex items-center gap-1.5">
                                         <span className="material-symbols-outlined text-sm">school</span>
