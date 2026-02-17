@@ -31,14 +31,14 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: '/icon.webp',
+            src: '/icon.png',
             sizes: '192x192',
-            type: 'image/webp',
+            type: 'image/png',
           },
           {
-            src: '/icon.webp',
+            src: '/icon.png',
             sizes: '512x512',
-            type: 'image/webp',
+            type: 'image/png',
           },
           {
             src: '/icon-maskable-512x512.png',
