@@ -1,5 +1,9 @@
 {
   "appId": "com.bukulail.app",
   "appName": "JinGa Lail",
-  "webDir": "dist"
+  "webDir": "dist",
+  "server": {
+    "url": "https://e-lail.vercel.app",
+    "cleartext": true
+  }
 }
