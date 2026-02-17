@@ -140,8 +140,8 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast, isSyncing }) => {
                     </div>
                 </div>
 
-                <div className="mt-2.5 pt-2.5 border-t border-slate-50 flex flex-wrap items-center justify-between gap-y-3 gap-x-4">
-                    <div className="flex items-center gap-3">
+                <div className="mt-2.5 pt-2.5 border-t border-slate-50 flex items-center justify-between gap-x-2">
+                    <div className="flex items-center gap-2 min-w-0 flex-shrink overflow-hidden">
                         <span className="inline-flex items-center gap-1 text-[10.5px] text-slate-400 font-semibold bg-slate-50/50 px-1.5 py-0.5 rounded-md">
                             <FaCalendarDay className="text-[9px] opacity-70" />
                             {dateInfo.label}
@@ -153,11 +153,11 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast, isSyncing }) => {
                     </div>
 
                     {isPending ? (
-                        <div className="flex gap-2">
+                        <div className="flex gap-1.5 shrink-0">
                             <button
                                 onClick={handleRejectClick}
                                 disabled={isApproving || isRejecting}
-                                className={`px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all flex items-center gap-1 ${isRejecting ? 'bg-red-50 text-red-500' : 'bg-red-50/40 text-red-600 hover:bg-red-500 hover:text-white border border-red-100/30'}`}
+                                className={`px-2 py-1 rounded-lg font-bold text-[10px] transition-all flex items-center gap-1 ${isRejecting ? 'bg-red-50 text-red-500' : 'bg-red-50/40 text-red-600 hover:bg-red-500 hover:text-white border border-red-100/30'}`}
                             >
                                 <FaTimes className="text-[9px]" />
                                 <span>Tolak</span>
@@ -165,7 +165,7 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast, isSyncing }) => {
                             <button
                                 onClick={handleApprove}
                                 disabled={isApproving || isRejecting}
-                                className={`px-3.5 py-1.5 rounded-lg font-bold text-[11px] flex items-center gap-1.5 transition-all shadow-sm ${isApproving ? 'bg-emerald-600 text-white' : 'bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95'}`}
+                                className={`px-2.5 py-1 rounded-lg font-bold text-[10px] flex items-center gap-1 transition-all shadow-sm ${isApproving ? 'bg-emerald-600 text-white' : 'bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95'}`}
                             >
                                 {isApproving ? <FaSpinner className="animate-spin" /> : <FaCheck className="text-[9px]" />}
                                 <span>Setujui</span>
