@@ -155,7 +155,7 @@ const TeacherLayout = () => {
                         </div>
                         <div className="flex flex-col flex-1 min-w-0">
                             <span className="text-sm font-bold text-gray-800 truncate">{user?.name || 'Guru'}</span>
-                            <span className="text-[10px] text-gray-400 font-medium truncate">{user?.role || 'Pengajar'}</span>
+                            <span className="text-[10px] text-gray-400 font-medium truncate">{user?.dbRole || 'Pengajar'}</span>
                         </div>
                         <button
                             onClick={handleLogout}

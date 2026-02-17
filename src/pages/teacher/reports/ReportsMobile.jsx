@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { FaSearch, FaTimes, FaDownload, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import Toast from '@/components/ui/feedback/Toast';
@@ -27,7 +28,7 @@ const ReportManagementMobile = () => {
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
-    const itemsPerPage = 10; // Increased to 10 for better view
+    const itemsPerPage = 8;
 
     // Data State
     const [students, setStudents] = useState([]); // Current page students
@@ -63,6 +64,10 @@ const ReportManagementMobile = () => {
         const timer = setTimeout(() => {
             setDebouncedSearch(searchQuery);
             if (searchQuery !== debouncedSearch) setCurrentPage(1); // Reset page on new search
+            // Auto-switch to Riwayat when searching
+            if (searchQuery.trim() && filterStatus === 'pending') {
+                setFilterStatus('approved');
+            }
         }, 500);
         return () => clearTimeout(timer);
     }, [searchQuery]);
@@ -77,13 +82,13 @@ const ReportManagementMobile = () => {
         if (user && user.class) {
             setIsLoading(true);
             try {
-                // For 'pending' and 'approved': load ALL students (no pagination)
-                const noPagination = filterStatus === 'pending' || filterStatus === 'approved';
+                // For 'pending': load ALL students (no pagination)
+                const noPagination = filterStatus === 'pending';
                 const { students: fetchedStudents, total, counts: serverCounts } = await getStudentsByClassName(user.class, {
                     page: noPagination ? 1 : currentPage,
                     limit: noPagination ? 1000 : itemsPerPage,
                     search: debouncedSearch,
-                    filterStatus: filterStatus
+                    filterStatus: filterStatus === 'approved' ? 'all' : filterStatus
                 });
 
                 setStudents(fetchedStudents);
@@ -337,6 +342,11 @@ const ReportManagementMobile = () => {
             groups = groups.filter(g => g.pendingCount > 0 || exitingStudentIds.has(g.student.id));
         }
 
+        // Sort A-Z by name for approved/riwayat filter
+        if (filterStatus === 'approved') {
+            groups.sort((a, b) => (a.student.name || '').localeCompare(b.student.name || '', 'id'));
+        }
+
         return groups;
     }, [students, reports, filterStatus, exitingStudentIds]);
 
@@ -418,48 +428,38 @@ const ReportManagementMobile = () => {
                 </div>
 
                 <div className="relative z-10">
-                    <div className="flex justify-between items-start mb-6">
+                    <div className="flex justify-between items-center mb-4">
                         <div>
                             <p className="text-[10px] font-semibold text-white/70 uppercase tracking-wider mb-1">Kelas {user.class || ''}</p>
-                            <h1 className="text-3xl font-bold">Laporan Ibadah</h1>
+                            <h1 className="text-2xl font-bold">Laporan Ibadah</h1>
                         </div>
-                        <div className="flex gap-2">
-                            <button
-                                onClick={() => setIsSearchOpen(!isSearchOpen)}
-                                className={`size-10 rounded-xl flex items-center justify-center transition-all ${isSearchOpen ? 'bg-white text-indigo-600' : 'bg-white/20 text-white hover:bg-white/30'}`}
-                            >
-                                <span className="material-symbols-outlined text-xl">search</span>
-                            </button>
-                            <button
-                                onClick={() => setIsExportModalOpen(true)}
-                                className="size-10 rounded-xl bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-all"
-                            >
-                                <span className="material-symbols-outlined text-xl">download</span>
-                            </button>
-                        </div>
+                        <button
+                            onClick={() => setIsExportModalOpen(true)}
+                            className="size-10 rounded-xl bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-all"
+                        >
+                            <FaDownload className="text-base" />
+                        </button>
                     </div>
 
-                    {/* Expandable Search Bar inside Hero */}
-                    {isSearchOpen && (
-                        <div className="relative animate-in slide-in-from-top-2 fade-in duration-300">
-                            <input
-                                type="text"
-                                placeholder="Cari nama siswa..."
-                                autoFocus
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-5 pr-10 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder:text-blue-100/70 focus:outline-none focus:bg-white/20 transition-all backdrop-blur-sm"
-                            />
-                            {searchQuery && (
-                                <button
-                                    onClick={() => setSearchQuery('')}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white"
-                                >
-                                    <span className="material-symbols-outlined text-sm">close</span>
-                                </button>
-                            )}
-                        </div>
-                    )}
+                    {/* Search Bar - Always Visible */}
+                    <div className="relative">
+                        <FaSearch className="text-[12px] text-blue-100/70 absolute left-3 top-1/2 -translate-y-1/2 z-10" />
+                        <input
+                            type="text"
+                            placeholder="Cari nama siswa..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full pl-9 pr-8 py-1.5 bg-white/10 border border-white/20 rounded-lg text-xs text-white placeholder:text-blue-100/60 focus:outline-none focus:bg-white/20 focus:border-white/30 transition-all backdrop-blur-sm"
+                        />
+                        {searchQuery && (
+                            <button
+                                onClick={() => setSearchQuery('')}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white"
+                            >
+                                <FaTimes className="text-xs" />
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
 
@@ -474,7 +474,7 @@ const ReportManagementMobile = () => {
                         }`}
                 >
                     <span className={`material-symbols-outlined text-lg ${filterStatus === 'pending' ? 'text-amber-500 fill-current' : 'text-slate-400'}`}>assignment_late</span>
-                    Menunggu {counts.pending > 0 && `(${counts.pending})`}
+                    Perlu Verifikasi {counts.pending > 0 && `(${counts.pending})`}
                 </button>
 
                 {/* Disetujui */}
@@ -486,7 +486,7 @@ const ReportManagementMobile = () => {
                         }`}
                 >
                     <span className={`material-symbols-outlined text-lg ${filterStatus === 'approved' ? 'text-emerald-500 fill-current' : 'text-slate-400'}`}>check_circle</span>
-                    Disetujui {counts.approved > 0 && `(${counts.approved})`}
+                    Riwayat
                 </button>
             </div>
 
@@ -526,7 +526,7 @@ const ReportManagementMobile = () => {
             ) : (
                 <>
                     {/* Student List */}
-                    <div className="space-y-3 min-h-[400px]">
+                    <div className="space-y-1.5 min-h-[400px]">
                         {processedGroups.length > 0 ? (
                             processedGroups.map((group) => {
                                 const isAnimatingOut = animatingOutIds.has(group.student.id);
@@ -572,30 +572,24 @@ const ReportManagementMobile = () => {
                         )}
                     </div>
 
-                    {/* Pagination - hidden for 'pending' and 'approved' filters (all loaded at once) */}
-                    {totalPages > 1 && filterStatus !== 'pending' && filterStatus !== 'approved' && (
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-                            <p className="text-xs font-bold text-gray-400 order-2 md:order-1">
-                                {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, totalStudents)} dari {totalStudents}
-                            </p>
-
-                            <div className="flex items-center gap-2 order-1 md:order-2">
-                                <button
-                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                    disabled={currentPage === 1}
-                                    className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50"
-                                >
-                                    <span className="material-symbols-outlined text-sm">chevron_left</span>
-                                </button>
-                                <span className="text-xs font-bold text-gray-600 px-2">Halaman {currentPage}</span>
-                                <button
-                                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                    disabled={currentPage === totalPages}
-                                    className="size-8 rounded-lg border border-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-50"
-                                >
-                                    <span className="material-symbols-outlined text-sm">chevron_right</span>
-                                </button>
-                            </div>
+                    {/* Pagination - hidden for 'pending' filter (all loaded at once) */}
+                    {totalPages > 1 && filterStatus !== 'pending' && (
+                        <div className="flex items-center justify-center gap-2 py-2">
+                            <button
+                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                disabled={currentPage === 1}
+                                className="size-7 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-40"
+                            >
+                                <FaChevronLeft className="text-[8px]" />
+                            </button>
+                            <span className="text-[10px] font-bold text-gray-500 min-w-[50px] text-center">{currentPage} / {totalPages}</span>
+                            <button
+                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                disabled={currentPage === totalPages}
+                                className="size-7 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-40"
+                            >
+                                <FaChevronRight className="text-[8px]" />
+                            </button>
                         </div>
                     )}
 

@@ -30,7 +30,7 @@ const getGreetingMessage = (variant, user) => {
         else subGreeting = 'Selamat malam, istirahat yang cukup. 🌙';
     } else if (variant === 'simple') {
         title = `${prefix} ${firstName}`;
-        subGreeting = user?.class ? `Wali Kelas ${user.class}` : 'Guru';
+        subGreeting = user?.dbRole ? `${user.dbRole}${user.class ? ` ${user.class}` : ''}` : 'Guru';
     }
 
     return { greeting, subGreeting, title };
