@@ -62,6 +62,7 @@ const ConfirmModal = ({
         <div
             className={`fixed inset-0 z-[9999] flex items-center justify-center p-5 bg-slate-900/50 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`}
             onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+            style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}
         >
             <div className={`bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 transform transition-all duration-300 ${isOpen ? 'scale-100 translate-y-0' : 'scale-95 translate-y-4'}`}>
 
@@ -70,7 +71,7 @@ const ConfirmModal = ({
                         {typeConfig.icon}
                     </div>
 
-                    <h3 className="text-lg font-bold text-gray-900 mb-2">{title}</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">{title}</h3>
                     <p className="text-sm text-gray-500 mb-6 leading-relaxed">
                         {message}
                     </p>
@@ -78,13 +79,13 @@ const ConfirmModal = ({
                     <div className="flex gap-3 w-full">
                         <button
                             onClick={onClose}
-                            className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl transition-colors text-sm"
+                            className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl transition-colors text-sm"
                         >
                             {cancelText}
                         </button>
                         <button
                             onClick={onConfirm}
-                            className={`flex-1 py-3 ${typeConfig.confirmBtn} text-white font-bold rounded-xl transition-all shadow-lg active:scale-95 text-sm`}
+                            className={`flex-1 py-3 ${typeConfig.confirmBtn} text-white rounded-xl transition-all shadow-lg active:scale-95 text-sm`}
                         >
                             {confirmText}
                         </button>

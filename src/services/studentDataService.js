@@ -195,7 +195,7 @@ const getCachedClassId = async (className) => {
     return data.id;
 };
 
-export const getStudentsByClassName = async (className, { page = 1, limit = 10, search = '', filterStatus = 'all' } = {}) => {
+export const getStudentsByClassName = async (className, { page = 1, limit = 10, search = '', filterStatus = 'all', cursor = null } = {}) => {
     if (!className) return { students: [], total: 0, counts: { pending: 0, approved: 0 } };
 
     const from = (page - 1) * limit;
@@ -235,6 +235,19 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
         approved: approvedStudentIds.size
     };
 
+    // Safety: If requesting a page beyond available data, return empty immediately
+    // This prevents Supabase 416 Range Not Satisfiable error
+    let effectiveTotal = totalClassStudents;
+    if (filterStatus === 'pending') effectiveTotal = pendingStudentIds.size;
+    else if (filterStatus === 'approved') effectiveTotal = approvedStudentIds.size;
+
+    if (from >= effectiveTotal && effectiveTotal > 0) {
+        return { students: [], total: effectiveTotal, counts };
+    }
+    if (effectiveTotal === 0 && from > 0) {
+        return { students: [], total: 0, counts };
+    }
+
     // 5. Build filtered student query
     let studentQuery = supabase
         .from('students')
@@ -256,8 +269,20 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
         studentQuery = studentQuery.in('id', ids.length > 0 ? ids : ['00000000-0000-0000-0000-000000000000']);
     }
 
-    // 6. Apply pagination
-    studentQuery = studentQuery.order('name').range(from, to);
+    // 6. Apply pagination (Cursor-based priority, fallback to offset)
+    studentQuery = studentQuery.order('name', { ascending: true });
+
+    if (cursor) {
+        studentQuery = studentQuery.gt('name', cursor);
+    } else {
+        // Only apply range if no cursor (first page)
+        studentQuery = studentQuery.range(from, to);
+    }
+
+    // Always limit if cursor is used or just to be safe
+    if (cursor) {
+        studentQuery = studentQuery.limit(limit);
+    }
 
     const { data: students, count, error: studentError } = await studentQuery;
 

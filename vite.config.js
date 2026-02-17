@@ -14,7 +14,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.png', 'logo.png'],
+      includeAssets: ['icon.webp', 'logo.webp'],
       manifest: {
         name: 'JinGa Lail',
         short_name: 'JinGa Lail',
@@ -45,7 +45,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,webp}'],
         runtimeCaching: [
           {
             // Cache Google Fonts

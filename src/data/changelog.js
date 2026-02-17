@@ -18,6 +18,22 @@
 
 const changelog = [
     {
+        version: "1.4.2",
+        date: "2026-02-17",
+        title: "Standardisasi & Refinement UI",
+        changes: {
+            added: [
+                "Tombol navigasi tutup pada modal Riwayat Pembaruan",
+            ],
+            fixed: [],
+            improved: [
+                "Transisi ke native system font untuk performa dan look yang lebih konsisten",
+                "Penyelerasan bobot tipografi (weight) pada seluruh komponen modal",
+                "Lokalisasi bahasa Indonesia pada dialog konfirmasi agar lebih natural",
+            ],
+        },
+    },
+    {
         version: "1.4.1",
         date: "2026-02-17",
         title: "Optimasi UI & Interaksi Siswa",

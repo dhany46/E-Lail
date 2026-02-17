@@ -241,7 +241,10 @@ const EditStudentModal = ({ isOpen, onClose, student, onUpdate }) => {
     if (!isOpen) return null;
 
     return ReactDOM.createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+        <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+            style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}
+        >
             {/* Backdrop */}
             <div
                 className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
@@ -265,8 +268,8 @@ const EditStudentModal = ({ isOpen, onClose, student, onUpdate }) => {
                             <User size={20} />
                         </div>
                         <div>
-                            <h3 className="text-lg font-extrabold text-slate-800 tracking-tight">Edit Detail Siswa</h3>
-                            <p className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Update Profil & Kontak</p>
+                            <h3 className="text-lg font-semibold text-slate-800 tracking-tight">Edit Detail Siswa</h3>
+                            <p className="text-slate-400 text-[10px] uppercase tracking-wider">Update Profil & Kontak</p>
                         </div>
                     </div>
                     <button
@@ -283,14 +286,14 @@ const EditStudentModal = ({ isOpen, onClose, student, onUpdate }) => {
                         <div className="shrink-0 text-amber-500 mt-0.5">
                             <CheckCircle size={14} />
                         </div>
-                        <p className="text-[11px] font-medium text-amber-800 leading-relaxed">
+                        <p className="text-[11px] text-amber-800 leading-relaxed">
                             Pastikan data sesuai dengan dokumen resmi untuk keperluan pelaporan dan raport semester.
                         </p>
                     </div>
 
                     {/* Nama Section */}
                     <div className="space-y-2">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] ml-1">Nama Lengkap</label>
+                        <label className="text-[10px] text-slate-400 uppercase tracking-[0.1em] ml-1">Nama Lengkap</label>
                         <div className="relative group">
                             <User size={16} className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${errors.name ? 'text-rose-400' : 'text-slate-400 group-focus-within:text-blue-500'}`} />
                             <input
@@ -298,16 +301,16 @@ const EditStudentModal = ({ isOpen, onClose, student, onUpdate }) => {
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                 placeholder="Nama lengkap siswa"
-                                className={`w-full pl-11 pr-4 py-3.5 bg-slate-50/50 border rounded-2xl text-[14px] font-bold outline-none transition-all ${errors.name ? 'border-rose-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-50' : 'border-slate-100 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50'}`}
+                                className={`w-full pl-11 pr-4 py-3.5 bg-slate-50/50 border rounded-2xl text-[14px] outline-none transition-all ${errors.name ? 'border-rose-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-50' : 'border-slate-100 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50'}`}
                             />
                         </div>
-                        {errors.name && <p className="text-[10px] font-bold text-rose-500 ml-1">{errors.name}</p>}
+                        {errors.name && <p className="text-[10px] text-rose-500 ml-1">{errors.name}</p>}
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                         {/* NIS Section */}
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] ml-1">NIS</label>
+                            <label className="text-[10px] text-slate-400 uppercase tracking-[0.1em] ml-1">NIS</label>
                             <div className="relative group">
                                 <Badge size={16} className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${errors.nis ? 'text-rose-400' : 'text-slate-400 group-focus-within:text-blue-500'}`} />
                                 <input
@@ -315,21 +318,21 @@ const EditStudentModal = ({ isOpen, onClose, student, onUpdate }) => {
                                     value={formData.nis}
                                     onChange={(e) => setFormData({ ...formData, nis: e.target.value })}
                                     placeholder="NIS"
-                                    className={`w-full pl-11 pr-4 py-3.5 bg-slate-50/50 border rounded-2xl text-[14px] font-bold outline-none transition-all ${errors.nis ? 'border-rose-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-50' : 'border-slate-100 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50'}`}
+                                    className={`w-full pl-11 pr-4 py-3.5 bg-slate-50/50 border rounded-2xl text-[14px] outline-none transition-all ${errors.nis ? 'border-rose-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-50' : 'border-slate-100 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50'}`}
                                 />
                             </div>
                         </div>
 
                         {/* Gender Section */}
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] ml-1">Gender</label>
+                            <label className="text-[10px] text-slate-400 uppercase tracking-[0.1em] ml-1">Gender</label>
                             <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
                                 {['Laki-laki', 'Perempuan'].map((g) => (
                                     <button
                                         key={g}
                                         type="button"
                                         onClick={() => setFormData({ ...formData, gender: g })}
-                                        className={`flex-1 py-2.5 rounded-lg text-[13px] font-bold transition-all duration-200 ${formData.gender === g
+                                        className={`flex-1 py-2.5 rounded-lg text-[13px] transition-all duration-200 ${formData.gender === g
                                             ? 'bg-white text-blue-600 shadow-sm'
                                             : 'text-slate-400 hover:text-slate-600'}`}
                                     >
@@ -343,7 +346,7 @@ const EditStudentModal = ({ isOpen, onClose, student, onUpdate }) => {
                     <div className="grid grid-cols-2 gap-4">
                         {/* Birth Place Section */}
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] ml-1">Tempat Lahir</label>
+                            <label className="text-[10px] text-slate-400 uppercase tracking-[0.1em] ml-1">Tempat Lahir</label>
                             <div className="relative group">
                                 <MapPin size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
                                 <input
@@ -351,18 +354,18 @@ const EditStudentModal = ({ isOpen, onClose, student, onUpdate }) => {
                                     value={formData.birthPlace}
                                     onChange={(e) => setFormData({ ...formData, birthPlace: e.target.value })}
                                     placeholder="Kota"
-                                    className="w-full pl-11 pr-4 py-3.5 bg-slate-50/50 border border-slate-100 rounded-2xl text-[14px] font-bold outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                                    className="w-full pl-11 pr-4 py-3.5 bg-slate-50/50 border border-slate-100 rounded-2xl text-[14px] outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
                                 />
                             </div>
                         </div>
 
                         {/* Birth Date Section - Custom Date Picker */}
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] ml-1">Tanggal Lahir</label>
+                            <label className="text-[10px] text-slate-400 uppercase tracking-[0.1em] ml-1">Tanggal Lahir</label>
                             <button
                                 type="button"
                                 onClick={() => setIsDatePickerOpen(true)}
-                                className="w-full pl-11 pr-4 py-3.5 bg-slate-50/50 border border-slate-100 rounded-2xl text-[14px] font-bold outline-none transition-all hover:border-blue-300 hover:bg-white text-left relative"
+                                className="w-full pl-11 pr-4 py-3.5 bg-slate-50/50 border border-slate-100 rounded-2xl text-[14px] outline-none transition-all hover:border-blue-300 hover:bg-white text-left relative"
                             >
                                 <Calendar size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                                 <span className={formData.birthDate ? 'text-slate-800' : 'text-slate-400'}>
@@ -374,17 +377,17 @@ const EditStudentModal = ({ isOpen, onClose, student, onUpdate }) => {
 
                     {/* Parent Phone Section */}
                     <div className="space-y-2">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] ml-1">WhatsApp Wali Murid</label>
+                        <label className="text-[10px] text-slate-400 uppercase tracking-[0.1em] ml-1">WhatsApp Wali Murid</label>
                         <div className="relative group">
                             <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pr-2 border-r border-slate-200">
-                                <span className="text-[12px] font-bold text-slate-400">+62</span>
+                                <span className="text-[12px] text-slate-400">+62</span>
                             </div>
                             <input
                                 type="tel"
                                 value={formData.parentPhone ? formData.parentPhone.replace(/^\+?62|^0/, '') : ''}
                                 onChange={(e) => setFormData({ ...formData, parentPhone: e.target.value.replace(/\D/g, '') })}
                                 placeholder="81234567890"
-                                className="w-full pl-16 pr-4 py-3.5 bg-slate-50/50 border border-slate-100 rounded-2xl text-[14px] font-bold outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                                className="w-full pl-16 pr-4 py-3.5 bg-slate-50/50 border border-slate-100 rounded-2xl text-[14px] outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
                             />
                         </div>
                     </div>
@@ -395,14 +398,14 @@ const EditStudentModal = ({ isOpen, onClose, student, onUpdate }) => {
                     <button
                         onClick={onClose}
                         disabled={isSaving}
-                        className="flex-1 py-3 rounded-2xl text-sm font-bold text-slate-500 bg-slate-50 hover:bg-slate-100 transition-all disabled:opacity-50"
+                        className="flex-1 py-3 rounded-2xl text-sm text-slate-500 bg-slate-50 hover:bg-slate-100 transition-all disabled:opacity-50"
                     >
                         Batal
                     </button>
                     <button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="flex-[2] py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm font-black shadow-xl shadow-blue-200 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                        className="flex-[2] py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm shadow-xl shadow-blue-200 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                         {isSaving ? (
                             <div className="size-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -415,7 +418,7 @@ const EditStudentModal = ({ isOpen, onClose, student, onUpdate }) => {
                     </button>
                 </div>
             </div>
-        </div>,
+        </div >,
         document.body
     );
 };

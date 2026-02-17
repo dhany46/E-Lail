@@ -21,7 +21,7 @@ const ReportManagementMobile = () => {
 
     // UI State
     const [toast, setToast] = useState(null);
-    const [currentPage, setCurrentPage] = useState(1);
+    const [lastCursor, setLastCursor] = useState(null); // Cursor-based pagination (last student name)
     const [filterStatus, setFilterStatus] = useState('pending'); // Default to pending for better flow
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState(''); // Debounce for server search
@@ -39,7 +39,31 @@ const ReportManagementMobile = () => {
     const [exitingStudentIds, setExitingStudentIds] = useState(new Set());
     const [animatingOutIds, setAnimatingOutIds] = useState(new Set());
 
-    // Trigger exit animation for a student card (two-phase: keep visible → animate out → remove)
+    // Infinite Scroll State
+    const [hasMore, setHasMore] = useState(true);
+    const [isFetchingMore, setIsFetchingMore] = useState(false);
+    const observer = useRef();
+
+    const lastStudentElementRef = (node) => {
+        if (isLoading || isFetchingMore) return;
+        if (observer.current) observer.current.disconnect();
+
+        observer.current = new IntersectionObserver(entries => {
+            if (entries[0].isIntersecting && hasMore) {
+                // Set cursor to the name of the last loaded student
+                const lastStudent = processedGroups[processedGroups.length - 1]; // This might be risky if processedGroups changes
+                // Better to use state 'students'
+                const lastLoadedStudent = students[students.length - 1];
+                if (lastLoadedStudent) {
+                    setLastCursor(lastLoadedStudent.name);
+                }
+            }
+        });
+
+        if (node) observer.current.observe(node);
+    };
+
+    // Trigger exit animation for a student card
     const triggerExitAnimation = (studentId) => {
         // Phase 1: Mark as exiting (keeps card in processedGroups)
         setExitingStudentIds(prev => new Set(prev).add(studentId));
@@ -63,7 +87,7 @@ const ReportManagementMobile = () => {
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(searchQuery);
-            if (searchQuery !== debouncedSearch) setCurrentPage(1); // Reset page on new search
+            if (searchQuery !== debouncedSearch) setLastCursor(null); // Reset cursor on new search
             // Auto-switch to Riwayat when searching
             if (searchQuery.trim() && filterStatus === 'pending') {
                 setFilterStatus('approved');
@@ -74,54 +98,72 @@ const ReportManagementMobile = () => {
 
     // Reset pagination on filter change
     useEffect(() => {
-        setCurrentPage(1);
+        setLastCursor(null);
     }, [filterStatus]);
 
     // Load Data
     const fetchData = async () => {
-        if (user && user.class) {
+        if (!user || !user.class) return;
+
+        // Determine if this is a fresh load or a load more
+        const isFreshLoad = !lastCursor;
+
+        if (isFreshLoad) {
             setIsLoading(true);
-            try {
-                // For 'pending': load ALL students (no pagination)
-                const noPagination = filterStatus === 'pending';
-                const { students: fetchedStudents, total, counts: serverCounts } = await getStudentsByClassName(user.class, {
-                    page: noPagination ? 1 : currentPage,
-                    limit: noPagination ? 1000 : itemsPerPage,
-                    search: debouncedSearch,
-                    filterStatus: filterStatus === 'approved' ? 'all' : filterStatus
-                });
+        } else {
+            setIsFetchingMore(true);
+        }
 
-                setStudents(fetchedStudents);
-                setTotalStudents(total);
-                setCounts(serverCounts);
+        try {
+            // Apply pagination with Cursor if available
+            const { students: fetchedStudents, total, counts: serverCounts } = await getStudentsByClassName(user.class, {
+                page: 1, // Page arg is still passed but ignored if cursor is present
+                limit: itemsPerPage,
+                search: debouncedSearch,
+                filterStatus: filterStatus === 'approved' ? 'all' : filterStatus,
+                cursor: lastCursor
+            });
 
-                if (fetchedStudents.length === 0) {
-                    setIsLoading(false);
+            // Update Counts only on fresh load or if we want to keep them synced
+            if (isFreshLoad || serverCounts) {
+                setCounts(prev => ({ ...prev, ...serverCounts }));
+            }
+
+            setTotalStudents(total);
+            setHasMore(fetchedStudents.length === itemsPerPage);
+
+            if (fetchedStudents.length === 0) {
+                if (isFreshLoad) {
+                    setStudents([]);
                     setReports([]);
-                    return;
                 }
+                return;
+            }
 
-                const studentIds = fetchedStudents.map(s => s.id);
+            // Update Students State
+            setStudents(prev => isFreshLoad ? fetchedStudents : [...prev, ...fetchedStudents]);
 
-                // 2. Get Activities for THESE students
-                // For 'pending' filter: only load 'Menunggu' activities (not all history)
-                // For other filters: limit to 7 days for performance
-                const fetchOptions = { limit: 1000 };
-                if (filterStatus === 'pending') {
-                    fetchOptions.status = 'Menunggu'; // Only fetch pending activities
-                } else if (filterStatus === 'approved') {
-                    fetchOptions.status = 'Disetujui'; // Only fetch approved activities
-                } else {
-                    const sevenDaysAgo = new Date();
-                    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-                    fetchOptions.dateFrom = sevenDaysAgo.toISOString().split('T')[0];
-                }
+            // 2. Get Activities for THESE NEW students
+            const studentIds = fetchedStudents.map(s => s.id);
+            const fetchOptions = { limit: 1000 };
 
-                const realActivities = await fetchActivitiesForStudents(studentIds, fetchOptions);
+            if (filterStatus === 'pending') {
+                fetchOptions.status = 'Menunggu';
+            } else if (filterStatus === 'approved') {
+                fetchOptions.status = 'Disetujui';
+            } else {
+                const sevenDaysAgo = new Date();
+                sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+                fetchOptions.dateFrom = sevenDaysAgo.toISOString().split('T')[0];
+            }
 
-                setReports(realActivities);
+            const realActivities = await fetchActivitiesForStudents(studentIds, fetchOptions);
 
-                // Store initial sort order (most pending first) — only on fresh data load
+            // Update Reports State
+            setReports(prev => isFreshLoad ? realActivities : [...prev, ...realActivities]);
+
+            // Store initial sort order — only on fresh data load
+            if (isFreshLoad) {
                 const actMap = {};
                 realActivities.forEach(r => {
                     if (!actMap[r.studentId]) actMap[r.studentId] = [];
@@ -133,15 +175,14 @@ const ReportManagementMobile = () => {
                     .sort((a, b) => b.pending !== a.pending ? b.pending - a.pending : 0)
                     .forEach((s, idx) => { order[s.id] = idx; });
                 initialOrderRef.current = order;
-
-
-
-            } catch (e) {
-                console.error("Error loading report data:", e);
-                showToast("Gagal memuat data laporan", "error");
-            } finally {
-                setIsLoading(false);
             }
+
+        } catch (e) {
+            console.error("Error loading report data:", e);
+            showToast("Gagal memuat data laporan", "error");
+        } finally {
+            setIsLoading(false);
+            setIsFetchingMore(false);
         }
     };
 
@@ -150,7 +191,7 @@ const ReportManagementMobile = () => {
     // Re-fetch when page/search/filter changes
     useEffect(() => {
         fetchData();
-    }, [user, currentPage, debouncedSearch, filterStatus]);
+    }, [user, lastCursor, debouncedSearch, filterStatus]);
 
     const showToast = (message, type = 'success') => {
         setToast({ message, type });
@@ -190,7 +231,6 @@ const ReportManagementMobile = () => {
         // Server call
         const success = await updateActivity(reportId, { status: 'Disetujui' });
         if (success) {
-            showToast('Laporan berhasil disetujui', 'success');
             clearLeaderboardCache();
         } else {
             // Rollback on failure
@@ -528,11 +568,12 @@ const ReportManagementMobile = () => {
                     {/* Student List */}
                     <div className="space-y-1.5 min-h-[400px]">
                         {processedGroups.length > 0 ? (
-                            processedGroups.map((group) => {
+                            processedGroups.map((group, index) => {
                                 const isAnimatingOut = animatingOutIds.has(group.student.id);
                                 return (
                                     <div
                                         key={group.student.id}
+                                        ref={index === processedGroups.length - 1 ? lastStudentElementRef : null}
                                         style={{
                                             transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
                                             opacity: isAnimatingOut ? 0 : 1,
@@ -554,6 +595,7 @@ const ReportManagementMobile = () => {
                                         />
                                     </div>
                                 );
+
                             })
                         ) : (
                             <div className="py-20 flex flex-col items-center justify-center text-center">
@@ -573,38 +615,32 @@ const ReportManagementMobile = () => {
                     </div>
 
                     {/* Pagination - hidden for 'pending' filter (all loaded at once) */}
-                    {totalPages > 1 && filterStatus !== 'pending' && (
-                        <div className="flex items-center justify-center gap-2 py-2">
-                            <button
-                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                disabled={currentPage === 1}
-                                className="size-7 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-40"
-                            >
-                                <FaChevronLeft className="text-[8px]" />
-                            </button>
-                            <span className="text-[10px] font-bold text-gray-500 min-w-[50px] text-center">{currentPage} / {totalPages}</span>
-                            <button
-                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                disabled={currentPage === totalPages}
-                                className="size-7 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-gray-50 disabled:opacity-40"
-                            >
-                                <FaChevronRight className="text-[8px]" />
-                            </button>
+
+                    {/* Infinite Scroll Loader */}
+                    {isFetchingMore && (
+                        <div className="py-4 flex justify-center">
+                            <div className="size-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
                         </div>
                     )}
 
 
-                </>
-            )}
 
-            {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+                </>
+            )
+            }
+
+            {toast && (
+                <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[9999] w-full flex justify-center px-4 pointer-events-none">
+                    <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
+                </div>
+            )}
 
             <ExportConfigModal
                 isOpen={isExportModalOpen}
                 onClose={() => setIsExportModalOpen(false)}
                 onExport={handleExportWithConfig}
             />
-        </div>
+        </div >
     );
 };
 

@@ -178,6 +178,15 @@ const TeacherLayout = () => {
                 <TeacherHeader
                     user={user}
                     variant={isDashboard ? 'dashboard' : 'simple'}
+                    greeting={(() => {
+                        const path = location.pathname;
+                        if (path === '/teacher/dashboard') return 'Assalamualaikum 👋';
+                        if (path === '/teacher/reports') return 'Bismillah, cek laporan hari ini? 📋';
+                        if (path === '/teacher/students') return 'Mari pantau perkembangan siswa 👨‍🎓';
+                        if (path === '/teacher/leaderboard') return 'Masya Allah, lihat prestasi siswa! 🏆';
+                        if (path === '/teacher/settings') return 'Atur profil & preferensi anda ⚙️';
+                        return 'Assalamualaikum 👋';
+                    })()}
                 />
 
                 <div className={`flex-1 ${isDashboard ? 'overflow-y-auto scrollbar-hide scroll-smooth overscroll-y-auto p-4 md:p-8 pb-24 md:overflow-hidden md:p-0' : 'overflow-y-auto scrollbar-hide scroll-smooth overscroll-y-auto p-4 md:p-8 pb-24'} md:pb-8`}>

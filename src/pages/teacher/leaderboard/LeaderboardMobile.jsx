@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/auth/AuthContext';
-import { getLeaderboard, formatLastUpdate } from '@/services/leaderboardService';
+import { formatLastUpdate } from '@/services/leaderboardService';
+import { getClassLeaderboard } from '@/services/dashboardService';
 import { motion, AnimatePresence } from 'framer-motion';
 import Toast from '@/components/ui/feedback/Toast';
 import LeaderboardItem from '@/components/teacher/leaderboard/LeaderboardItem';
@@ -12,25 +13,15 @@ const TeacherLeaderboardMobile = () => {
     const [leaderboardData, setLeaderboardData] = useState([]);
     const [lastUpdate, setLastUpdate] = useState('');
     const [isLoading, setIsLoading] = useState(true);
-    const [searchQuery, setSearchQuery] = useState('');
     const [toast, setToast] = useState(null);
-
-    // Filtered data based on search query
-    const filteredData = useMemo(() => {
-        if (!searchQuery.trim()) return leaderboardData;
-        return leaderboardData.filter(student =>
-            student.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-    }, [leaderboardData, searchQuery]);
 
     useEffect(() => {
         const loadData = async () => {
             if (!user) return;
             setIsLoading(true);
             try {
-                // Teachers always see their own class's leaderboard
-                // Period is hardcoded to 'semester' as weekly filter is removed
-                const result = await getLeaderboard('semester', 'class', user);
+                // Optimized: Use RPC to fetch full class leaderboard
+                const result = await getClassLeaderboard(user.class);
                 setLeaderboardData(result.data);
                 setLastUpdate(formatLastUpdate(result.timestamp));
             } catch (error) {
@@ -49,8 +40,6 @@ const TeacherLeaderboardMobile = () => {
         window.scrollTo(0, 0);
     }, []);
 
-
-
     if (isLoading) {
         return (
             <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
@@ -64,63 +53,50 @@ const TeacherLeaderboardMobile = () => {
 
     return (
         <div className="min-h-screen bg-gray-50 font-sans pb-32">
-            {/* Clean Header */}
-            <div className="bg-white border-b border-gray-100 sticky top-0 z-30">
-                <div className="px-4 py-3 flex items-center gap-3">
-                    <button
-                        onClick={() => navigate(-1)}
-                        className="size-9 rounded-xl bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-gray-600 active:scale-95 transition-all"
-                    >
-                        <span className="material-symbols-outlined text-xl">arrow_back</span>
-                    </button>
-                    <div className="flex-1">
-                        <h1 className="text-gray-800 font-bold text-lg leading-tight">Papan Peringkat</h1>
-                        <div className="flex items-center gap-1.5 text-gray-500 text-[11px] font-medium mt-0.5">
-                            <span>{user?.class || 'Kelas'}</span>
-                            <span className="size-1 rounded-full bg-gray-300"></span>
-                            <span className="text-indigo-500 font-bold">Semester Berjalan</span>
-                        </div>
+            {/* Dashboard Hero Style Header */}
+            <div className="px-4 pt-4 mb-6">
+                <div className="bg-gradient-to-r from-indigo-600 to-blue-600 p-5 rounded-2xl text-white ring-1 ring-indigo-700/50 shadow-lg shadow-indigo-500/20 relative overflow-hidden">
+                    {/* Decorative Elements (Exact Match to Dashboard) */}
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2"></div>
+                    <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2"></div>
+                    <div className="absolute top-4 right-20 w-2 h-2 bg-white/30 rounded-full"></div>
+                    <div className="absolute top-8 right-12 w-1.5 h-1.5 bg-white/20 rounded-full"></div>
+                    <div className="absolute bottom-8 right-8 w-3 h-3 bg-white/15 rounded-full"></div>
+                    <div className="absolute top-1/2 right-1/3 w-1 h-1 bg-white/25 rounded-full"></div>
+
+                    {/* Wave Pattern */}
+                    <div className="absolute bottom-0 left-0 right-0 h-12 opacity-10">
+                        <svg viewBox="0 0 400 50" preserveAspectRatio="none" className="w-full h-full">
+                            <path d="M0,25 Q50,0 100,25 T200,25 T300,25 T400,25 V50 H0 Z" fill="white" />
+                        </svg>
                     </div>
-                    <div className="flex items-center gap-1 bg-indigo-50 px-3 py-1.5 rounded-full border border-indigo-100">
-                        <span className="material-symbols-outlined text-indigo-500 text-sm">groups</span>
-                        <span className="text-indigo-600 text-xs font-bold">{leaderboardData.length}</span>
+
+                    {/* Content */}
+                    <div className="flex items-center justify-between relative z-10">
+                        <div>
+                            <p className="text-[10px] font-semibold text-white/70 uppercase tracking-wider mb-1">
+                                Kelas {user?.class || 'Kelas'}
+                            </p>
+                            <h3 className="text-2xl font-bold">Papan Peringkat</h3>
+                            <div className="flex items-center gap-1.5 mt-2 text-white/80">
+                                <span className="material-symbols-outlined text-sm">school</span>
+                                <span className="text-xs font-medium">Semester Berjalan</span>
+                            </div>
+                        </div>
+                        <div className="flex flex-col items-center justify-center bg-white/10 w-14 h-14 rounded-xl backdrop-blur-sm border border-white/10 shadow-sm">
+                            <span className="text-xl font-bold text-white">{leaderboardData.length}</span>
+                            <span className="text-[8px] font-bold text-white/70 uppercase tracking-wider">Siswa</span>
+                        </div>
                     </div>
                 </div>
             </div>
 
             {/* Content Area */}
-            <div className="px-4 pt-4">
-                {/* Search Box */}
-                <div className="bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-100 mb-4 flex items-center gap-3">
-                    <span className="material-symbols-outlined text-gray-400 text-xl">search</span>
-                    <input
-                        type="text"
-                        placeholder="Cari siswa..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="flex-1 bg-transparent border-none outline-none text-sm font-medium text-gray-700 placeholder:text-gray-300"
-                    />
-                    {searchQuery && (
-                        <button
-                            onClick={() => setSearchQuery('')}
-                            className="size-6 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-200 hover:text-gray-600 transition-colors"
-                        >
-                            <span className="material-symbols-outlined text-sm">close</span>
-                        </button>
-                    )}
-                </div>
-
-                {/* Results Count */}
-                {searchQuery && (
-                    <p className="text-xs text-gray-400 font-medium mb-3 px-1">
-                        {filteredData.length} siswa ditemukan
-                    </p>
-                )}
-
+            <div className="px-4">
                 {/* List Items */}
                 <div className="space-y-2">
                     <AnimatePresence mode='popLayout'>
-                        {filteredData.map((student, index) => (
+                        {leaderboardData.map((student, index) => (
                             <motion.div
                                 key={student.id}
                                 layout
@@ -133,15 +109,14 @@ const TeacherLeaderboardMobile = () => {
                         ))}
                     </AnimatePresence>
 
-                    {filteredData.length === 0 && (
+                    {leaderboardData.length === 0 && (
                         <div className="py-20 text-center">
                             <span className="material-symbols-outlined text-4xl text-gray-200 mb-2">person_search</span>
-                            <p className="text-[11px] font-black text-gray-300 uppercase tracking-widest">Siswa tidak ditemukan</p>
+                            <p className="text-[11px] font-black text-gray-300 uppercase tracking-widest">Belum ada data</p>
                         </div>
                     )}
                 </div>
             </div>
-
 
             {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
         </div>

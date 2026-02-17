@@ -2,12 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Toast from '@/components/ui/feedback/Toast';
 import { useAuth } from '@/context/auth/AuthContext';
-import { getStudents, getClasses } from '@/services/studentDataService';
-import { getLeaderboard } from '@/services/leaderboardService';
-import { fetchActivitiesForStudents } from '@/services/activityService';
+import { getClasses } from '@/services/studentDataService';
+import { getDashboardStats, getDashboardLeaderboard } from '@/services/dashboardService';
 import MessageModal from '@/components/teacher/messages/MessageModal';
 import InputPointsModal from '@/components/teacher/input/InputPointsModal';
-import { getStudentsByClassName } from '@/services/studentDataService';
 import { formatToTitleCase } from '@/utils/textUtils';
 import LeaderboardItem from '@/components/teacher/leaderboard/LeaderboardItem';
 
@@ -43,48 +41,63 @@ const TeacherDashboardMobile = () => {
             if (user) {
                 setIsLoading(true);
                 try {
-                    // Optimized: Fetch all independent data in parallel
-                    // 1. Students in class
-                    // 2. All classes (for guru check)
-                    // 3. Leaderboard
-                    const [studentsResult, allClasses, leaderboard] = await Promise.all([
-                        getStudentsByClassName(user.class, { limit: 1000 }),
-                        getClasses(),
-                        getLeaderboard('semester', 'class', user)
+                    // Optimized: Fetch simplified stats and top 5 only
+                    const [statsResult, topStudentsResult, allClasses] = await Promise.all([
+                        getDashboardStats(user.class),
+                        getDashboardLeaderboard(user.class),
+                        getClasses() // Lightweight
                     ]);
 
-                    const { students: filtered } = studentsResult;
-                    setClassStudents(filtered);
+                    // Set Stats
+                    // Determine Status Label based on rate
+                    const rate = statsResult.activityRate;
+                    let statusConfig = {
+                        label: "Ayo Semangat!",
+                        subtext: "Tingkatkan lagi",
+                        color: "text-amber-600",
+                        bg: "bg-amber-50",
+                        icon: "sentiment_satisfied"
+                    };
 
-                    // Detect if this is a guru-level class
+                    if (rate >= 80) {
+                        statusConfig = {
+                            label: "Luar Biasa!",
+                            subtext: "Pertahankan",
+                            color: "text-emerald-600",
+                            bg: "bg-emerald-50",
+                            icon: "workspace_premium"
+                        };
+                    } else if (rate >= 50) {
+                        statusConfig = {
+                            label: "Bagus!",
+                            subtext: "Terus tingkatkan",
+                            color: "text-indigo-600",
+                            bg: "bg-indigo-50",
+                            icon: "celebration"
+                        };
+                    }
+
+                    setStats({
+                        ...statsResult,
+                        statusLabel: statusConfig.label,
+                        statusSubtext: statusConfig.subtext,
+                        statusColor: statusConfig.color,
+                        statusBg: statusConfig.bg,
+                        statusIcon: statusConfig.icon
+                    });
+
+                    // Set Top Students
+                    setTopStudents(topStudentsResult);
+
+                    // Detect Guru Class
                     const userClassName = (user.class || '').toLowerCase().trim();
                     const userClass = allClasses.find(c => c.name.toLowerCase().trim() === userClassName);
                     setIsGuruClass(userClass?.level === 'guru');
 
-                    // Set top students
-                    setTopStudents(leaderboard.data.slice(0, 5));
+                    // Note: We NO LONGER fetch all students or activities here.
+                    // 'unreportedStudents' is now fetched on-demand when clicking Share.
+                    setClassStudents(statsResult.totalStudents > 0 ? Array(statsResult.totalStudents).fill({}) : []); // Mock array just to toggle UI states if needed
 
-                    // Fetch activities for stats - TODAY & YESTERDAY
-                    if (filtered.length > 0) {
-                        const studentIds = filtered.map(s => s.id);
-
-                        const now = new Date();
-                        const offset = now.getTimezoneOffset();
-                        const localToday = new Date(now.getTime() - (offset * 60 * 1000));
-                        const localYesterday = new Date(localToday.getTime() - (24 * 60 * 60 * 1000));
-
-                        const todayStr = localToday.toISOString().split('T')[0];
-                        const yesterdayStr = localYesterday.toISOString().split('T')[0];
-
-                        const activities = await fetchActivitiesForStudents(studentIds, {
-                            dateFrom: yesterdayStr,
-                            dateTo: todayStr,
-                            limit: 1000
-                        });
-                        calculateStats(filtered, activities);
-                    } else {
-                        calculateStats([], []);
-                    }
                 } catch (error) {
                     console.error('Error loading dashboard data:', error);
                     showToast('Gagal memuat data dashboard', 'error');
@@ -96,140 +109,64 @@ const TeacherDashboardMobile = () => {
         loadData();
     }, [user]);
 
-    const calculateStats = (students, activities) => {
-        const totalStudents = students.length || 1;
-
-        // 1. Calculate Active Students Today
-        // Get today's date in local YYYY-MM-DD
-        const now = new Date();
-        const offset = now.getTimezoneOffset();
-        const localDate = new Date(now.getTime() - (offset * 60 * 1000));
-        const todayStr = localDate.toISOString().split('T')[0];
-
-        // Filter unique student IDs who have at least one activity today
-        const activeStudentIds = new Set(
-            activities
-                .filter(a => {
-                    const actDate = a.rawDate || a.date;
-                    return actDate === todayStr;
-                })
-                .map(a => a.studentId)
-        );
-
-        const activeCount = activeStudentIds.size;
-
-        // 2. Calculate Active Students Yesterday
-        const yesterday = new Date(localDate.getTime() - (24 * 60 * 60 * 1000));
-        const yesterdayStr = yesterday.toISOString().split('T')[0];
-
-        const yesterdayActiveIds = new Set(
-            activities
-                .filter(a => (a.rawDate || a.date) === yesterdayStr)
-                .map(a => a.studentId)
-        );
-        const activeCountYesterday = yesterdayActiveIds.size;
-
-        // 3. Calculate Rates & Growth
-        const currentRate = Math.round((activeCount / totalStudents) * 100);
-        const prevRate = Math.round((activeCountYesterday / totalStudents) * 100);
-        const growth = currentRate - prevRate;
-
-        // 3. Determine Class Status
-        let statusConfig = {
-            label: "Ayo Semangat!",
-            subtext: "Tingkatkan lagi",
-            color: "text-amber-600",
-            bg: "bg-amber-50",
-            icon: "sentiment_satisfied"
-        };
-
-        if (currentRate >= 80) {
-            statusConfig = {
-                label: "Luar Biasa!",
-                subtext: "Pertahankan",
-                color: "text-emerald-600",
-                bg: "bg-emerald-50",
-                icon: "workspace_premium"
-            };
-        } else if (currentRate >= 50) {
-            statusConfig = {
-                label: "Bagus!",
-                subtext: "Terus tingkatkan",
-                color: "text-indigo-600",
-                bg: "bg-indigo-50",
-                icon: "celebration"
-            };
-        }
-
-        // Track unreported student names
-        const unreported = students
-            .filter(s => !activeStudentIds.has(s.id))
-            .map(s => formatToTitleCase(s.name))
-            .sort((a, b) => a.localeCompare(b));
-        setUnreportedStudents(unreported);
-
-        // Track reported student names
-        const reported = students
-            .filter(s => activeStudentIds.has(s.id))
-            .map(s => formatToTitleCase(s.name))
-            .sort((a, b) => a.localeCompare(b));
-        setReportedStudents(reported);
-
-        setStats({
-            activeToday: activeCount,
-            notActiveToday: totalStudents - activeCount,
-            totalStudents: totalStudents,
-            activityRate: currentRate,
-            growth: growth,
-            statusLabel: statusConfig.label,
-            statusSubtext: statusConfig.subtext,
-            statusColor: statusConfig.color,
-            statusBg: statusConfig.bg,
-            statusIcon: statusConfig.icon
-        });
-    }
-
     const showToast = (message, type = 'success') => {
         setToast({ message, type });
         setTimeout(() => setToast(null), 3000);
     };
 
-    const shareToWhatsApp = () => {
-        const today = new Date();
-        const dateStr = today.toLocaleDateString('id-ID', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-        });
+    // Optimized: Lazy load the list only when needed
+    const shareToWhatsApp = async () => {
+        showToast('Menyiapkan data WhatsApp...', 'info');
 
-        let message = `*Laporan Ibadah Harian*\n`;
-        message += `${dateStr}\n`;
-        message += `Kelas ${user.class || ''}\n`;
-        message += `\n-----------------------------\n`;
+        try {
+            // Lazy load the student lists
+            const { getUnreportedStudents } = await import('@/services/dashboardService');
+            const { unreported, reported, total } = await getUnreportedStudents(user.class);
 
-        const label = isGuruClass ? 'guru' : 'siswa';
+            const unreportedNames = unreported.map(name => formatToTitleCase(name));
+            const reportedNames = reported.map(name => formatToTitleCase(name));
 
-        if (reportedStudents.length > 0) {
-            message += `\n*Sudah Melapor (${reportedStudents.length} ${label}):*\n\n`;
-            reportedStudents.forEach((name, i) => {
-                message += `${i + 1}. ${name}\n`;
+            const today = new Date();
+            const dateStr = today.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
             });
+
+            let message = `*Laporan Ibadah Harian*\n`;
+            message += `${dateStr}\n`;
+            message += `Kelas ${user.class || ''}\n`;
+            message += `\n-----------------------------\n`;
+
+            const label = isGuruClass ? 'guru' : 'siswa';
+
+            if (reportedNames.length > 0) {
+                message += `\n*Sudah Melapor (${reportedNames.length} ${label}):*\n\n`;
+                reportedNames.forEach((name, i) => {
+                    message += `${i + 1}. ${name}\n`;
+                });
+            }
+
+            if (unreportedNames.length > 0) {
+                message += `\n*Belum Melapor (${unreportedNames.length} ${label}):*\n\n`;
+                unreportedNames.forEach((name, i) => {
+                    message += `${i + 1}. ${name}\n`;
+                });
+            }
+
+            message += `\n-----------------------------\n`;
+            message += `Total: ${stats.activeToday}/${stats.totalStudents} ${label} sudah melapor\n`;
+            message += `\n_Ayo segera laporkan ibadah harianmu!_`;
+
+            const encoded = encodeURIComponent(message);
+            window.open(`https://wa.me/?text=${encoded}`, '_blank');
+            setToast(null);
+
+        } catch (error) {
+            console.error("Error preparing share:", error);
+            showToast("Gagal menyiapkan data WhatsApp", "error");
         }
-
-        if (unreportedStudents.length > 0) {
-            message += `\n*Belum Melapor (${unreportedStudents.length} ${label}):*\n\n`;
-            unreportedStudents.forEach((name, i) => {
-                message += `${i + 1}. ${name}\n`;
-            });
-        }
-
-        message += `\n-----------------------------\n`;
-        message += `Total: ${stats.activeToday}/${stats.totalStudents} ${label} sudah melapor\n`;
-        message += `\n_Ayo segera laporkan ibadah harianmu!_`;
-
-        const encoded = encodeURIComponent(message);
-        window.open(`https://wa.me/?text=${encoded}`, '_blank');
     };
 
     // Stats Card Component - Colorful & Decorated
@@ -350,7 +287,9 @@ const TeacherDashboardMobile = () => {
                                 {stats.activityRate}<span className="text-xl font-normal opacity-70">%</span>
                             </h3>
                             <div className="flex items-center gap-1.5 mt-2 text-white/80">
-                                <span className="material-symbols-outlined text-sm">trending_up</span>
+                                <span className="material-symbols-outlined text-sm">
+                                    {stats.growth >= 0 ? 'trending_up' : 'trending_down'}
+                                </span>
                                 <span className="text-xs font-medium">
                                     {stats.growth >= 0 ? '+' : ''}{stats.growth}% dari kemarin
                                 </span>
@@ -382,15 +321,17 @@ const TeacherDashboardMobile = () => {
                     />
                 </div>
 
-                {/* WhatsApp Share Button */}
+                {/* WhatsApp Share Button - Compact & Aesthetic */}
                 {stats.notActiveToday > 0 && (
                     <button
                         onClick={shareToWhatsApp}
-                        className="w-full py-3 px-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-2xl flex items-center justify-center gap-2.5 shadow-lg shadow-green-500/20 active:scale-[0.98] transition-all ring-1 ring-green-600/20"
+                        className="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-500 to-green-500 text-white rounded-xl flex items-center justify-center gap-2 shadow-sm shadow-green-500/20 active:scale-[0.98] transition-all"
                     >
-                        <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
-                        <span className="font-bold text-[13px]">Bagikan ke WhatsApp</span>
-                        <span className="text-[11px] opacity-80">({stats.notActiveToday} belum lapor)</span>
+                        <svg className="size-4 fill-white flex-shrink-0" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
+                        <span className="font-bold text-xs">Share ke WhatsApp</span>
+                        <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full font-medium shadow-inner">
+                            {stats.notActiveToday}
+                        </span>
                     </button>
                 )}
             </div>

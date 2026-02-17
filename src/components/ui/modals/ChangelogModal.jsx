@@ -124,7 +124,7 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
             onClick={(e) => {
                 if (e.target === e.currentTarget) onClose();
             }}
-            style={{ fontFamily: '"Inter", sans-serif' }}
+            style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}
         >
             <style>{`
                 @keyframes clSlideUp {
@@ -143,65 +143,62 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
                 .cl-exit { animation: clSlideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
                 .cl-expand { animation: clExpandIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
                 @keyframes rotateRing {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
+                    0% { transform: rotate(0deg); border-color: #10b981; }
+                    50% { transform: rotate(180deg); border-color: #fbbf24; }
+                    100% { transform: rotate(360deg); border-color: #10b981; }
                 }
             `}</style>
 
             <div className={`bg-white rounded-[1.75rem] shadow-2xl w-full max-w-md max-h-[82vh] flex flex-col relative overflow-hidden ${show ? 'cl-enter' : 'cl-exit'}`}>
 
-                {/* Header */}
-                <div className="bg-gradient-to-b from-blue-600 to-indigo-800 pt-6 pb-4 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[1.75rem]">
+                {/* Close Button (Absolute Top Right) */}
+                <button
+                    onClick={onClose}
+                    className="absolute top-4 right-4 z-[10010] p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all backdrop-blur-md hover:rotate-90 duration-300 shadow-sm"
+                    type="button"
+                >
+                    <X size={20} />
+                </button>
+                <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 pt-10 pb-8 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[1.75rem]">
                     {/* Decorative Background */}
                     <div className="absolute inset-0 opacity-[0.06]"
                         style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '14px 14px' }}>
                     </div>
                     <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-                    <div className="absolute bottom-0 left-0 w-24 h-24 bg-blue-400/15 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2"></div>
+                    <div className="absolute bottom-0 left-0 w-24 h-24 bg-emerald-400/15 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2"></div>
 
-                    {/* Navigation */}
-                    <div className="flex items-center justify-between mb-3.5 relative z-10">
-                        <button
-                            onClick={onBack}
-                            className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all backdrop-blur-md duration-200 shadow-sm"
-                            type="button"
-                        >
-                            <ChevronLeft size={20} />
-                        </button>
-                        <button
-                            onClick={onClose}
-                            className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all backdrop-blur-md hover:rotate-90 duration-300 shadow-sm"
-                            type="button"
-                        >
-                            <X size={20} />
-                        </button>
-                    </div>
 
                     {/* Title */}
                     <div className="relative z-10 flex flex-col items-center">
-                        <div className="relative mb-3">
+                        <div className="relative mb-5">
                             {/* Rotating Gradient Ring */}
                             <div
-                                className="absolute -inset-2 rounded-full blur-[2px]"
+                                className="absolute -inset-2 rounded-full border-2 border-transparent"
                                 style={{
-                                    background: 'conic-gradient(from 0deg, #3b82f6, #ffffff, #6366f1, #ffffff, #3b82f6)',
-                                    animation: 'rotateRing 10s linear infinite'
+                                    animation: 'rotateRing 8s linear infinite',
+                                    background: 'linear-gradient(white, white) padding-box, conic-gradient(from 0deg, #10b981, #fbbf24, #10b981) border-box'
                                 }}
                             ></div>
 
+                            {/* Spinning Rings Effect (Sync with index.css) */}
+                            <div className="absolute inset-0 z-0">
+                                <div className="logo-ring animate-spin-slow"></div>
+                                <div className="logo-ring-outer animate-spin-reverse-slow"></div>
+                            </div>
+
                             {/* Inner White Ring */}
-                            <div className="absolute -inset-[1.5px] bg-white rounded-full"></div>
+                            <div className="absolute -inset-[1px] bg-white rounded-full"></div>
 
                             {/* Icon Container */}
-                            <div className="relative w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center border-0 shadow-lg">
-                                <History size={24} className="text-white" />
+                            <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center border-0 shadow-lg">
+                                <History size={28} className="text-white" />
                             </div>
                         </div>
-                        <h3 className="text-white text-base font-bold tracking-wide mb-0.5" style={{ fontFamily: '"Poppins", sans-serif' }}>
-                            Log Perubahan
+                        <h3 className="text-white text-xl font-semibold tracking-tight mb-1">
+                            Riwayat Pembaruan
                         </h3>
-                        <p className="text-blue-100/70 text-[9px] font-medium tracking-wide">
-                            Riwayat update · {changelog.length} versi
+                        <p className="text-emerald-100/70 text-[10px] tracking-widest uppercase">
+                            Catatan versi · {changelog.length} rilis
                         </p>
                     </div>
                 </div>
@@ -227,10 +224,10 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
                                         <div className="flex items-center gap-3">
                                             {/* Version indicator */}
                                             <div className={`shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center ${isLatest
-                                                ? 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-500/25'
+                                                ? 'bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/25'
                                                 : 'bg-slate-100 border border-slate-200/60'
                                                 }`}>
-                                                <span className={`text-[11px] font-extrabold ${isLatest ? 'text-white' : 'text-slate-400'}`}>
+                                                <span className={`text-[11px] ${isLatest ? 'text-white' : 'text-slate-400'}`}>
                                                     {entry.version.split('.')[0]}.{entry.version.split('.')[1]}
                                                 </span>
                                             </div>
@@ -238,36 +235,36 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
                                             <div className="flex-1 min-w-0">
                                                 {/* Version + Badge */}
                                                 <div className="flex items-center gap-2 mb-1">
-                                                    <span className="text-slate-800 text-[12px] font-bold" style={{ fontFamily: '"Poppins", sans-serif' }}>
+                                                    <span className="text-slate-800 text-[12px]">
                                                         v{entry.version}
                                                     </span>
                                                     {isLatest && (
-                                                        <span className="text-[7px] font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 px-1.5 py-[2px] rounded-full uppercase tracking-wider leading-none">
+                                                        <span className="text-[7px] text-white bg-gradient-to-r from-emerald-500 to-teal-500 px-1.5 py-[2px] rounded-full uppercase tracking-wider leading-none">
                                                             Terbaru
                                                         </span>
                                                     )}
                                                 </div>
                                                 {/* Date + Count */}
                                                 <div className="flex items-center gap-1">
-                                                    <span className="text-slate-400 text-[9px] font-medium">
+                                                    <span className="text-slate-400 text-[9px]">
                                                         {formatDate(entry.date)}
                                                     </span>
                                                     <span className="text-slate-300 text-[9px]">&bull;</span>
-                                                    <span className="text-slate-400 text-[9px] font-medium">
+                                                    <span className="text-slate-400 text-[9px]">
                                                         {totalChanges} perubahan
                                                     </span>
                                                 </div>
                                                 {/* Title */}
                                                 {entry.title && (
-                                                    <p className="text-blue-600 text-[9px] font-semibold mt-1.5 truncate">
+                                                    <p className="text-emerald-600 text-[9px] mt-1.5 truncate">
                                                         {entry.title}
                                                     </p>
                                                 )}
                                             </div>
 
                                             {/* Expand indicator */}
-                                            <div className={`shrink-0 w-6 h-6 rounded-lg flex items-center justify-center transition-all duration-300 ${isExpanded ? 'rotate-180 bg-blue-50' : 'bg-slate-50'}`}>
-                                                <ChevronDown size={12} className={`${isExpanded ? 'text-blue-500' : 'text-slate-300'}`} />
+                                            <div className={`shrink-0 w-6 h-6 rounded-lg flex items-center justify-center transition-all duration-300 ${isExpanded ? 'rotate-180 bg-emerald-50' : 'bg-slate-50'}`}>
+                                                <ChevronDown size={12} className={`${isExpanded ? 'text-emerald-500' : 'text-slate-300'}`} />
                                             </div>
                                         </div>
                                     </button>
@@ -289,10 +286,10 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
                                                                 <div className={`w-5 h-5 rounded-lg ${config.iconBg} flex items-center justify-center`}>
                                                                     <Icon size={10} className={config.textColor} />
                                                                 </div>
-                                                                <span className={`text-[9px] font-bold uppercase tracking-wider ${config.textColor}`}>
+                                                                <span className={`text-[9px] uppercase tracking-wider ${config.textColor}`}>
                                                                     {config.label}
                                                                 </span>
-                                                                <span className={`text-[8px] font-bold ${config.textColor} opacity-50`}>
+                                                                <span className={`text-[8px] ${config.textColor} opacity-50`}>
                                                                     ({items.length})
                                                                 </span>
                                                             </div>
@@ -302,7 +299,7 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
                                                                 {items.map((item, i) => (
                                                                     <div key={i} className="flex items-start gap-2 group">
                                                                         <div className={`shrink-0 w-1 h-1 rounded-full ${config.dotColor} mt-[6px] opacity-60 group-hover:opacity-100 transition-opacity`}></div>
-                                                                        <span className="text-slate-600 text-[10px] leading-[1.6] font-medium">
+                                                                        <span className="text-slate-600 text-[10px] leading-[1.6]">
                                                                             {item}
                                                                         </span>
                                                                     </div>
@@ -326,23 +323,23 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
                 </div>
 
                 {/* Footer */}
-                <div className="shrink-0 px-4 pt-3 pb-6 bg-gradient-to-t from-white via-white to-white/80">
-                    <div className="flex gap-2">
+                <div className="shrink-0 px-4 pt-3 pb-6 bg-gradient-to-t from-white via-white to-white/80 space-y-3">
+                    <div className="flex gap-2.5">
                         <button
-                            onClick={onBack}
-                            className="flex-1 py-3 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-bold text-xs rounded-xl shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-300 tracking-wide flex items-center justify-center gap-2 group"
-                            style={{ fontFamily: '"Poppins", sans-serif' }}
+                            onClick={onClose}
+                            className="flex-1 py-3 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs rounded-xl border border-slate-200 active:scale-95 transition-all duration-200"
+                            type="button"
                         >
-                            <span>Tutup</span>
-                            <X size={14} className="group-hover:rotate-90 transition-transform duration-300" />
+                            Tutup
                         </button>
                         <button
                             onClick={shareToWhatsApp}
-                            className="w-11 shrink-0 flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl shadow-lg shadow-emerald-500/25 hover:shadow-xl active:scale-95 transition-all duration-200"
+                            className="flex-[1.5] flex items-center justify-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white text-xs rounded-xl shadow-lg shadow-emerald-500/25 hover:shadow-xl active:scale-95 transition-all duration-200"
                             type="button"
                             title="Bagikan ke WhatsApp"
                         >
                             <Share2 size={16} />
+                            <span>Bagikan Update</span>
                         </button>
                     </div>
                 </div>

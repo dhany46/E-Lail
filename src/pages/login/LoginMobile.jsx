@@ -145,7 +145,7 @@ const LoginMobile = () => {
             <div className="w-[90%] max-w-[400px] bg-white/90 backdrop-blur-2xl rounded-3xl shadow-[0_30px_60px_-12px_rgba(16,185,129,0.2)] overflow-hidden flex flex-col relative z-10 border border-white/60 mx-auto">
 
                 {/* Header Section - Compact */}
-                <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 pt-6 pb-6 px-6 text-center relative shrink-0 overflow-hidden rounded-t-3xl">
+                <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 pt-10 pb-6 px-6 text-center relative shrink-0 overflow-hidden rounded-t-3xl">
 
                     {/* Decorative Background Pattern */}
                     <div className="absolute inset-0 opacity-[0.07]"
@@ -155,29 +155,22 @@ const LoginMobile = () => {
                     <div className="absolute bottom-0 left-0 w-24 h-24 bg-emerald-500/20 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2"></div>
 
                     <div className="relative z-10 flex flex-col items-center">
-                        <style>{`
-                            @keyframes rotateRing {
-                                from { transform: rotate(0deg); }
-                                to { transform: rotate(360deg); }
-                            }
-                        `}</style>
+
 
                         <div className="relative mb-6">
-                            {/* Rotating Gradient Ring */}
-                            <div
-                                className="absolute -inset-2 rounded-full blur-[2px]"
-                                style={{
-                                    background: 'conic-gradient(from 0deg, #6ee7b7, #ffffff, #0d9488, #ffffff, #6ee7b7)',
-                                    animation: 'rotateRing 10s linear infinite'
-                                }}
-                            ></div>
+
 
                             {/* Inner White Ring */}
                             <div className="absolute -inset-[1.5px] bg-white rounded-full"></div>
 
-                            {/* Logo Image - Smaller */}
-                            <div className="relative w-16 h-16 rounded-full overflow-hidden shadow-lg border-0 bg-white p-0">
-                                <img src="/loading.png" alt="Logo" className="w-full h-full object-cover" />
+                            {/* Spinning Rings Effect */}
+                            <div className="absolute inset-0 z-0">
+                                <div className="logo-ring animate-spin-slow"></div>
+                                <div className="logo-ring-outer animate-spin-reverse-slow"></div>
+                            </div>
+
+                            <div className="relative w-16 h-16 rounded-full overflow-hidden shadow-md border-0 bg-white p-2">
+                                <img src="/loading.webp" alt="Logo" className="w-full h-full object-contain" />
                             </div>
                         </div>
 

@@ -88,18 +88,20 @@ const TeacherHeader = ({
     variant = 'simple', // 'dashboard', 'simple'
     className = '',
     title: propTitle,
-    subtitle: propSubtitle
+    subtitle: propSubtitle,
+    greeting: propGreeting
 }) => {
     // State
     const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
     const notificationRef = useRef(null);
 
     // Derived Logic
-    const { greeting, subGreeting, title: generatedTitle } = useMemo(() => getGreetingMessage(variant, user), [variant, user]);
+    const { greeting: generatedGreeting, subGreeting, title: generatedTitle } = useMemo(() => getGreetingMessage(variant, user), [variant, user]);
 
     // Use props if provided, otherwise fallback to generated
     const displayTitle = propTitle || generatedTitle;
     const displaySubtitle = propSubtitle || subGreeting;
+    const displayGreeting = propGreeting || generatedGreeting;
 
     // Click Outside Handler
     useEffect(() => {
@@ -123,10 +125,11 @@ const TeacherHeader = ({
             <div className="flex items-center gap-3">
                 <Avatar user={user} />
 
-                <div className="flex flex-col">
-                    {greeting && (
-                        <p className="text-[10px] text-blue-600 font-semibold tracking-wide mb-0.5">{greeting}</p>
-                    )}
+                <div className="flex flex-col justify-center h-full">
+                    {/* Always render greeting line (invisible if null) to maintain consistent height */}
+                    <p className={`text-[10px] font-semibold tracking-wide mb-0.5 ${displayGreeting ? 'text-blue-600' : 'text-transparent select-none'}`}>
+                        {displayGreeting || 'Greetings'}
+                    </p>
                     <h2 className="text-sm font-extrabold text-slate-800 leading-tight">
                         {displayTitle}
                     </h2>

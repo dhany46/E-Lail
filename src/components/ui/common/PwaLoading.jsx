@@ -10,7 +10,7 @@ const PwaLoading = ({ isExiting = false }) => {
             <div className="flex flex-col items-center gap-4">
                 {/* Simple Logo */}
                 <img
-                    src="/loading.png"
+                    src="/loading.webp"
                     alt="Jinga Lail"
                     className="h-28 w-28 object-contain"
                 />

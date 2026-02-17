@@ -44,40 +44,39 @@ const LeaderboardItem = ({ student, compact = false }) => {
             borderColor: "border-emerald-100",
             avatarRing: "ring-emerald-200"
         };
-        return {
+        return { // Default theme for ranks > 3
             bg: "bg-white",
-            border: "border-gray-100",
-            text: "text-blue-600",
-            numColor: "text-slate-500",
-            solidBg: "bg-blue-500",
-            lightBg: "bg-blue-50",
-            borderColor: "border-blue-100",
-            avatarRing: "ring-blue-100"
+            border: "border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.02)]",
+            text: "text-gray-700",
+            numColor: "text-gray-700",
+            solidBg: "bg-gray-300",
+            lightBg: "bg-gray-50",
+            borderColor: "border-gray-100",
+            avatarRing: "ring-gray-200"
         };
     };
 
     const theme = getRankTheme();
-    const avatarSize = compact ? 'size-10' : 'size-12'; // Reduced from size-[52px]
-    const cardPadding = compact ? 'p-2.5' : 'p-3'; // Reduced from p-4
-    const cardRadius = compact ? 'rounded-xl' : 'rounded-2xl'; // Reduced from rounded-3xl
-    const nameSize = compact ? 'text-xs' : 'text-sm';
-    const pointsSize = compact ? 'text-xs' : 'text-base';
-    const rankBadgeSize = compact ? 'size-[18px]' : 'size-6';
-    const rankBadgeText = compact ? 'text-[7px]' : 'text-[10px]';
-    const medalSize = compact ? 'text-lg' : 'text-3xl';
-    const numberBoxSize = compact ? 'size-6 text-[10px]' : 'size-8 text-sm';
+    const avatarSize = compact ? 'size-9' : 'size-10'; // Smaller for better density
+    const cardPadding = compact ? 'p-2' : 'p-3'; // Slight increase for comfort
+    const cardRadius = compact ? 'rounded-2xl' : 'rounded-[20px]'; // More rounded (aesthetic)
+    const nameSize = compact ? 'text-[11px]' : 'text-xs'; // Slightly smaller
+    const pointsSize = compact ? 'text-[11px]' : 'text-sm';
+    const rankBadgeSize = compact ? 'size-4' : 'size-5';
+    const rankBadgeText = compact ? 'text-[6px]' : 'text-[8px]';
+    const medalSize = compact ? 'text-base' : 'text-2xl';
+    const numberBoxSize = compact ? 'size-5 text-[9px]' : 'size-7 text-xs';
 
     return (
-        <div className={`relative flex items-center gap-3 ${cardPadding} ${cardRadius} border transition-all ${theme.bg} ${theme.border} ${isTop3 ? 'shadow-sm' : ''}`}>
+        <div className={`relative flex items-center gap-3 ${cardPadding} ${cardRadius} border transition-all duration-300 ${theme.bg} ${theme.border} ${isTop3 ? 'shadow-sm hover:shadow-md' : 'hover:shadow-sm'}`}>
             {/* Avatar Section */}
             <div className="relative shrink-0">
                 <div className={`${avatarSize} rounded-full p-[2px] bg-white ring-1 ${theme.avatarRing}`}>
                     <div className={`w-full h-full rounded-full overflow-hidden ${theme.solidBg} flex items-center justify-center relative`}>
                         {/* Initials Fallback (Always Rendered underneath) */}
                         <span className={`text-white font-bold ${compact ? 'text-xs' : 'text-sm'} select-none`}>
-                            {student.initials || '?'}
+                            {student.initials || student.name?.substring(0, 2).toUpperCase() || '?'}
                         </span>
-
                         {/* Image Overlay */}
                         {student.avatar && (
                             <img
@@ -101,11 +100,7 @@ const LeaderboardItem = ({ student, compact = false }) => {
                     <h4 className={`font-bold text-slate-800 ${nameSize} truncate leading-tight w-full max-w-full`}>
                         {formatToTitleCase(student.name)}
                     </h4>
-                    <div className={`${theme.lightBg} px-2 py-0.5 rounded-lg border ${theme.borderColor} border-opacity-50 inline-flex items-center max-w-full`}>
-                        <span className={`${compact ? 'text-[9px]' : 'text-[10px]'} font-bold ${isTop3 ? theme.text : 'text-blue-600'} tracking-wider truncate`}>
-                            NIS : {student.nis || '-'}
-                        </span>
-                    </div>
+                    {/* NIS removed as requested */}
                 </div>
             </div>
 
@@ -116,12 +111,12 @@ const LeaderboardItem = ({ student, compact = false }) => {
                     <div className={`${pointsSize} font-black leading-none ${theme.numColor}`}>
                         {student.points || 0}
                     </div>
-                    <p className="text-[8px] font-bold text-gray-400 uppercase tracking-wider mt-0.5">POIN</p>
+                    <p className="text-[8px] font-bold text-gray-400 uppercase tracking-wider mt-0.5 opacity-60">POIN</p>
                 </div>
 
                 {/* Rank Icon/Badge */}
                 {isTop3 ? (
-                    <div className="drop-shadow-sm">
+                    <div className="drop-shadow-sm scale-110">
                         {rank === 1 && <span className={medalSize}>🥇</span>}
                         {rank === 2 && <span className={medalSize}>🥈</span>}
                         {rank === 3 && <span className={medalSize}>🥉</span>}
