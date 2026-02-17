@@ -1,7 +1,7 @@
 import React from 'react';
 const AdminHeaderDesktop = ({ currentNavItemLabel, user, subtitle }) => {
-    const formattedName = 'Administrator';
-    const adminName = user?.name || 'Administrator';
+    const formattedName = 'ADM';
+    const adminName = user?.name || 'ADM';
     const avatarUrl = user?.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(adminName)}&background=0f172a&color=fff`;
 
     return (

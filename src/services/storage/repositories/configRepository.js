@@ -12,12 +12,18 @@ import { supabase } from '../../../lib/supabaseClient.js';
 const KEYS = {
     APP_CONFIG: 'app_config',
     WORSHIP_SETTINGS: 'worship_points_settings',
-    CUSTOM_ACTIVITY_CONFIGS: 'custom_activity_configs'
+    CUSTOM_ACTIVITY_CONFIGS: 'custom_activity_configs',
+    BROADCAST_MESSAGES: 'broadcast_messages',
+    BROADCAST_CONFIG: 'broadcast_config'
 };
 
 // Default Values
 const DEFAULT_APP_CONFIG = {
     dailyTarget: 8
+};
+
+const DEFAULT_BROADCAST_CONFIG = {
+    speed: 30 // Default duration in seconds (Normal)
 };
 
 // ============ In-Memory Cache ============
@@ -26,6 +32,8 @@ let configCache = {
     [KEYS.APP_CONFIG]: null,
     [KEYS.WORSHIP_SETTINGS]: null,
     [KEYS.CUSTOM_ACTIVITY_CONFIGS]: null,
+    [KEYS.BROADCAST_MESSAGES]: null,
+    [KEYS.BROADCAST_CONFIG]: null,
     lastFetched: null,
     isInitialized: false
 };
@@ -116,15 +124,19 @@ export const initializeConfig = async () => {
 
     try {
         // Fetch all settings in parallel
-        const [appConfig, worshipSettings, activityConfigs] = await Promise.all([
+        const [appConfig, worshipSettings, activityConfigs, broadcastMessages, broadcastConfig] = await Promise.all([
             getSettingFromDB(KEYS.APP_CONFIG),
             getSettingFromDB(KEYS.WORSHIP_SETTINGS),
-            getSettingFromDB(KEYS.CUSTOM_ACTIVITY_CONFIGS)
+            getSettingFromDB(KEYS.CUSTOM_ACTIVITY_CONFIGS),
+            getSettingFromDB(KEYS.BROADCAST_MESSAGES),
+            getSettingFromDB(KEYS.BROADCAST_CONFIG)
         ]);
 
         configCache[KEYS.APP_CONFIG] = appConfig;
         configCache[KEYS.WORSHIP_SETTINGS] = worshipSettings;
         configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS] = activityConfigs;
+        configCache[KEYS.BROADCAST_MESSAGES] = broadcastMessages;
+        configCache[KEYS.BROADCAST_CONFIG] = broadcastConfig;
         configCache.lastFetched = Date.now();
         configCache.isInitialized = true;
 
@@ -199,6 +211,41 @@ export const ConfigRepository = {
 
     getAllCustomActivityConfigs: async () => {
         return await ConfigRepository.getCustomActivityConfigs();
+    },
+
+    // ============ Broadcast Messages ============
+
+    getBroadcastMessages: async () => {
+        if (!configCache.isInitialized) {
+            await initializeConfig();
+        }
+        return configCache[KEYS.BROADCAST_MESSAGES] || [];
+    },
+
+    saveBroadcastMessages: async (messages) => {
+        const success = await saveSettingToDB(KEYS.BROADCAST_MESSAGES, messages);
+        if (!success) {
+            localStorage.setItem(KEYS.BROADCAST_MESSAGES, JSON.stringify(messages));
+        }
+        return success;
+    },
+
+    // ============ Broadcast Config ============
+
+    getBroadcastConfig: async () => {
+        if (!configCache.isInitialized) {
+            await initializeConfig();
+        }
+        const saved = configCache[KEYS.BROADCAST_CONFIG];
+        return saved ? { ...DEFAULT_BROADCAST_CONFIG, ...saved } : DEFAULT_BROADCAST_CONFIG;
+    },
+
+    saveBroadcastConfig: async (config) => {
+        const success = await saveSettingToDB(KEYS.BROADCAST_CONFIG, config);
+        if (!success) {
+            localStorage.setItem(KEYS.BROADCAST_CONFIG, JSON.stringify(config));
+        }
+        return success;
     }
 };
 
@@ -294,6 +341,45 @@ export const ConfigRepositorySync = {
         localStorage.setItem(KEYS.CUSTOM_ACTIVITY_CONFIGS, JSON.stringify(configs));
         // Update cache
         configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS] = configs;
+    },
+
+    // ============ Broadcast Messages ============
+
+    getBroadcastMessages: () => {
+        if (configCache[KEYS.BROADCAST_MESSAGES]) {
+            return configCache[KEYS.BROADCAST_MESSAGES];
+        }
+        const localSaved = localStorage.getItem(KEYS.BROADCAST_MESSAGES);
+        return localSaved ? JSON.parse(localSaved) : [];
+    },
+
+    saveBroadcastMessages: (messages) => {
+        localStorage.setItem(KEYS.BROADCAST_MESSAGES, JSON.stringify(messages));
+        configCache[KEYS.BROADCAST_MESSAGES] = messages;
+    },
+
+    // ============ Broadcast Config ============
+
+    getBroadcastConfig: () => {
+        const saved = configCache[KEYS.BROADCAST_CONFIG];
+        if (saved) {
+            return { ...DEFAULT_BROADCAST_CONFIG, ...saved };
+        }
+        const localSaved = localStorage.getItem(KEYS.BROADCAST_CONFIG);
+        if (localSaved) {
+            try {
+                return { ...DEFAULT_BROADCAST_CONFIG, ...JSON.parse(localSaved) };
+            } catch (e) {
+                return DEFAULT_BROADCAST_CONFIG;
+            }
+        }
+        return DEFAULT_BROADCAST_CONFIG;
+    },
+
+    saveBroadcastConfig: (config) => {
+        saveSettingToDB(KEYS.BROADCAST_CONFIG, config);
+        localStorage.setItem(KEYS.BROADCAST_CONFIG, JSON.stringify(config));
+        configCache[KEYS.BROADCAST_CONFIG] = config;
     }
 };
 

@@ -11,6 +11,7 @@ import ManageClasses from './pages/admin/classes';
 import Activities from './pages/admin/activities';
 import Settings from './pages/admin/settings';
 import WorshipPoints from './pages/admin/worship-points';
+import AdminNotifications from './pages/admin/notifications';
 import './index.css';
 import { initializeConfig } from './services/storage/repositories/configRepository';
 
@@ -85,6 +86,7 @@ function App() {
               <Route path="activities" element={<Activities />} />
               <Route path="settings" element={<Settings />} />
               <Route path="worship-points" element={<WorshipPoints />} />
+              <Route path="notifications" element={<AdminNotifications />} />
             </Route>
 
             {/* Student Routes */}

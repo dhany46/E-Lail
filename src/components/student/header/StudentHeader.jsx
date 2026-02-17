@@ -23,7 +23,7 @@ const getGreetingMessage = (variant, user) => {
         else if (hour >= 15 && hour < 18) subGreeting = 'Waktunya Ashar! 🌤️';
         else subGreeting = 'Sudah Isya belum? 🌙';
     } else if (variant === 'profile') {
-        greeting = `👋 Hai ${firstName}!`;
+        greeting = `Hai ${firstName}!`;
         subGreeting = 'Ini profil dan pencapaianmu. ✨';
         title = greeting;
     } else if (variant === 'simple') {
@@ -32,15 +32,6 @@ const getGreetingMessage = (variant, user) => {
 
     return { greeting, subGreeting, title };
 
-    if (variant === 'profile') {
-        greeting = `👋 Hai ${firstName}!`;
-        subGreeting = 'Ini profil dan pencapaianmu. ✨';
-        title = greeting; // Default title
-    } else if (variant === 'simple') {
-        title = `Hai, ${firstName}!`;
-    }
-
-    return { greeting, subGreeting, title };
 };
 
 // --- Sub-Components ---

@@ -74,6 +74,7 @@ const SettingsMobile = () => {
                     label="Notifikasi"
                     sublabel="Atur pengingat & broadcast"
                     color="bg-blue-500"
+                    onClick={() => navigate('/admin/notifications')}
                 />
                 <SettingItem
                     icon={Shield}

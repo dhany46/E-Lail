@@ -93,11 +93,8 @@ const BellNotifMobileStudent = ({
     }, [isNotificationsOpen, showBadge, notificationCount]);
 
     const handleBellClick = () => {
-        if (!hasNotifications && variant !== 'dashboard') return;
         setIsNotificationsOpen((prev) => !prev);
     };
-
-    if (!hasNotifications && variant !== 'dashboard') return null;
 
     return (
         <div className={`relative ${className}`} ref={notificationRef}>

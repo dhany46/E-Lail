@@ -20,12 +20,8 @@ const AdminHeaderMobile = ({
                     </button>
                 ) : (
                     <div className="flex items-center gap-2">
-                        <div className="size-11 rounded-2xl shrink-0 overflow-hidden shadow-md ring-2 ring-white bg-white">
-                            <img
-                                src="/logo.png"
-                                alt="Logo"
-                                className="size-full object-contain p-1"
-                            />
+                        <div className="size-11 rounded-2xl shrink-0 flex items-center justify-center shadow-md ring-2 ring-white bg-slate-900 text-white font-black text-xs tracking-tighter">
+                            ADM
                         </div>
                     </div>
                 )}
@@ -33,7 +29,7 @@ const AdminHeaderMobile = ({
                 {/* Text Content */}
                 <div className="flex flex-col justify-center">
                     <h2 className="text-base font-bold text-slate-800 leading-none">
-                        Administrator
+                        ADM
                     </h2>
                     <p className="text-[11px] text-slate-400 font-medium mt-1">
                         {subtitle}
