@@ -8,7 +8,7 @@ import './index.css';
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
-    <Analytics />
-    <SpeedInsights />
+    <Analytics debug={false} />
+    <SpeedInsights debug={false} />
   </React.StrictMode>
 );
