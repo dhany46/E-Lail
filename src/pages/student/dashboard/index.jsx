@@ -16,13 +16,6 @@ const Dashboard = () => {
     const { user } = useAuth();
     const [activities, setActivities] = useState([]);
     const isMobile = useIsMobile();
-    const [stats, setStats] = useState({
-        totalPoints: 0,
-        todayPoints: 0,
-        pendingCount: 0,
-        todayCount: 0,
-        targetDaily: getAppConfig().dailyTarget
-    });
 
     // Load data for current student
     useEffect(() => {
@@ -43,7 +36,7 @@ const Dashboard = () => {
     }, [user]);
 
     // Calculate stats (Semester Based)
-    useEffect(() => {
+    const stats = React.useMemo(() => {
         const todayNow = new Date();
         const year = todayNow.getFullYear();
         const month = todayNow.getMonth(); // 0-11
@@ -87,7 +80,7 @@ const Dashboard = () => {
             a.status !== 'Ditolak'
         ).length;
 
-        setStats({
+        return {
             totalPoints, // Now stores Semester Verified Points
             todayPoints, // Today Verified Points
             pendingCount,
@@ -95,17 +88,33 @@ const Dashboard = () => {
             targetDaily: getAppConfig().dailyTarget,
             semesterLabel,
             academicYearLabel
-        });
+        };
     }, [activities]);
+
 
     // Teacher note is now fetched from database in DashboardMobile, no more hardcode
     const teacherNote = null;
+
+    // Expose a way to manually reload data
+    const handleRefresh = async () => {
+        if (user?.id || user?.nis) {
+            try {
+                const result = await fetchActivities(user.id || user.nis, { limit: 100, offset: 0 });
+                setActivities(result.activities || []);
+                return true;
+            } catch (error) {
+                console.error("Failed to refresh activities:", error);
+                return false;
+            }
+        }
+        return false;
+    };
 
     const props = {
         activities,
         stats,
         studentInfo: user, // Pass user data from AuthContext as studentInfo
-        teacherNote // Will be null, messages come from DB now
+        teacherNote, // Will be null, messages come from DB now
     };
 
     return (

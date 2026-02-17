@@ -48,11 +48,15 @@ const BottomNavItem = ({ icon, label, to, active }) => {
     );
 };
 
+import GlobalPullToRefresh from '../components/ui/GlobalPullToRefresh';
+import { useRefresh } from '../context/ui/RefreshContext';
+
 const StudentLayoutContent = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const { refreshKey } = useRefresh();
 
     // Scroll to top when location changes
     React.useEffect(() => {
@@ -184,13 +188,16 @@ const StudentLayoutContent = () => {
                 )}
 
                 {/* Content Outlet */}
-                {/* Modified: Remove generic scrolling for full container pages to let them handle their own scrolling (and P2R) */}
-                <div className={`flex-1 ${isFullContainerPage ? 'overflow-hidden p-0 md:p-6 lg:p-8' : 'overflow-y-auto scrollbar-hide scroll-smooth overscroll-y-auto p-4 md:p-6 lg:p-8 pb-24'} md:pb-6`}>
-                    <div className="w-full max-w-full md:max-w-screen-xl mx-auto h-full">
-                        <div key={location.pathname} className="animate-page-fade-in h-full">
-                            <Outlet />
+                <div className={`flex-1 overflow-hidden relative`}>
+                    <GlobalPullToRefresh>
+                        <div className={`h-full ${isFullContainerPage ? 'p-0 md:p-6 lg:p-8' : 'overflow-y-auto scrollbar-hide scroll-smooth overscroll-y-auto p-4 md:p-6 lg:p-8 pb-24'} md:pb-6`}>
+                            <div className="w-full max-w-full md:max-w-screen-xl mx-auto h-full">
+                                <div key={`${location.pathname}-${refreshKey}`} className="animate-page-fade-in h-full">
+                                    <Outlet />
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                    </GlobalPullToRefresh>
                 </div>
             </main>
         </div>

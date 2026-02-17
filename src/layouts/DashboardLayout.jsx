@@ -34,11 +34,15 @@ const SidebarItem = ({ icon, label, to, active, onClick }) => {
     );
 };
 
+import GlobalPullToRefresh from '../components/ui/GlobalPullToRefresh';
+import { useRefresh } from '../context/ui/RefreshContext';
+
 const DashboardLayout = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, logout } = useAuth();
     const isMobile = useIsMobile();
+    const { refreshKey } = useRefresh();
 
     const handleLogout = () => {
         logout();
@@ -137,10 +141,14 @@ const DashboardLayout = () => {
                 )}
 
                 {/* Content Outlet */}
-                <div className={`flex-1 overflow-y-auto ${isMobile ? 'pb-24 pt-2' : 'p-10'}`}>
-                    <div className="w-full max-w-7xl mx-auto">
-                        <Outlet />
-                    </div>
+                <div className={`flex-1 overflow-hidden relative`}>
+                    <GlobalPullToRefresh>
+                        <div className={`h-full overflow-y-auto ${isMobile ? 'pb-24 pt-2' : 'p-10'}`}>
+                            <div className="w-full max-w-7xl mx-auto">
+                                <Outlet key={`${location.pathname}-${refreshKey}`} />
+                            </div>
+                        </div>
+                    </GlobalPullToRefresh>
                 </div>
 
                 {/* Mobile Bottom Navigation */}

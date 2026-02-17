@@ -20,13 +20,16 @@ const changelog = [
     {
         version: "1.4.2",
         date: "2026-02-17",
-        title: "Standardisasi & Refinement UI",
+        title: "Standardisasi UI & Optimasi Performa",
         changes: {
             added: [
+                "Global Pull to Refresh dengan animasi native & haptic feedback",
                 "Tombol navigasi tutup pada modal Riwayat Pembaruan",
             ],
             fixed: [],
             improved: [
+                "Optimasi PWA Load Time (Code Splitting & Lazy Loading) untuk jaringan lambat",
+                "Strategi Caching Gambar (StaleWhileRevalidate) untuk loading aset instan",
                 "Transisi ke native system font untuk performa dan look yang lebih konsisten",
                 "Penyelerasan bobot tipografi (weight) pada seluruh komponen modal",
                 "Lokalisasi bahasa Indonesia pada dialog konfirmasi agar lebih natural",

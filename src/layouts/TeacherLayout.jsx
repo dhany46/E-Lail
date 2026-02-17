@@ -6,12 +6,16 @@ import TeacherHeader from '../components/teacher/header/TeacherHeader';
 import { useAuth } from '../context/auth/AuthContext';
 // Logo is accessed directly from public folder as /Logo.png
 
+import GlobalPullToRefresh from '../components/ui/GlobalPullToRefresh';
+import { useRefresh } from '../context/ui/RefreshContext';
+
 const TeacherLayout = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { user } = useAuth();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [photoError, setPhotoError] = useState(false); // Track failed photo load
+    const { refreshKey } = useRefresh();
 
     // Get initials from name (e.g., "Wahyudin, M.Pd" -> "WM")
     const getInitials = (name) => {
@@ -189,12 +193,16 @@ const TeacherLayout = () => {
                     })()}
                 />
 
-                <div className={`flex-1 ${isDashboard ? 'overflow-y-auto scrollbar-hide scroll-smooth overscroll-y-auto p-4 md:p-8 pb-24 md:overflow-hidden md:p-0' : 'overflow-y-auto scrollbar-hide scroll-smooth overscroll-y-auto p-4 md:p-8 pb-24'} md:pb-8`}>
-                    <div className="w-full max-w-full md:max-w-7xl mx-auto h-full">
-                        <div key={location.pathname} className="animate-page-fade-in h-full">
-                            <Outlet />
+                <div className={`flex-1 overflow-hidden relative`}>
+                    <GlobalPullToRefresh>
+                        <div className={`h-full ${isDashboard ? 'overflow-y-auto scrollbar-hide scroll-smooth overscroll-y-auto p-4 md:p-8 pb-24 md:overflow-hidden md:p-0' : 'overflow-y-auto scrollbar-hide scroll-smooth overscroll-y-auto p-4 md:p-8 pb-24'} md:pb-8`}>
+                            <div className="w-full max-w-full md:max-w-7xl mx-auto h-full">
+                                <div key={`${location.pathname}-${refreshKey}`} className="animate-page-fade-in h-full">
+                                    <Outlet />
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                    </GlobalPullToRefresh>
                 </div>
             </main>
         </div>
