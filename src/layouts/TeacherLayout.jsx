@@ -58,7 +58,7 @@ const TeacherLayout = () => {
                 <div className="p-5 flex items-center gap-3 border-b-2 border-gray-200 mb-2">
                     <div className="p-0.5 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-200/60 shrink-0">
                         <img
-                            src="/logo.png"
+                            src="/logo.webp"
                             alt="Logo"
                             className="size-11 min-w-11 rounded-full ring-2 ring-white object-cover"
                         />
