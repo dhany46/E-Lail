@@ -54,7 +54,7 @@ const AboutModal = ({ show, onClose }) => {
                 .modal-exit { animation: slideDownFade 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
             `}</style>
 
-                <div className={`bg-white rounded-[2rem] shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col relative border border-white/20 ${show ? 'modal-enter' : 'modal-exit'}`}>
+                <div className={`bg-white rounded-[2rem] shadow-2xl w-full max-w-md max-h-[95vh] flex flex-col relative border border-white/20 ${show ? 'modal-enter' : 'modal-exit'}`}>
 
                     {/* Close Button (Absolute Top Right) */}
                     <button
@@ -66,7 +66,7 @@ const AboutModal = ({ show, onClose }) => {
                     </button>
 
                     {/* Header Section - Proportional */}
-                    <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 pt-10 pb-8 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[2rem]">
+                    <div className="bg-gradient-to-br from-emerald-600 via-emerald-800 to-teal-900 pt-8 pb-6 px-6 text-center relative shrink-0 overflow-hidden rounded-t-[2rem]">
 
                         {/* Decorative Background Pattern */}
                         <div className="absolute inset-0 opacity-[0.07]"
@@ -78,7 +78,7 @@ const AboutModal = ({ show, onClose }) => {
                         <div className="relative z-10 flex flex-col items-center">
 
                             {/* Logo Container */}
-                            <div className="relative mb-5">
+                            <div className="relative mb-3">
                                 {/* Inner White Ring */}
                                 <div className="absolute -inset-[1px] bg-white rounded-full"></div>
 
@@ -94,7 +94,7 @@ const AboutModal = ({ show, onClose }) => {
                             </div>
 
                             <h3 className="text-white text-2xl font-semibold tracking-tight mb-1">JINGA LAIL</h3>
-                            <p className="text-emerald-50/90 text-[10px] tracking-widest uppercase mb-6">Laporan Akhlak Ibadah Literasi</p>
+                            <p className="text-emerald-50/90 text-[10px] tracking-widest uppercase mb-4">Laporan Akhlak Ibadah Literasi</p>
 
                             {/* Version Badge - Clickable */}
                             <button
@@ -111,7 +111,7 @@ const AboutModal = ({ show, onClose }) => {
                     </div>
 
                     {/* Content Section - Compact & Fit */}
-                    <div className="px-5 py-4 space-y-4 bg-white rounded-b-[2rem] overflow-y-auto">
+                    <div className="px-5 py-3 space-y-3 bg-white rounded-b-[2rem] overflow-y-auto">
 
                         {/* App Description */}
                         <div>
@@ -179,7 +179,7 @@ const AboutModal = ({ show, onClose }) => {
                             <div className="bg-slate-50/80 rounded-xl p-3 border border-slate-200 shadow-sm hover:shadow-md hover:border-emerald-200 transition-all duration-300 group">
                                 <div className="flex items-start gap-3">
                                     <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-3 mb-3">
+                                        <div className="flex items-center gap-3 mb-2">
                                             <div className="size-10 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform duration-300 shrink-0">
                                                 <User size={18} strokeWidth={2.5} />
                                             </div>
@@ -221,7 +221,7 @@ const AboutModal = ({ show, onClose }) => {
                         </div>
 
                         {/* Close Button */}
-                        <div className="pt-3 pb-2 mt-auto">
+                        <div className="pt-2 pb-2 mt-auto">
                             <button
                                 onClick={onClose}
                                 className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white text-xs rounded-xl shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-300 tracking-wide flex items-center justify-center gap-2 group"
