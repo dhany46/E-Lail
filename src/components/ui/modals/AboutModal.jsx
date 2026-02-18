@@ -237,13 +237,11 @@ const AboutModal = ({ show, onClose }) => {
             document.body
         )}
 
-        {showChangelog && (
-            <ChangelogModal
-                show={showChangelog}
-                onClose={() => { setShowChangelog(false); onClose(); }}
-                onBack={() => setShowChangelog(false)}
-            />
-        )}
+        <ChangelogModal
+            show={showChangelog}
+            onClose={() => { setShowChangelog(false); onClose(); }}
+            onBack={() => setShowChangelog(false)}
+        />
     </>;
 };
 

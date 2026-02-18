@@ -508,7 +508,7 @@ const ReportManagementMobile = () => {
                 {/* Menunggu Verif */}
                 <button
                     onClick={() => setFilterStatus('pending')}
-                    className={`flex-1 py-2.5 px-4 rounded-full text-xs font-bold transition-all duration-300 flex items-center justify-center gap-2 ${filterStatus === 'pending'
+                    className={`flex-1 py-2.5 px-4 rounded-full text-[10px] sm:text-xs font-bold transition-all duration-300 flex items-center justify-center gap-1 sm:gap-2 whitespace-nowrap ${filterStatus === 'pending'
                         ? 'bg-white text-slate-800 shadow-[0_2px_8px_rgba(0,0,0,0.08)] ring-1 ring-black/5'
                         : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
                         }`}
@@ -520,7 +520,7 @@ const ReportManagementMobile = () => {
                 {/* Disetujui */}
                 <button
                     onClick={() => setFilterStatus('approved')}
-                    className={`flex-1 py-2.5 px-4 rounded-full text-xs font-bold transition-all duration-300 flex items-center justify-center gap-2 ${filterStatus === 'approved'
+                    className={`flex-1 py-2.5 px-4 rounded-full text-[10px] sm:text-xs font-bold transition-all duration-300 flex items-center justify-center gap-1 sm:gap-2 whitespace-nowrap ${filterStatus === 'approved'
                         ? 'bg-white text-slate-800 shadow-[0_2px_8px_rgba(0,0,0,0.08)] ring-1 ring-black/5'
                         : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
                         }`}

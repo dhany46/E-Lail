@@ -50,15 +50,10 @@ const ChangelogModal = ({ show, onClose, onBack }) => {
             if (changelog.length > 0) {
                 setExpandedVersions({ [changelog[0].version]: true });
             }
-            document.body.style.overflow = 'hidden';
         } else {
             const timer = setTimeout(() => setIsVisible(false), 300);
-            document.body.style.overflow = 'unset';
             return () => clearTimeout(timer);
         }
-        return () => {
-            document.body.style.overflow = 'unset';
-        };
     }, [show]);
 
     const toggleVersion = (ver) => {
