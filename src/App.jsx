@@ -12,40 +12,57 @@ import './index.css';
 import PwaLoading from './components/ui/common/PwaLoading';
 import InstallPromptBanner from './components/ui/common/InstallPromptBanner';
 
+// Helper: retry dynamic import — fixes chunk load errors after Vercel redeployment
+const lazyWithRetry = (importFn) => {
+  return React.lazy(() =>
+    importFn().catch(() => {
+      // Chunk failed to load (stale deployment), force reload once
+      const hasReloaded = sessionStorage.getItem('chunk_reload');
+      if (!hasReloaded) {
+        sessionStorage.setItem('chunk_reload', 'true');
+        window.location.reload();
+        return { default: () => null }; // placeholder while reloading
+      }
+      sessionStorage.removeItem('chunk_reload');
+      return importFn(); // retry once more, will throw if still fails
+    })
+  );
+};
+
 // Lazy load layouts and pages
-const DashboardLayout = React.lazy(() => import('./layouts/DashboardLayout'));
-const StudentLayout = React.lazy(() => import('./layouts/StudentLayout'));
-const TeacherLayout = React.lazy(() => import('./layouts/TeacherLayout'));
+const DashboardLayout = lazyWithRetry(() => import('./layouts/DashboardLayout'));
+const StudentLayout = lazyWithRetry(() => import('./layouts/StudentLayout'));
+const TeacherLayout = lazyWithRetry(() => import('./layouts/TeacherLayout'));
 
 // Auth
-const Login = React.lazy(() => import('./pages/login'));
+const Login = lazyWithRetry(() => import('./pages/login'));
 
 // Admin Pages
-const Dashboard = React.lazy(() => import('./pages/admin/dashboard'));
-const ManageStudents = React.lazy(() => import('./pages/admin/students'));
-const ManageTeachers = React.lazy(() => import('./pages/admin/teachers'));
-const ManageClasses = React.lazy(() => import('./pages/admin/classes'));
-const Activities = React.lazy(() => import('./pages/admin/activities'));
-const Settings = React.lazy(() => import('./pages/admin/settings'));
-const WorshipPoints = React.lazy(() => import('./pages/admin/worship-points'));
-const AdminNotifications = React.lazy(() => import('./pages/admin/notifications'));
+const Dashboard = lazyWithRetry(() => import('./pages/admin/dashboard'));
+const ManageStudents = lazyWithRetry(() => import('./pages/admin/students'));
+const ManageTeachers = lazyWithRetry(() => import('./pages/admin/teachers'));
+const ManageClasses = lazyWithRetry(() => import('./pages/admin/classes'));
+const Activities = lazyWithRetry(() => import('./pages/admin/activities'));
+const Settings = lazyWithRetry(() => import('./pages/admin/settings'));
+const WorshipPoints = lazyWithRetry(() => import('./pages/admin/worship-points'));
+const AdminNotifications = lazyWithRetry(() => import('./pages/admin/notifications'));
 
 // Student Pages
-const StudentDashboard = React.lazy(() => import('./pages/student/dashboard'));
-const StudentHistory = React.lazy(() => import('./pages/student/history'));
-const StudentInput = React.lazy(() => import('./pages/student/input'));
-const StudentProfile = React.lazy(() => import('./pages/student/profile'));
-const StudentLeaderboard = React.lazy(() => import('./pages/student/leaderboard'));
+const StudentDashboard = lazyWithRetry(() => import('./pages/student/dashboard'));
+const StudentHistory = lazyWithRetry(() => import('./pages/student/history'));
+const StudentInput = lazyWithRetry(() => import('./pages/student/input'));
+const StudentProfile = lazyWithRetry(() => import('./pages/student/profile'));
+const StudentLeaderboard = lazyWithRetry(() => import('./pages/student/leaderboard'));
 
 // Teacher Pages
-const TeacherDashboard = React.lazy(() => import('@/pages/teacher/dashboard'));
-const TeacherReports = React.lazy(() => import('@/pages/teacher/reports'));
-const TeacherStudentDetail = React.lazy(() => import('@/pages/teacher/students'));
-const TeacherSettings = React.lazy(() => import('@/pages/teacher/settings'));
-const TeacherLeaderboard = React.lazy(() => import('@/pages/teacher/leaderboard'));
+const TeacherDashboard = lazyWithRetry(() => import('@/pages/teacher/dashboard'));
+const TeacherReports = lazyWithRetry(() => import('@/pages/teacher/reports'));
+const TeacherStudentDetail = lazyWithRetry(() => import('@/pages/teacher/students'));
+const TeacherSettings = lazyWithRetry(() => import('@/pages/teacher/settings'));
+const TeacherLeaderboard = lazyWithRetry(() => import('@/pages/teacher/leaderboard'));
 
 // Common Pages
-const PagePlaceholder = React.lazy(() => import('./components/ui/common/PagePlaceholder'));
+const PagePlaceholder = lazyWithRetry(() => import('./components/ui/common/PagePlaceholder'));
 
 // Protected Route Wrapper
 const ProtectedRoute = ({ children, allowedRoles }) => {

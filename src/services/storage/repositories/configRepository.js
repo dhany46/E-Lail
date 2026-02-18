@@ -354,6 +354,9 @@ export const ConfigRepositorySync = {
     },
 
     saveBroadcastMessages: (messages) => {
+        // Save to DB async (so students can access from any device)
+        saveSettingToDB(KEYS.BROADCAST_MESSAGES, messages);
+        // Also save locally
         localStorage.setItem(KEYS.BROADCAST_MESSAGES, JSON.stringify(messages));
         configCache[KEYS.BROADCAST_MESSAGES] = messages;
     },

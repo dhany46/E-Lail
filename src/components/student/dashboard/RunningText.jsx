@@ -19,7 +19,7 @@ const RunningText = ({ messages = [], speed = 25 }) => {
                     <div className="flex-1 overflow-hidden h-full flex items-center pl-10">
                         <div
                             className="whitespace-nowrap animate-marquee flex items-center"
-                            style={{ animationDuration: `${speed || 25}s` }}
+                            style={{ animationDuration: `${speed || 25}s`, paddingLeft: '100%' }}
                         >
                             {[...messages, ...messages, ...messages, ...messages].map((msg, idx) => (
                                 <div key={idx} className="flex items-center">

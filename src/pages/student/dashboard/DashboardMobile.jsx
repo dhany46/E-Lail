@@ -7,7 +7,7 @@ import { getActivityDisplayConfig } from '../../../services/activityService.jsx'
 import { getStudentMessages } from '../../../services/messageService';
 import { getActivityConfig as getIconConfig, getColorById } from '../../../utils/worshipConfig';
 import RunningText from '../../../components/student/dashboard/RunningText';
-import { ConfigRepositorySync } from '../../../services/storage/repositories/configRepository';
+import { ConfigRepositorySync, initializeConfig } from '../../../services/storage/repositories/configRepository';
 import NiatPuasaModal from '../../../components/student/dashboard/NiatPuasaModal';
 // import PullToRefresh from '../../../components/ui/PullToRefresh'; // Removed as global layout handles P2R
 
@@ -433,10 +433,25 @@ const ActivityList = ({ activities }) => {
 const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
     const [messages, setMessages] = useState([]);
 
-    const { messages: infoMessages, speed } = React.useMemo(() => {
-        const msgs = ConfigRepositorySync.getBroadcastMessages() || [];
-        const config = ConfigRepositorySync.getBroadcastConfig();
-        return { messages: msgs, speed: config.speed };
+    // Broadcast: langsung baca sync saat init state (render pertama)
+    const [infoMessages, setInfoMessages] = useState(
+        () => ConfigRepositorySync.getBroadcastMessages() || []
+    );
+    const [broadcastSpeed, setBroadcastSpeed] = useState(
+        () => ConfigRepositorySync.getBroadcastConfig()?.speed || 30
+    );
+
+    // Fallback: jika cache belum ready saat pertama render, tunggu init lalu baca ulang
+    useEffect(() => {
+        if (infoMessages.length > 0) return; // sudah ada data, skip
+        const loadFromDB = async () => {
+            await initializeConfig();
+            const msgs = ConfigRepositorySync.getBroadcastMessages();
+            const config = ConfigRepositorySync.getBroadcastConfig();
+            if (msgs?.length) setInfoMessages(msgs);
+            if (config?.speed) setBroadcastSpeed(config.speed);
+        };
+        loadFromDB();
     }, []);
 
     useEffect(() => {
@@ -472,7 +487,7 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
                         <StudentHeader user={studentInfo} variant="dashboard" teacherNote={teacherNote} semesterLabel={stats?.semesterLabel} academicYearLabel={stats?.academicYearLabel} />
                     </div>
                     <div className="relative z-40 mt-1 mb-2">
-                        <RunningText messages={infoMessages} speed={speed} />
+                        <RunningText messages={infoMessages} speed={broadcastSpeed} />
                     </div>
                     <div className="px-6 space-y-6 relative z-10 pt-4">
                         <PointsCard totalPoints={stats?.totalPoints || 0} semesterLabel={stats?.semesterLabel} academicYearLabel={stats?.academicYearLabel} />
