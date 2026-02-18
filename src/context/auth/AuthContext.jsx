@@ -81,30 +81,44 @@ export const AuthProvider = ({ children }) => {
         }, IDLE_TIMEOUT_MS);
     }, [user]);
 
+    // Throttled activity handler to prevent main thread blocking
+    const handleUserActivityThrottled = useCallback(() => {
+        if (!user) return;
+
+        // Limit checks to once per second
+        const now = Date.now();
+        if (handleUserActivityThrottled.lastRun && now - handleUserActivityThrottled.lastRun < 1000) {
+            return;
+        }
+        handleUserActivityThrottled.lastRun = now;
+
+        handleUserActivity();
+    }, [user, handleUserActivity]);
+
     // Set up activity listeners for idle detection
     useEffect(() => {
         if (!user) return;
 
         const activityEvents = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'click'];
 
-        // Start idle timer
+        // Start idle timer initially
         handleUserActivity();
 
-        // Add event listeners
+        // Add event listeners with throttled handler
         activityEvents.forEach(event => {
-            window.addEventListener(event, handleUserActivity, { passive: true });
+            window.addEventListener(event, handleUserActivityThrottled, { passive: true });
         });
 
         return () => {
             // Cleanup
             activityEvents.forEach(event => {
-                window.removeEventListener(event, handleUserActivity);
+                window.removeEventListener(event, handleUserActivityThrottled);
             });
             if (idleTimerRef.current) {
                 clearTimeout(idleTimerRef.current);
             }
         };
-    }, [user, handleUserActivity]);
+    }, [user, handleUserActivity, handleUserActivityThrottled]);
 
     // Initialize auth state from session on mount
     useEffect(() => {
@@ -228,7 +242,8 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const value = {
+    // Memoize the context value to prevent unnecessary re-renders
+    const value = React.useMemo(() => ({
         user,
         login,           // Legacy support
         signInWithEmail, // New Supabase-like API
@@ -236,7 +251,7 @@ export const AuthProvider = ({ children }) => {
         logout,
         loading,
         updateUserPhoto
-    };
+    }), [user, loading]); // Only re-create if user or loading state changes
 
     return (
         <AuthContext.Provider value={value}>

@@ -149,7 +149,7 @@ export const DEFAULT_CATEGORIES = [
             { id: 'asar', label: 'Asar', points: 20, defaultTime: '15:30', subCategory: 'Salat Wajib' },
             { id: 'magrib', label: 'Magrib', points: 20, defaultTime: '18:10', subCategory: 'Salat Wajib' },
             { id: 'isya', label: 'Isya', points: 20, defaultTime: '19:25', subCategory: 'Salat Wajib' },
-            { id: 'puasa_ramadhan', label: 'Puasa Ramadhan', points: 10, placeholder: 'Puasa penuh atau tidak?', subCategory: 'Puasa Ramadhan' },
+            { id: 'puasa_ramadhan', label: 'Puasa Ramadan', points: 10, placeholder: 'Puasa penuh atau tidak?', subCategory: 'Puasa Ramadan' },
         ]
     },
     {
@@ -161,8 +161,8 @@ export const DEFAULT_CATEGORIES = [
             { id: 'dhuha', label: 'Salat Duha', points: 15, placeholder: 'Berapa rakaat?' },
             { id: 'tahajud', label: 'Salat Tahajud', points: 20, placeholder: 'Berapa rakaat?' },
             { id: 'rawatib', label: 'Salat Rawatib', points: 10, placeholder: "Qabliah atau Ba'diah?" },
-            { id: 'tarawih', label: 'Salat Tarawih', points: 10, placeholder: 'Berapa rakaat tarawihnya?', subCategory: 'Salat Ramadhan' },
-            { id: 'witir', label: 'Salat Witir', points: 10, placeholder: 'Berapa rakaat witirnya?', subCategory: 'Salat Ramadhan' },
+            { id: 'tarawih', label: 'Salat Tarawih', points: 10, placeholder: 'Berapa rakaat tarawihnya?', subCategory: 'Salat Ramadan' },
+            { id: 'witir', label: 'Salat Witir', points: 10, placeholder: 'Berapa rakaat witirnya?', subCategory: 'Salat Ramadan' },
             { id: 'senin_kamis', label: 'Puasa Senin / Kamis', points: 30, placeholder: 'Senin atau Kamis?' },
             { id: 'daud', label: 'Puasa Daud', points: 40, placeholder: 'Hari ke berapa?' },
         ]

@@ -1186,7 +1186,7 @@ const InputMobile = () => {
                                                         })}
                                                     </div>
                                                 )}
-                                                {/* Text input items (e.g., Puasa Ramadhan) */}
+                                                {/* Text input items (e.g., Puasa Ramadan) */}
                                                 {hasTextItems && (
                                                     <div className={`space-y-2 ${hasPrayerCards ? 'mt-4' : ''}`}>
                                                         {items.filter(i => i.placeholder && !i.defaultTime).map((item) => (

@@ -20,14 +20,14 @@ const changelog = [
     {
         version: "1.5.0",
         date: "2026-02-18",
-        title: "Fitur Ramadhan",
+        title: "Fitur Ramadan",
         changes: {
             added: [
-                "Puasa Ramadhan — sub-kategori baru di Ibadah Wajib (10 poin)",
+                "Puasa Ramadan — sub-kategori baru di Ibadah Wajib (10 poin)",
                 "Salat Tarawih — sub-kategori baru di Ibadah Sunnah (10 poin)",
                 "Salat Witir — sub-kategori baru di Ibadah Sunnah (10 poin)",
                 "Modal Niat Puasa — pengingat niat puasa otomatis setelah Isya (Arab + Latin + Arti)",
-                "Pengelompokan sub-kategori Salat Ramadhan di Ibadah Sunnah",
+                "Pengelompokan sub-kategori Salat Ramadan di Ibadah Sunnah",
                 "Redirect otomatis ke Riwayat setelah berhasil kirim laporan",
             ],
             fixed: [

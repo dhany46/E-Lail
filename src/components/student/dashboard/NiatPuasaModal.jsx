@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FaMoon, FaTimes } from 'react-icons/fa';
 
 /**
- * NiatPuasaModal - Pengingat Niat Puasa Ramadhan
+ * NiatPuasaModal - Pengingat Niat Puasa Ramadan
  * Muncul otomatis setelah jam 20:00 (Isya) sebagai pengingat niat puasa besok.
  * Dismiss disimpan per hari di localStorage.
  */
@@ -101,7 +101,7 @@ const NiatPuasaModal = () => {
                                 dir="rtl"
                                 style={{ fontFamily: "'Scheherazade New', 'Amiri', 'Noto Naskh Arabic', serif" }}
                             >
-                                نَوَيْتُ صَوْمَ غَدٍ عَنْ أَدَاءِ فَرْضِ شَهْرِ رَمَضَانَ هَذِهِ السَّنَةِ لِلّٰهِ تَعَالَى
+                                نَوَيْتُ صَوْمَ غَدٍ عَنْ أَدَاءِ فَرْضِ شَهْرِ رَمَضَانِ هَذِهِ السَّنَةِ لِلّٰهِ تَعَالَى
                             </p>
 
                             {/* Separator */}
@@ -113,7 +113,7 @@ const NiatPuasaModal = () => {
 
                             {/* Latin */}
                             <p className="text-center text-[13px] text-blue-100/90 leading-relaxed font-medium italic mb-3">
-                                "Nawaitu shauma ghadin 'an adaa'i fardhi syahri Ramadhana haadzihis sanati lillaahi ta'aalaa"
+                                "Nawaitu shauma ghadin 'an adaa'i fardhi syahri Ramadhani haadzihis sanati lillaahi ta'aalaa"
                             </p>
 
                             {/* Separator */}
@@ -125,7 +125,7 @@ const NiatPuasaModal = () => {
 
                             {/* Meaning */}
                             <p className="text-center text-[12px] text-blue-200/70 leading-relaxed">
-                                "Saya niat puasa esok hari untuk menunaikan fardhu di bulan Ramadhan tahun ini karena Allah Ta'ala."
+                                "Saya niat puasa esok hari untuk menunaikan fardhu di bulan Ramadan tahun ini karena Allah Ta'ala."
                             </p>
                         </div>
                     </div>
