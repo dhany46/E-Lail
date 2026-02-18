@@ -12,6 +12,7 @@ import './index.css';
 import PwaLoading from './components/ui/common/PwaLoading';
 import InstallPromptBanner from './components/ui/common/InstallPromptBanner';
 
+
 // Helper: retry dynamic import — fixes chunk load errors after Vercel redeployment
 const lazyWithRetry = (importFn) => {
   return React.lazy(() =>
@@ -102,6 +103,7 @@ function App() {
       <RefreshProvider>
         <ToastProvider>
           <InstallPromptBanner />
+
           <Router>
             <Analytics debug={false} />
             <SpeedInsights debug={false} />
