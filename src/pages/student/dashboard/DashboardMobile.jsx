@@ -8,6 +8,7 @@ import { getStudentMessages } from '../../../services/messageService';
 import { getActivityConfig as getIconConfig, getColorById } from '../../../utils/worshipConfig';
 import RunningText from '../../../components/student/dashboard/RunningText';
 import { ConfigRepositorySync } from '../../../services/storage/repositories/configRepository';
+import NiatPuasaModal from '../../../components/student/dashboard/NiatPuasaModal';
 // import PullToRefresh from '../../../components/ui/PullToRefresh'; // Removed as global layout handles P2R
 
 // --- Sub-Components ---
@@ -463,6 +464,7 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
 
     return (
         <div className="h-screen bg-[#F8FAFC] font-sans relative overflow-hidden notranslate" translate="no">
+            <NiatPuasaModal />
             <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-white/40 via-white/10 to-transparent pointer-events-none z-0"></div>
             <div className="h-full relative overflow-y-auto scrollbar-hide">
                 <div className="min-h-full pb-40">

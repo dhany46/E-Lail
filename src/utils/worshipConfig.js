@@ -149,6 +149,7 @@ export const DEFAULT_CATEGORIES = [
             { id: 'asar', label: 'Asar', points: 20, defaultTime: '15:30', subCategory: 'Salat Wajib' },
             { id: 'magrib', label: 'Magrib', points: 20, defaultTime: '18:10', subCategory: 'Salat Wajib' },
             { id: 'isya', label: 'Isya', points: 20, defaultTime: '19:25', subCategory: 'Salat Wajib' },
+            { id: 'puasa_ramadhan', label: 'Puasa Ramadhan', points: 10, placeholder: 'Puasa penuh atau tidak?', subCategory: 'Puasa Ramadhan' },
         ]
     },
     {
@@ -160,6 +161,8 @@ export const DEFAULT_CATEGORIES = [
             { id: 'dhuha', label: 'Salat Duha', points: 15, placeholder: 'Berapa rakaat?' },
             { id: 'tahajud', label: 'Salat Tahajud', points: 20, placeholder: 'Berapa rakaat?' },
             { id: 'rawatib', label: 'Salat Rawatib', points: 10, placeholder: "Qabliah atau Ba'diah?" },
+            { id: 'tarawih', label: 'Salat Tarawih', points: 10, placeholder: 'Berapa rakaat tarawihnya?', subCategory: 'Salat Ramadhan' },
+            { id: 'witir', label: 'Salat Witir', points: 10, placeholder: 'Berapa rakaat witirnya?', subCategory: 'Salat Ramadhan' },
             { id: 'senin_kamis', label: 'Puasa Senin / Kamis', points: 30, placeholder: 'Senin atau Kamis?' },
             { id: 'daud', label: 'Puasa Daud', points: 40, placeholder: 'Hari ke berapa?' },
         ]
@@ -205,6 +208,9 @@ export const ACTIVITY_CONFIG = {
     'rawatib': { icon: FaMosque, iconId: 'mosque', color: 'bg-cyan-500', colorName: 'cyan' },
     'senin_kamis': { icon: MdNoFood, iconId: 'no_food', color: 'bg-rose-500', colorName: 'rose' },
     'daud': { icon: MdNoFood, iconId: 'no_food', color: 'bg-purple-500', colorName: 'purple' },
+    'puasa_ramadhan': { icon: MdNoFood, iconId: 'no_food', color: 'bg-blue-500', colorName: 'blue' },
+    'tarawih': { icon: FaMoon, iconId: 'moon', color: 'bg-teal-500', colorName: 'teal' },
+    'witir': { icon: FaPray, iconId: 'pray', color: 'bg-orange-500', colorName: 'orange' },
     // Tadarus
     'alquran': { icon: FaBookOpen, iconId: 'book', color: 'bg-blue-500', colorName: 'blue' },
     'tadarus': { icon: FaBookOpen, iconId: 'book', color: 'bg-blue-500', colorName: 'blue' }, // Alias for alquran
@@ -335,6 +341,13 @@ export const getWorshipCategories = (includeArchived = false) => {
                         };
                     });
 
+                    // Add new default items that don't exist in saved data
+                    defCat.items.forEach(defItem => {
+                        if (!mergedItems.find(m => m.id === defItem.id)) {
+                            mergedItems.push(defItem);
+                        }
+                    });
+
                     return {
                         ...defCat,
                         items: mergedItems,
@@ -401,8 +414,11 @@ export const getPrayers = () => {
                 label: item.label,
                 points: item.points,
                 Icon: config.icon || FaStar,
-                defaultTime: item.defaultTime || '12:00',
-                subCategory: item.subCategory // Add this
+                defaultTime: item.defaultTime || undefined,
+                subCategory: item.subCategory,
+                placeholder: item.placeholder,
+                color: config.colorName || 'blue',
+                type: item.placeholder && !item.defaultTime ? 'checkbox' : undefined
             };
         });
 };

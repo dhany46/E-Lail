@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaMosque, FaBookOpen, FaHeart, FaStar, FaCloudSun, FaSmileWink, FaMagic, FaHandHoldingHeart, FaCommentSlash, FaBook, FaChevronDown, FaCalendarAlt, FaChevronLeft, FaChevronRight, FaPray } from "react-icons/fa";
+import { FaArrowLeft, FaMosque, FaBookOpen, FaHeart, FaStar, FaCloudSun, FaSmileWink, FaMagic, FaHandHoldingHeart, FaCommentSlash, FaBook, FaChevronDown, FaCalendarAlt, FaChevronLeft, FaChevronRight, FaPray, FaMoon } from "react-icons/fa";
 import { BiSolidDonateHeart } from "react-icons/bi";
 import { MdVerified, MdOutlineWbTwilight, MdLightMode, MdSunny, MdNightsStay, MdBedtime, MdNoFood } from "react-icons/md";
 import { useStudentContext } from '../../../context/student/StudentContext';
@@ -698,7 +698,7 @@ const InputMobile = () => {
                     // Extract prayer IDs from Salat Wajib category
                     const prayerIds = ['subuh', 'zuhur', 'asar', 'magrib', 'isya'];
                     dbPrayers = dateActivities
-                        .filter(a => a.category?.toLowerCase().includes('ibadah wajib') || prayerIds.some(p => a.originalId?.toLowerCase() === p))
+                        .filter(a => prayerIds.some(p => a.originalId?.toLowerCase() === p))
                         .map(a => ({
                             id: a.originalId?.toLowerCase() || a.title?.toLowerCase().replace('salat ', '').split(' ')[0],
                             time: a.time || '12:00',
@@ -925,10 +925,12 @@ const InputMobile = () => {
 
             // 4. ADDITIONAL & CUSTOM
             // Combine checked items
+            const wajibTextItems = prayers.filter(i => i.placeholder && !i.defaultTime).map(i => ({ ...i, category: i.subCategory || 'Ibadah Wajib' }));
             const allCustomItems = [
-                ...sunnahWorships,
-                ...additionalWorships,
-                ...customCategories.flatMap(c => c.items || [])
+                ...wajibTextItems,
+                ...sunnahWorships.map(i => ({ ...i, category: 'Ibadah Sunah' })),
+                ...additionalWorships.map(i => ({ ...i, category: i.subCategory || 'Kebaikan & Karakter' })),
+                ...customCategories.flatMap(c => (c.items || []).map(i => ({ ...i, category: i.subCategory || c.title || 'Lainnya' })))
             ];
 
             // Checked items
@@ -1028,7 +1030,7 @@ const InputMobile = () => {
 
             // Navigate after delay
             setTimeout(() => {
-                navigate('/student/dashboard');
+                navigate('/student/history');
             }, 2000);
 
         } catch (error) {
@@ -1151,34 +1153,56 @@ const InputMobile = () => {
                                         if (!acc[cat]) acc[cat] = [];
                                         acc[cat].push(item);
                                         return acc;
-                                    }, {})).map(([subCategory, items]) => (
-                                        <div key={subCategory} className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm p-4 ring-1 ring-slate-100/50">
-                                            {subCategory !== 'General' && (
-                                                <div className="flex items-center gap-3 mb-4">
-                                                    <div className="size-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-sm">
-                                                        <FaMosque className="text-lg" />
+                                    }, {})).map(([subCategory, items]) => {
+                                        const hasPrayerCards = items.some(i => i.defaultTime && !i.placeholder);
+                                        const hasTextItems = items.some(i => i.placeholder && !i.defaultTime);
+
+                                        return (
+                                            <div key={subCategory} className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm p-4 ring-1 ring-slate-100/50">
+                                                {subCategory !== 'General' && (
+                                                    <div className="flex items-center gap-3 mb-4">
+                                                        <div className={`size-10 rounded-2xl ${hasTextItems && !hasPrayerCards ? 'bg-blue-100 text-blue-600' : 'bg-emerald-100 text-emerald-600'} flex items-center justify-center shadow-sm`}>
+                                                            {hasTextItems && !hasPrayerCards ? <MdNoFood className="text-lg" /> : <FaMosque className="text-lg" />}
+                                                        </div>
+                                                        <h4 className="font-bold text-slate-800 text-[15px]">{subCategory}</h4>
                                                     </div>
-                                                    <h4 className="font-bold text-slate-800 text-[15px]">{subCategory}</h4>
-                                                </div>
-                                            )}
-                                            <div className="grid grid-cols-3 gap-3">
-                                                {items.map((prayer) => {
-                                                    const isSubmitted = alreadySubmitted.prayers.some(p => p.id === prayer.id);
-                                                    return (
-                                                        <PrayerCardMobile
-                                                            key={prayer.id}
-                                                            {...prayer}
-                                                            isChecked={selectedPrayers.includes(prayer.id)}
-                                                            isSubmitted={isSubmitted}
-                                                            data={prayerData[prayer.id]}
-                                                            onClick={handlePrayerClick}
-                                                            onRemove={handleRemovePrayer}
-                                                        />
-                                                    );
-                                                })}
+                                                )}
+                                                {/* Prayer cards (Salat) */}
+                                                {hasPrayerCards && (
+                                                    <div className="grid grid-cols-3 gap-3">
+                                                        {items.filter(i => i.defaultTime && !i.placeholder).map((prayer) => {
+                                                            const isSubmitted = alreadySubmitted.prayers.some(p => p.id === prayer.id);
+                                                            return (
+                                                                <PrayerCardMobile
+                                                                    key={prayer.id}
+                                                                    {...prayer}
+                                                                    isChecked={selectedPrayers.includes(prayer.id)}
+                                                                    isSubmitted={isSubmitted}
+                                                                    data={prayerData[prayer.id]}
+                                                                    onClick={handlePrayerClick}
+                                                                    onRemove={handleRemovePrayer}
+                                                                />
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+                                                {/* Text input items (e.g., Puasa Ramadhan) */}
+                                                {hasTextItems && (
+                                                    <div className={`space-y-2 ${hasPrayerCards ? 'mt-4' : ''}`}>
+                                                        {items.filter(i => i.placeholder && !i.defaultTime).map((item) => (
+                                                            <ActivityRenderer
+                                                                key={item.id}
+                                                                activity={item}
+                                                                value={selectedAdditionalWorships[item.id] ? { note: additionalNotes[item.id] } : null}
+                                                                onToggle={toggleAdditionalWorship}
+                                                                onNoteChange={(id, value) => setAdditionalNotes(prev => ({ ...prev, [id]: value }))}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
                         </div>
@@ -1205,15 +1229,34 @@ const InputMobile = () => {
 
                         <div className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${expandedSections.sunnah ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
                             <div className="overflow-hidden">
-                                <div className="space-y-2 animate-fade-in p-5 pt-2">
-                                    {sunnahWorships.map((item) => (
-                                        <ActivityRenderer
-                                            key={item.id}
-                                            activity={item}
-                                            value={selectedAdditionalWorships[item.id] ? { note: additionalNotes[item.id] } : null}
-                                            onToggle={toggleAdditionalWorship}
-                                            onNoteChange={(id, value) => setAdditionalNotes(prev => ({ ...prev, [id]: value }))}
-                                        />
+                                <div className="space-y-4 animate-fade-in p-5 pt-2">
+                                    {Object.entries(sunnahWorships.reduce((acc, item) => {
+                                        const cat = item.subCategory || 'General';
+                                        if (!acc[cat]) acc[cat] = [];
+                                        acc[cat].push(item);
+                                        return acc;
+                                    }, {})).map(([subCategory, items]) => (
+                                        <div key={subCategory} className={subCategory !== 'General' ? 'bg-white rounded-[1.5rem] border border-slate-100 shadow-sm p-4 ring-1 ring-slate-100/50' : ''}>
+                                            {subCategory !== 'General' && (
+                                                <div className="flex items-center gap-3 mb-4">
+                                                    <div className="size-10 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center shadow-sm">
+                                                        <FaMoon className="text-lg" />
+                                                    </div>
+                                                    <h4 className="font-bold text-slate-800 text-[15px]">{subCategory}</h4>
+                                                </div>
+                                            )}
+                                            <div className="space-y-2">
+                                                {items.map((item) => (
+                                                    <ActivityRenderer
+                                                        key={item.id}
+                                                        activity={item}
+                                                        value={selectedAdditionalWorships[item.id] ? { note: additionalNotes[item.id] } : null}
+                                                        onToggle={toggleAdditionalWorship}
+                                                        onNoteChange={(id, value) => setAdditionalNotes(prev => ({ ...prev, [id]: value }))}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </div>
                                     ))}
                                 </div>
                             </div>

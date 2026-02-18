@@ -109,7 +109,15 @@ export const getActivityDisplayConfig = (category, title) => {
     const lowerCat = category?.toLowerCase() || '';
     const lowerTitle = title?.toLowerCase() || '';
 
-    if (lowerCat.includes('salat') || lowerCat.includes('wajib') || lowerTitle.includes('salat')) {
+    if (lowerCat.includes('sunnah') || lowerCat.includes('sunah') || lowerTitle.includes('dhuha') || lowerTitle.includes('tahajud') || lowerTitle.includes('tarawih') || lowerTitle.includes('witir')) {
+        config = {
+            bg: 'bg-amber-100',
+            color: 'text-amber-600',
+            icon: 'volunteer_activism',
+            categoryBg: 'bg-amber-100',
+            categoryColor: 'text-amber-600'
+        };
+    } else if (lowerCat.includes('salat') || lowerCat.includes('wajib') || lowerTitle.includes('salat')) {
         config = {
             bg: 'bg-emerald-100',
             color: 'text-emerald-600',
@@ -117,21 +125,21 @@ export const getActivityDisplayConfig = (category, title) => {
             categoryBg: 'bg-emerald-100',
             categoryColor: 'text-emerald-600'
         };
+    } else if (lowerCat.includes('puasa') || lowerTitle.includes('puasa')) {
+        config = {
+            bg: 'bg-blue-100',
+            color: 'text-blue-600',
+            icon: 'no_food',
+            categoryBg: 'bg-blue-100',
+            categoryColor: 'text-blue-600'
+        };
     } else if (lowerCat.includes('qur') || lowerTitle.includes('qur') || lowerTitle.includes('iqro')) {
         config = {
-            bg: 'bg-amber-100',
-            color: 'text-amber-600',
+            bg: 'bg-emerald-100',
+            color: 'text-emerald-600',
             icon: 'book',
-            categoryBg: 'bg-amber-100',
-            categoryColor: 'text-amber-600'
-        };
-    } else if (lowerCat.includes('sunnah') || lowerTitle.includes('dhuha') || lowerTitle.includes('tahajud')) {
-        config = {
-            bg: 'bg-violet-100',
-            color: 'text-violet-600',
-            icon: 'volunteer_activism',
-            categoryBg: 'bg-violet-100',
-            categoryColor: 'text-violet-600'
+            categoryBg: 'bg-emerald-100',
+            categoryColor: 'text-emerald-600'
         };
     } else if (lowerCat.includes('literasi') || lowerTitle.includes('buku')) {
         config = {

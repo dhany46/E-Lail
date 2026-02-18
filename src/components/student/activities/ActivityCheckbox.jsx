@@ -74,7 +74,7 @@ const ActivityCheckbox = ({
                     <input
                         type="text"
                         placeholder={placeholder || "Tulis catatanmu di sini... ✏️"}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-base font-medium text-slate-700 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-slate-300 placeholder:font-medium"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-700 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-slate-300 placeholder:font-normal placeholder:text-[12px]"
                         value={note || ''}
                         onChange={(e) => onNoteChange(id, e.target.value)}
                     />
