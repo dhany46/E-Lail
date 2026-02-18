@@ -109,7 +109,7 @@ export const getActivityDisplayConfig = (category, title) => {
     const lowerCat = category?.toLowerCase() || '';
     const lowerTitle = title?.toLowerCase() || '';
 
-    if (lowerCat.includes('salat') || lowerTitle.includes('salat')) {
+    if (lowerCat.includes('salat') || lowerCat.includes('wajib') || lowerTitle.includes('salat')) {
         config = {
             bg: 'bg-emerald-100',
             color: 'text-emerald-600',
@@ -249,8 +249,8 @@ export const fetchActivities = async (studentIdentifier, options = {}) => {
                 originalId: metadata.original_id || row.id,
 
                 // Core Display Data
-                title: row.title,
-                category: row.type || 'Lainnya',
+                title: row.title?.replace(/^Ibadah (Subuh|Zuhur|Asar|Magrib|Isya)/i, 'Salat $1'),
+                category: (row.type === 'Ibadah Wajib' || row.type === 'ibadah wajib') ? 'Salat Wajib' : (row.type || 'Lainnya'),
                 subtitle: row.detail || '',
                 notes: row.detail || '', // Alias for some components
 
@@ -619,7 +619,7 @@ export const submitActivitiesBatch = async (userId, activities, dateStr) => {
         points: act.points || 0,
         status: 'Menunggu', // Default for new inputs
         activity_date: dateStr, // YYYY-MM-DD
-        submitted_at: new Date().toISOString(),
+        submitted_at: new Date().toISOString(), // Force usage of actual submission timestamp
         metadata: {
             original_id: act.id,
             icon_type: act.icon || 'star'

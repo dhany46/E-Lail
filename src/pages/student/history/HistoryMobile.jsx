@@ -91,7 +91,7 @@ const HistoryMobile = () => {
 
     const filterOptions = [
         { id: "Semua", label: "Semua", icon: "✨", color: "text-blue-600", bg: "bg-blue-50" },
-        { id: "Salat Wajib", label: "Salat Wajib", icon: "🕌", color: "text-blue-600", bg: "bg-blue-50" },
+        { id: "Wajib", label: "Ibadah Wajib", icon: "🕌", color: "text-blue-600", bg: "bg-blue-50" },
         { id: "Amalan Sunnah", label: "Amalan Sunnah", icon: "⭐", color: "text-amber-600", bg: "bg-amber-50" },
         { id: "Tadarus Al-Qur'an", label: "Tadarus", icon: "📖", color: "text-amber-600", bg: "bg-amber-50" },
         { id: "Literasi", label: "Literasi", icon: "📚", color: "text-indigo-600", bg: "bg-indigo-50" },
@@ -669,18 +669,7 @@ const HistoryMobile = () => {
                                                                                                 return `${dayName}, ${dateStr}`;
                                                                                             })()}</span>
                                                                                             <span className="size-0.5 bg-slate-300 rounded-full"></span>
-                                                                                            <span>{(() => {
-                                                                                                // Try to extract time from subtitle (Format: "Berjamaah • 12:00")
-                                                                                                if (activity.subtitle && activity.subtitle.includes('•')) {
-                                                                                                    const parts = activity.subtitle.split('•');
-                                                                                                    const potentialTime = parts[parts.length - 1].trim();
-                                                                                                    // Simple regex to check if it looks like HH:mm
-                                                                                                    if (/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(potentialTime)) {
-                                                                                                        return potentialTime;
-                                                                                                    }
-                                                                                                }
-                                                                                                return activity.time || '00:00';
-                                                                                            })()}</span>
+                                                                                            <span>{activity.time || '00:00'}</span>
                                                                                         </span>
                                                                                     </div>
                                                                                 </div>

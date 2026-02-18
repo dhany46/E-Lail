@@ -140,15 +140,15 @@ export const getColorById = (colorId) => {
 export const DEFAULT_CATEGORIES = [
     {
         id: 'wajib',
-        title: 'Salat Wajib',
-        icon: FaMosque,
+        title: 'Ibadah Wajib',
+        icon: FaPray,
         color: 'bg-blue-500',
         items: [
-            { id: 'subuh', label: 'Salat Subuh', points: 20, defaultTime: '04:45' },
-            { id: 'zuhur', label: 'Salat Zuhur', points: 20, defaultTime: '12:15' },
-            { id: 'asar', label: 'Salat Asar', points: 20, defaultTime: '15:30' },
-            { id: 'magrib', label: 'Salat Magrib', points: 20, defaultTime: '18:10' },
-            { id: 'isya', label: 'Salat Isya', points: 20, defaultTime: '19:25' },
+            { id: 'subuh', label: 'Subuh', points: 20, defaultTime: '04:45', subCategory: 'Salat Wajib' },
+            { id: 'zuhur', label: 'Zuhur', points: 20, defaultTime: '12:15', subCategory: 'Salat Wajib' },
+            { id: 'asar', label: 'Asar', points: 20, defaultTime: '15:30', subCategory: 'Salat Wajib' },
+            { id: 'magrib', label: 'Magrib', points: 20, defaultTime: '18:10', subCategory: 'Salat Wajib' },
+            { id: 'isya', label: 'Isya', points: 20, defaultTime: '19:25', subCategory: 'Salat Wajib' },
         ]
     },
     {
@@ -319,10 +319,14 @@ export const getWorshipCategories = (includeArchived = false) => {
                     const mergedItems = savedCat.items.map(savedItem => {
                         const defItem = defCat.items.find(d => d.id === savedItem.id);
                         if (defItem) {
+                            // Force default label for prayers to remove "Salat" prefix if saved data has it
+                            const isPrayer = ['subuh', 'zuhur', 'asar', 'magrib', 'isya'].includes(savedItem.id);
+                            const label = isPrayer ? defItem.label : (savedItem.label ? formatToEYD(savedItem.label) : defItem.label);
+
                             return {
                                 ...defItem,
                                 ...savedItem,
-                                label: savedItem.label ? formatToEYD(savedItem.label) : defItem.label
+                                label: label
                             };
                         }
                         return {
@@ -334,7 +338,7 @@ export const getWorshipCategories = (includeArchived = false) => {
                     return {
                         ...defCat,
                         items: mergedItems,
-                        title: savedCat.title ? formatToEYD(savedCat.title) : defCat.title,
+                        title: (savedCat.title && savedCat.title !== 'Salat Wajib') ? formatToEYD(savedCat.title) : defCat.title,
                         isArchived: savedCat.isArchived
                     };
                 }
@@ -397,7 +401,8 @@ export const getPrayers = () => {
                 label: item.label,
                 points: item.points,
                 Icon: config.icon || FaStar,
-                defaultTime: item.defaultTime || '12:00'
+                defaultTime: item.defaultTime || '12:00',
+                subCategory: item.subCategory // Add this
             };
         });
 };
@@ -420,7 +425,8 @@ export const getSunnahWorships = () => {
                 Icon: config.icon || FaStar,
                 color: config.colorName || 'amber',
                 placeholder: item.placeholder || 'Tambahkan catatan...',
-                type: item.type || 'checkbox'
+                type: item.type || 'checkbox',
+                subCategory: item.subCategory // Add this
             };
         });
 };
@@ -443,7 +449,8 @@ export const getAdditionalWorships = () => {
                 Icon: config.icon || FaStar,
                 color: config.colorName || 'rose',
                 placeholder: item.placeholder || 'Tambahkan catatan...',
-                type: item.type || 'checkbox'
+                type: item.type || 'checkbox',
+                subCategory: item.subCategory // Add this
             };
         });
 };
