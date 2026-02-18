@@ -711,8 +711,8 @@ const HistoryMobile = () => {
                                                                                 <div className="flex items-center">
                                                                                     <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Kategori</span>
                                                                                     <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
-                                                                                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${activityConfig.bg || activity.categoryBg || 'bg-blue-100'} ${activityConfig.color || activity.categoryColor || 'text-blue-600'}`}>
-                                                                                        {activity.category}
+                                                                                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${activity.category === "Tadarus Al-Qur'an" ? 'bg-emerald-100 text-emerald-600' : activity.category === "Literasi" ? 'bg-indigo-100 text-indigo-600' : activity.category === "Kebaikan & Karakter" ? 'bg-rose-100 text-rose-600' : (activityConfig.bg || activity.categoryBg || 'bg-blue-100')} ${activity.category === "Tadarus Al-Qur'an" || activity.category === "Literasi" || activity.category === "Kebaikan & Karakter" ? '' : (activityConfig.color || activity.categoryColor || 'text-blue-600')}`}>
+                                                                                        {activity.category === "Tadarus Al-Qur'an" ? "Tadarus dan Murajaah" : activity.category}
                                                                                     </span>
                                                                                 </div>
 

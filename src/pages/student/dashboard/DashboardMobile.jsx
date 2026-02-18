@@ -313,8 +313,8 @@ const ActivityList = ({ activities }) => {
                                     bg: activity.bg || fallbackStyle.bg,
                                     color: activity.color || fallbackStyle.color,
                                     icon: activity.icon || fallbackStyle.icon,
-                                    categoryBg: fallbackStyle.categoryBg || activity.categoryBg || fallbackStyle.bg,
-                                    categoryColor: fallbackStyle.categoryColor || activity.categoryColor || fallbackStyle.color
+                                    categoryBg: activity.category === "Tadarus Al-Qur'an" ? 'bg-emerald-100' : activity.category === "Literasi" ? 'bg-indigo-100' : activity.category === "Kebaikan & Karakter" ? 'bg-rose-100' : (fallbackStyle.categoryBg || activity.categoryBg || fallbackStyle.bg),
+                                    categoryColor: activity.category === "Tadarus Al-Qur'an" ? 'text-emerald-600' : activity.category === "Literasi" ? 'text-indigo-600' : activity.category === "Kebaikan & Karakter" ? 'text-rose-600' : (fallbackStyle.categoryColor || activity.categoryColor || fallbackStyle.color)
                                 };
 
                                 return (
@@ -382,7 +382,7 @@ const ActivityList = ({ activities }) => {
                                                 <div className="flex items-center">
                                                     <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">Kategori</span>
                                                     <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
-                                                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${style.categoryBg} ${style.categoryColor}`}>{activity.category || 'Ibadah'}</span>
+                                                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${style.categoryBg} ${style.categoryColor}`}>{activity.category === "Tadarus Al-Qur'an" ? "Tadarus dan Murajaah" : (activity.category || 'Ibadah')}</span>
                                                 </div>
                                                 <div className="flex items-start">
                                                     <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0 pt-px">Keterangan</span>

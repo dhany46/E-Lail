@@ -595,6 +595,7 @@ const InputMobile = () => {
     const [prayerData, setPrayerData] = useState({});
     const [activeModal, setActiveModal] = useState(null);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
 
     // Summary Modal State
     const [showSummaryModal, setShowSummaryModal] = useState(false);
@@ -631,8 +632,8 @@ const InputMobile = () => {
         ayatEnd: '',
         page: '',
         jilid: '',
-        literacyTitle: '',
-        literacyPage: '',
+        literasiTitle: '',
+        literasiPage: '',
         notes: ''
     });
 
@@ -665,6 +666,7 @@ const InputMobile = () => {
     // Hook Memuat Data - now depends on selectedDate
     useEffect(() => {
         const loadSubmittedActivities = async () => {
+            setIsLoading(true);
             // Use student-specific key: daily_report_DATE_NIS
             const studentKey = user?.nis ? `daily_report_${selectedDate}_${user.nis}` : `daily_report_${selectedDate}`;
             const savedData = localStorage.getItem(studentKey);
@@ -680,14 +682,16 @@ const InputMobile = () => {
                 ayatEnd: '',
                 page: '',
                 jilid: '',
-                literacyTitle: '',
-                literacyPage: '',
+                literasiTitle: '',
+                literasiPage: '',
                 notes: ''
             });
 
             // Fetch submitted activities from database for this date
             let dbPrayers = [];
             let dbAdditional = [];
+            let dbTadarus = [];
+
             if (user?.id) {
                 try {
                     const result = await fetchActivities(user.id, { limit: 100, offset: 0 });
@@ -709,6 +713,15 @@ const InputMobile = () => {
                     dbAdditional = dateActivities
                         .filter(a => !prayerIds.includes(a.originalId?.toLowerCase()))
                         .map(a => a.originalId);
+
+                    // Extract Tadarus data specifically
+                    dbTadarus = dateActivities
+                        .filter(a => a.originalId === 'tadarus-quran' || a.originalId === 'tadarus-hijrati' || a.category === "Tadarus Al-Qur'an" || a.title?.includes("Al-Qur'an") || a.title?.includes('Hijrati'))
+                        .map(a => ({
+                            type: a.title?.includes("Al-Qur'an") ? "Al-Qur'an" : "Hijrati",
+                            detail: a.subtitle
+                        }));
+
                 } catch (error) {
                     console.error('Error fetching activities for date:', error);
                 }
@@ -732,9 +745,16 @@ const InputMobile = () => {
                     }
                 });
 
+                // Merge Tadarus
+                const savedTadarus = Array.isArray(parsed.tadarus) ? parsed.tadarus : (parsed.tadarus ? [parsed.tadarus] : []);
+                const mergedTadarus = [...dbTadarus];
+                savedTadarus.forEach(st => {
+                    if (!mergedTadarus.some(dt => dt.type === st.type)) mergedTadarus.push(st);
+                });
+
                 setAlreadySubmitted({
                     prayers: allPrayers,
-                    tadarus: Array.isArray(parsed.tadarus) ? parsed.tadarus : (parsed.tadarus ? [parsed.tadarus] : []),
+                    tadarus: mergedTadarus,
                     additional: [...new Set([...(parsed.additional || []), ...dbAdditional])],
                     notes: parsed.notes || ''
                 });
@@ -743,10 +763,11 @@ const InputMobile = () => {
                 // No localStorage data, but use database data
                 setAlreadySubmitted({
                     prayers: dbPrayers,
-                    tadarus: null,
+                    tadarus: dbTadarus,
                     additional: dbAdditional
                 });
             }
+            setIsLoading(false);
         };
 
         loadSubmittedActivities();
@@ -780,9 +801,9 @@ const InputMobile = () => {
 
     // Logika Perubahan Data
     const hasNewPrayers = selectedPrayers.length > 0;
-    const hasNewTadarus = !!((form.surah && form.ayatStart && form.ayatEnd) || form.page || form.jilid);
-    const hasNewLiteracy = !!(form.literacyTitle && form.literacyPage);
-    const hasNewAdditional = Object.keys(selectedAdditionalWorships).filter(k => selectedAdditionalWorships[k]).length > 0;
+    const hasNewTadarus = (!!selectedAdditionalWorships['alquran'] && (!!form.surah || !!form.ayatStart || !!form.ayatEnd)) || (!!selectedAdditionalWorships['hijrati'] && (!!form.page || !!form.jilid));
+    const hasNewLiteracy = !!(form.literasiTitle || form.literasiPage);
+    const hasNewAdditional = Object.keys(selectedAdditionalWorships).filter(k => k !== 'alquran' && k !== 'hijrati' && k !== 'literasi').some(k => selectedAdditionalWorships[k]);
 
     // Fix: Check if any form fields (in additionalNotes) have content
     const hasFilledForms = Object.values(additionalNotes).some(note => note && note.trim().length > 0);
@@ -811,32 +832,47 @@ const InputMobile = () => {
         if (isSubmitting) return;
 
         // Validasi untuk Tadarus
-        const isPartiallyFilled = form.surah || form.ayatStart || form.ayatEnd;
+        const isAlQuranChecked = !!selectedAdditionalWorships['alquran'];
         const newErrors = {};
 
-        if (isPartiallyFilled) {
+        if (isAlQuranChecked) {
             if (!form.surah) newErrors.surah = "Ups, nama suratnya belum diisi nih! 📝";
             if (!form.ayatStart) newErrors.ayatStart = "Ayat mulainya dari berapa ya? 🤔";
             if (!form.ayatEnd) newErrors.ayatEnd = "Sampai ayat berapa bacanya? 📖";
         }
 
-        const isHijratiPartiallyFilled = form.page || form.jilid;
-        if (isHijratiPartiallyFilled) {
+        const isHijratiChecked = !!selectedAdditionalWorships['hijrati'];
+        if (isHijratiChecked) {
             if (!form.page) newErrors.page = "Halaman berapa bacanya? 📄";
             if (!form.jilid) newErrors.jilid = "Jilid berapa nih? 📚";
         }
 
+        const isLiterasiChecked = !!selectedAdditionalWorships['literasi'];
+        if (isLiterasiChecked) {
+            if (!form.literasiTitle) newErrors.literasiTitle = "Baca buku apa hari ini? 📚";
+            if (!form.literasiPage) newErrors.literasiPage = "Sampai halaman berapa? 📖";
+        }
+
         if (Object.keys(newErrors).length > 0) {
             setErrors(newErrors);
-            toast.error("Lengkapi data tadarus dulu ya! 🙏");
-            const firstError = document.getElementById('tadarus-form');
-            if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            toast.error("Lengkapi data ibadah dulu ya! 🙏");
+
+            // Determine which section has error to scroll to
+            let errorElementId = 'worship-form'; // Default
+            if (newErrors.surah || newErrors.ayatStart || newErrors.ayatEnd || newErrors.page || newErrors.jilid) {
+                errorElementId = 'tadarus-section';
+            } else if (newErrors.literasiTitle || newErrors.literasiPage) {
+                errorElementId = 'literasi-section';
+            }
+
+            const errorElement = document.getElementById(errorElementId);
+            if (errorElement) errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
 
         setErrors({});
 
-        if (!isDirty && !isPartiallyFilled) {
+        if (!isDirty && !isAlQuranChecked && !isHijratiChecked && !isLiterasiChecked) {
             toast.error("Isi minimal 1 ibadah dulu ya!");
             return;
         }
@@ -874,8 +910,8 @@ const InputMobile = () => {
             });
 
             // 2. TADARUS (Al-Qur'an and/or Hijrati - both can be submitted)
-            const hasAlQuran = !!form.surah;
-            const hasHijrati = !!(form.page && form.jilid);
+            const hasAlQuran = !!selectedAdditionalWorships['alquran'] && !!form.surah;
+            const hasHijrati = !!selectedAdditionalWorships['hijrati'] && !!(form.page && form.jilid);
 
             if (hasAlQuran) {
                 const theme = getColorTheme('blue');
@@ -908,13 +944,15 @@ const InputMobile = () => {
             }
 
             // 3. LITERACY
-            if (form.literacyTitle && form.literacyPage) {
+            const hasLiterasi = !!selectedAdditionalWorships['literasi'] && !!(form.literasiTitle && form.literasiPage);
+
+            if (hasLiterasi) {
                 const theme = getColorTheme('indigo');
                 activitiesToSubmit.push({
-                    id: 'literacy',
+                    id: 'literasi',
                     category: "Literasi",
                     title: "Membaca Buku",
-                    subtitle: `Judul: ${form.literacyTitle} • ${form.literacyPage} Halaman`,
+                    subtitle: `Judul: ${form.literasiTitle} • ${form.literasiPage} Halaman`,
                     points: getActivityInfo('literasi').points,
                     icon: 'book_2',
                     IconComponent: FaBook,
@@ -935,6 +973,7 @@ const InputMobile = () => {
 
             // Checked items
             Object.keys(selectedAdditionalWorships).forEach(id => {
+                if (id === 'alquran' || id === 'hijrati' || id === 'literasi') return;
                 if (selectedAdditionalWorships[id]) {
                     const item = allCustomItems.find(i => i.id === id) || getActivityInfo(id);
                     const theme = getColorTheme(item.color || 'purple');
@@ -975,7 +1014,6 @@ const InputMobile = () => {
                 }
             });
 
-            // Note: form.notes is "Catatan Tambahan" generic field
             if (form.notes.trim()) {
                 activitiesToSubmit.push({
                     id: 'daily_note',
@@ -987,8 +1025,36 @@ const InputMobile = () => {
                 });
             }
 
+            // --- FINAL FILTER: REMOVE DUPLICATES ---
+            const finalActivities = activitiesToSubmit.filter(act => {
+                // Always allow notes
+                if (act.id === 'daily_note') return true;
+
+                // Check prayers
+                if (act.category === 'Salat Wajib') {
+                    return !alreadySubmitted.prayers.some(p => p.id === act.id);
+                }
+
+                // Check Tadarus types
+                if (act.id === 'tadarus-quran') {
+                    return !alreadySubmitted.tadarus?.some(t => t.type === 'Al-Qur\'an');
+                }
+                if (act.id === 'tadarus-hijrati') {
+                    return !alreadySubmitted.tadarus?.some(t => t.type === 'Hijrati');
+                }
+
+                // Check everything else (Literacy, Sunnah, Custom)
+                return !alreadySubmitted.additional.includes(act.id);
+            });
+
+            if (finalActivities.length === 0) {
+                toast.error("Semua aktivitas yang dipilih sudah dilaporkan hari ini! 😅");
+                setIsSubmitting(false);
+                return;
+            }
+
             // Show Summary Modal
-            setPendingSubmissionData(activitiesToSubmit);
+            setPendingSubmissionData(finalActivities);
             setShowSummaryModal(true);
             setIsSubmitting(false);
 
@@ -1020,8 +1086,8 @@ const InputMobile = () => {
                 ayatEnd: '',
                 page: '',
                 jilid: '',
-                literacyTitle: '',
-                literacyPage: '',
+                literasiTitle: '',
+                literasiPage: '',
                 notes: ''
             });
             setSelectedPrayers([]);
@@ -1127,8 +1193,17 @@ const InputMobile = () => {
                     )}
                 </div>
 
+                {/* Loading Skeleton */}
+                {isLoading && (
+                    <div className="space-y-4 animate-pulse">
+                        <div className="h-20 bg-slate-200/70 rounded-3xl w-full"></div>
+                        <div className="h-40 bg-slate-200/70 rounded-3xl w-full"></div>
+                        <div className="h-32 bg-slate-200/70 rounded-3xl w-full"></div>
+                    </div>
+                )}
+
                 {/* Main Prayer Grid */}
-                {prayers.length > 0 && (
+                {!isLoading && prayers.length > 0 && (
                     <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
                         <div
                             className={`p-5 flex items-center justify-between cursor-pointer transition-colors duration-300 ${expandedSections.prayers ? 'bg-slate-50/80' : 'bg-white hover:bg-slate-50/50'}`}
@@ -1192,7 +1267,10 @@ const InputMobile = () => {
                                                         {items.filter(i => i.placeholder && !i.defaultTime).map((item) => (
                                                             <ActivityRenderer
                                                                 key={item.id}
-                                                                activity={item}
+                                                                activity={{
+                                                                    ...item,
+                                                                    isSubmitted: alreadySubmitted.additional.includes(item.id)
+                                                                }}
                                                                 value={selectedAdditionalWorships[item.id] ? { note: additionalNotes[item.id] } : null}
                                                                 onToggle={toggleAdditionalWorship}
                                                                 onNoteChange={(id, value) => setAdditionalNotes(prev => ({ ...prev, [id]: value }))}
@@ -1249,7 +1327,10 @@ const InputMobile = () => {
                                                 {items.map((item) => (
                                                     <ActivityRenderer
                                                         key={item.id}
-                                                        activity={item}
+                                                        activity={{
+                                                            ...item,
+                                                            isSubmitted: alreadySubmitted.additional.includes(item.id)
+                                                        }}
                                                         value={selectedAdditionalWorships[item.id] ? { note: additionalNotes[item.id] } : null}
                                                         onToggle={toggleAdditionalWorship}
                                                         onNoteChange={(id, value) => setAdditionalNotes(prev => ({ ...prev, [id]: value }))}
@@ -1275,7 +1356,7 @@ const InputMobile = () => {
                                 <div className="size-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-sm">
                                     <FaBookOpen className="text-lg" />
                                 </div>
-                                <h3 className="font-bold text-slate-800 text-[15px]">Tadarus Al-Qur'an / Hijrati</h3>
+                                <h3 className="font-bold text-slate-800 text-[15px]">Tadarus dan Murajaah</h3>
                             </div>
                             <div className={`size-8 rounded-full flex items-center justify-center transition-all duration-300 ${expandedSections.tadarus ? 'bg-emerald-100 text-emerald-600 rotate-180' : 'bg-slate-100 text-slate-400'}`}>
                                 <FaChevronDown className="text-xs" />
@@ -1284,11 +1365,21 @@ const InputMobile = () => {
 
                         <div className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${expandedSections.tadarus ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
                             <div className="overflow-hidden">
-                                <div className="p-5 pt-2 space-y-8 animate-fade-in">
+                                <div className="p-5 pt-2 space-y-3 animate-fade-in">
                                     {allCategories.find(c => c.id === 'tadarus')?.items.filter(i => i.id !== 'literasi' && !i.isArchived).map((item) => (
                                         <ActivityRenderer
                                             key={item.id}
-                                            activity={item}
+                                            activity={{
+                                                ...item,
+                                                isSubmitted: item.id === 'alquran'
+                                                    ? alreadySubmitted.tadarus?.some(t => t.type === 'Al-Qur\'an')
+                                                    : (item.id === 'hijrati'
+                                                        ? alreadySubmitted.tadarus?.some(t => t.type === 'Hijrati')
+                                                        : alreadySubmitted.additional.includes(item.id)),
+                                                isCheckable: true,
+                                                isChecked: !!selectedAdditionalWorships[item.id]
+                                            }}
+                                            onToggle={toggleAdditionalWorship}
                                             error={item.id === 'alquran' ? (errors.surah || errors.ayatStart || errors.ayatEnd) : (errors.page || errors.jilid)}
                                         >
                                             {item.id === 'alquran' ? (
@@ -1298,7 +1389,7 @@ const InputMobile = () => {
                                                         <input
                                                             type="text"
                                                             placeholder="Contoh: Al-Mulk"
-                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all placeholder:font-medium placeholder:text-slate-300 ${errors.surah ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
+                                                            className={`w-full border rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none transition-all placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 ${errors.surah ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
                                                             value={form.surah}
                                                             onChange={(e) => setForm({ ...form, surah: e.target.value })}
                                                         />
@@ -1309,7 +1400,7 @@ const InputMobile = () => {
                                                             <input
                                                                 type="number"
                                                                 placeholder="1"
-                                                                className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center placeholder:font-medium placeholder:text-slate-300 ${errors.ayatStart ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
+                                                                className={`w-full border rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none transition-all text-center placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 ${errors.ayatStart ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
                                                                 value={form.ayatStart}
                                                                 onChange={(e) => setForm({ ...form, ayatStart: e.target.value })}
                                                             />
@@ -1322,7 +1413,7 @@ const InputMobile = () => {
                                                             <input
                                                                 type="number"
                                                                 placeholder="10"
-                                                                className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center placeholder:font-medium placeholder:text-slate-300 ${errors.ayatEnd ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
+                                                                className={`w-full border rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none transition-all text-center placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 ${errors.ayatEnd ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-blue-400 shadow-sm'}`}
                                                                 value={form.ayatEnd}
                                                                 onChange={(e) => setForm({ ...form, ayatEnd: e.target.value })}
                                                             />
@@ -1336,7 +1427,7 @@ const InputMobile = () => {
                                                         <input
                                                             type="text"
                                                             placeholder="Contoh: 1"
-                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center placeholder:font-medium placeholder:text-slate-300 ${errors.jilid ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
+                                                            className={`w-full border rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none transition-all text-center placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 ${errors.jilid ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
                                                             value={form.jilid || ''}
                                                             onChange={(e) => setForm({ ...form, jilid: e.target.value })}
                                                         />
@@ -1346,7 +1437,7 @@ const InputMobile = () => {
                                                         <input
                                                             type="number"
                                                             placeholder="1"
-                                                            className={`w-full border rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none transition-all text-center placeholder:font-medium placeholder:text-slate-300 ${errors.page ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
+                                                            className={`w-full border rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none transition-all text-center placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 ${errors.page ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-amber-400 shadow-sm'}`}
                                                             value={form.page || ''}
                                                             onChange={(e) => setForm({ ...form, page: e.target.value })}
                                                         />
@@ -1360,9 +1451,10 @@ const InputMobile = () => {
                         </div>
                     </section>
                 )}
+
                 {/* Bagian Literasi */}
                 {allCategories.find(c => c.id === 'tadarus')?.items.filter(i => i.id === 'literasi' && !i.isArchived).length > 0 && (
-                    <section className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
+                    <section id="literasi-section" className="bg-white rounded-3xl border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
                         <div
                             className={`p-5 flex items-center justify-between cursor-pointer transition-colors duration-300 ${expandedSections.literacy ? 'bg-slate-50/80' : 'bg-white hover:bg-slate-50/50'}`}
                             onClick={() => toggleSection('literacy')}
@@ -1384,27 +1476,35 @@ const InputMobile = () => {
                                     {allCategories.find(c => c.id === 'tadarus')?.items.filter(i => i.id === 'literasi' && !i.isArchived).map((item) => (
                                         <ActivityRenderer
                                             key={item.id}
-                                            activity={{ ...item, label: 'Baca Buku Yuk! 📖' }}
+                                            activity={{
+                                                ...item,
+                                                label: 'Baca Buku Yuk! 📖',
+                                                isSubmitted: alreadySubmitted.additional.includes(item.id),
+                                                isCheckable: true,
+                                                isChecked: !!selectedAdditionalWorships[item.id]
+                                            }}
+                                            onToggle={toggleAdditionalWorship}
+                                            error={errors.literasiTitle || errors.literasiPage}
                                         >
-                                            <div className="space-y-4 pl-2">
+                                            <div className="space-y-4">
                                                 <div>
-                                                    <label className="text-xs font-bold text-slate-500 tracking-wide mb-2 block">📚 Baca buku apa hari ini?</label>
+                                                    <label className="text-xs font-bold text-slate-600 tracking-wide ml-1 mb-2 block">Judul Buku</label>
                                                     <input
                                                         type="text"
-                                                        placeholder="Tulis judul bukunya ya..."
-                                                        className="w-full border bg-white border-slate-200 rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none focus:border-indigo-400 focus:shadow-[0_0_0_4px_rgba(99,102,241,0.1)] transition-all placeholder:font-medium placeholder:text-slate-300 shadow-sm"
-                                                        value={form.literacyTitle}
-                                                        onChange={(e) => setForm({ ...form, literacyTitle: e.target.value })}
+                                                        placeholder="Tulis judul bukunya..."
+                                                        className={`w-full border rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none transition-all placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 ${errors.literasiTitle ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-indigo-400 shadow-sm'}`}
+                                                        value={form.literasiTitle || ''}
+                                                        onChange={(e) => setForm({ ...form, literasiTitle: e.target.value })}
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label className="text-xs font-bold text-slate-500 tracking-wide mb-2 block">📖 Sampai halaman berapa?</label>
+                                                    <label className="text-xs font-bold text-slate-600 tracking-wide ml-1 mb-2 block">Halaman Terakhir</label>
                                                     <input
                                                         type="number"
                                                         placeholder="Contoh: 10"
-                                                        className="w-full border bg-white border-slate-200 rounded-xl px-4 py-3 text-base font-bold text-slate-800 outline-none focus:border-indigo-400 focus:shadow-[0_0_0_4px_rgba(99,102,241,0.1)] transition-all placeholder:font-medium placeholder:text-slate-300 shadow-sm"
-                                                        value={form.literacyPage}
-                                                        onChange={(e) => setForm({ ...form, literacyPage: e.target.value })}
+                                                        className={`w-full border rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none transition-all placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 ${errors.literasiPage ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-indigo-400 shadow-sm'}`}
+                                                        value={form.literasiPage || ''}
+                                                        onChange={(e) => setForm({ ...form, literasiPage: e.target.value })}
                                                     />
                                                 </div>
                                             </div>
@@ -1445,7 +1545,10 @@ const InputMobile = () => {
                                     {additionalWorships.map((item) => (
                                         <ActivityRenderer
                                             key={item.id}
-                                            activity={item}
+                                            activity={{
+                                                ...item,
+                                                isSubmitted: alreadySubmitted.additional.includes(item.id)
+                                            }}
                                             value={selectedAdditionalWorships[item.id] ? { note: additionalNotes[item.id] } : null}
                                             onToggle={toggleAdditionalWorship}
                                             onNoteChange={(id, value) => setAdditionalNotes(prev => ({ ...prev, [id]: value }))}
@@ -1487,7 +1590,11 @@ const InputMobile = () => {
                                             {category.items.map((item) => (
                                                 <ActivityRenderer
                                                     key={item.id}
-                                                    activity={{ ...item, color: item.color || category.themeColor }}
+                                                    activity={{
+                                                        ...item,
+                                                        color: item.color || category.themeColor,
+                                                        isSubmitted: alreadySubmitted.additional.includes(item.id)
+                                                    }}
                                                     value={selectedAdditionalWorships[item.id] ? { note: additionalNotes[item.id] } : null}
                                                     onToggle={toggleAdditionalWorship}
                                                     onNoteChange={(id, value) => setAdditionalNotes(prev => ({ ...prev, [id]: value }))}
@@ -1518,8 +1625,8 @@ const InputMobile = () => {
                 <div className="mt-8 pointer-events-auto flex justify-center">
                     <button
                         onClick={handleSendReport}
-                        disabled={isSubmitting}
-                        className={`w-[210px] px-8 py-2.5 rounded-xl font-extrabold text-white shadow-lg flex items-center justify-center gap-2.5 transition-all duration-300 active:scale-[0.96] active:shadow-md text-[13px] tracking-wide relative overflow-hidden group ${isSubmitting ? 'bg-slate-300 cursor-not-allowed shadow-none text-slate-500' : 'bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-600 shadow-blue-500/30 hover:shadow-blue-500/50'}`}
+                        disabled={isSubmitting || !isDirty}
+                        className={`w-[210px] px-8 py-2.5 rounded-xl font-extrabold text-white shadow-lg flex items-center justify-center gap-2.5 transition-all duration-300 active:scale-[0.96] active:shadow-md text-[13px] tracking-wide relative overflow-hidden group ${isSubmitting || !isDirty ? 'bg-slate-300 cursor-not-allowed shadow-none text-slate-500' : 'bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-600 shadow-blue-500/30 hover:shadow-blue-500/50'}`}
                     >
                         {/* Efek Kilau */}
                         {!isSubmitting && <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-shimmer" style={{ animation: 'shimmer 2.5s infinite' }}></div>}

@@ -64,6 +64,11 @@ const EditActivityModal = ({ isOpen, onClose, activity, onSave }) => {
 
     // Helper to get originalId from activity for icon lookup
     const getOriginalId = (activity) => {
+        const idToCheck = activity?.originalId || activity?.id || '';
+
+        if (idToCheck === 'tadarus-quran') return 'alquran';
+        if (idToCheck === 'tadarus-hijrati') return 'hijrati';
+
         if (activity?.originalId) return activity.originalId;
 
         const title = activity?.title?.toLowerCase() || '';
@@ -217,7 +222,7 @@ const EditActivityModal = ({ isOpen, onClose, activity, onSave }) => {
                         </div>
                         <div className="flex-1 min-w-0 h-10 flex flex-col justify-center">
                             <h4 className="font-black text-slate-800 text-[14px] leading-none truncate mb-1.5">{formatToTitleCase(activity.title)}</h4>
-                            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider leading-none">{activity.category}</span>
+                            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider leading-none">{activity.category === "Tadarus Al-Qur'an" ? "Tadarus dan Murajaah" : activity.category}</span>
                         </div>
                     </div>
 

@@ -125,6 +125,14 @@ export const getActivityDisplayConfig = (category, title) => {
             categoryBg: 'bg-emerald-100',
             categoryColor: 'text-emerald-600'
         };
+    } else if (lowerCat.includes('kebaikan') || lowerCat.includes('karakter')) {
+        config = {
+            bg: 'bg-rose-100',
+            color: 'text-rose-600',
+            icon: 'favorite',
+            categoryBg: 'bg-rose-100',
+            categoryColor: 'text-rose-600'
+        };
     } else if (lowerCat.includes('puasa') || lowerTitle.includes('puasa')) {
         config = {
             bg: 'bg-blue-100',
@@ -143,11 +151,11 @@ export const getActivityDisplayConfig = (category, title) => {
         };
     } else if (lowerCat.includes('literasi') || lowerTitle.includes('buku')) {
         config = {
-            bg: 'bg-pink-100',
-            color: 'text-pink-600',
+            bg: 'bg-indigo-100',
+            color: 'text-indigo-600',
             icon: 'menu_book',
-            categoryBg: 'bg-pink-100',
-            categoryColor: 'text-pink-600'
+            categoryBg: 'bg-indigo-100',
+            categoryColor: 'text-indigo-600'
         };
     } else if (lowerCat.includes('bantu') || lowerTitle.includes('bantu')) {
         config = {

@@ -259,7 +259,7 @@ const HistoryDesktop = () => {
             case "Shalat Wajib": return "text-teal-600 bg-teal-50 border-teal-200";
             case "Shalat Sunnah": return "text-purple-600 bg-purple-50 border-purple-200";
             case "Tadarus": return "text-amber-600 bg-amber-50 border-amber-200";
-            case "Kebaikan & Karakter": return "text-pink-600 bg-pink-50 border-pink-200";
+            case "Kebaikan & Karakter": return "text-rose-600 bg-rose-50 border-rose-200";
             case "Catatan": return "text-blue-600 bg-blue-50 border-blue-200";
             default: return "text-gray-600 bg-gray-50 border-gray-200";
         }

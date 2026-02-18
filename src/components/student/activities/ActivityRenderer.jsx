@@ -35,6 +35,7 @@ const ActivityRenderer = ({
                     onNoteChange={onNoteChange}
                     placeholder={activity.placeholder}
                     color={activity.color}
+                    isSubmitted={activity.isSubmitted}
                 />
             );
 
@@ -51,6 +52,10 @@ const ActivityRenderer = ({
                     themeColor={activity.themeColor || activity.color}
                     points={activity.points}
                     error={error}
+                    isSubmitted={activity.isSubmitted}
+                    isCheckable={activity.isCheckable}
+                    isChecked={activity.isChecked}
+                    onToggle={onToggle}
                 >
                     {children}
                 </ActivityInputForm>
