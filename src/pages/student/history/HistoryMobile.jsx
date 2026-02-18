@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+
 import { useNavigate } from 'react-router-dom';
 import { fetchActivities, saveActivity, deleteActivity, getActivityDisplayConfig, fetchActivityStats } from '../../../services/activityService';
 import { useAuth } from '../../../context/auth/AuthContext';
@@ -12,45 +12,23 @@ import {
     AchievementPopup,
     CalendarPicker,
     EditActivityModal,
-    HeroStats,
-    HistoryHeader
+    HeroStats
 } from '../../../components/student/history';
 import {
-    FaMosque,
-    FaBookOpen,
     FaStar,
-    FaHandHoldingHeart,
-    FaHeart,
-    FaClock,
     FaCheckCircle,
     FaTimesCircle,
     FaHourglassHalf,
-    FaRocket,
     FaTrophy,
-    FaChalkboardTeacher,
-    FaStickyNote,
     FaCalendarAlt,
-    FaFilter,
-    FaArrowLeft,
-    FaBell,
     FaChevronDown,
-    FaChevronUp,
     FaChevronLeft,
     FaChevronRight,
     FaTimes,
-    FaCheck,
-    FaCloudSun,
-    FaCloudMoon,
-    FaDonate,
-    FaSmileWink,
-    FaMagic,
-    FaCommentSlash,
     FaPen,
     FaExclamationTriangle,
     FaTrash
 } from "react-icons/fa";
-import { MdVerified, MdCampaign, MdNotificationsOff, MdNightsStay, MdNoFood } from "react-icons/md";
-import { BiSolidDonateHeart } from "react-icons/bi";
 
 
 
@@ -67,6 +45,83 @@ import { BiSolidDonateHeart } from "react-icons/bi";
 
 
 import ConfirmModal from '../../../components/ui/modals/ConfirmModal';
+import { getStudentMessages } from '../../../services/messageService';
+
+// Unified Guru Messages Component
+const GuruMessages = ({ broadcastMessages, personalMessage, note }) => {
+    if ((!broadcastMessages || broadcastMessages.length === 0) && !personalMessage && !note) return null;
+
+    const latestBroadcast = broadcastMessages?.[0];
+    const formatDate = (dateStr) => {
+        if (!dateStr) return '';
+        return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    };
+    const personalMsgDate = personalMessage ? formatDate(personalMessage.created_at) : null;
+
+    return (
+        <div className="mt-5 mb-4 px-1">
+            <div className="flex items-center gap-2.5 mb-3">
+                <div className="size-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                    <span className="material-symbols-outlined notranslate text-lg">chat</span>
+                </div>
+                <h3 className="text-[15px] font-bold text-slate-800">Catatan Guru</h3>
+            </div>
+            <div className="bg-white rounded-[1.5rem] shadow-sm border border-slate-100 overflow-hidden">
+                {latestBroadcast && (
+                    <div className="flex gap-3.5 px-4 py-4 border-b border-slate-100/80">
+                        <div className="size-11 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-sm">
+                            <span className="material-symbols-outlined text-white text-lg">campaign</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-start mb-1.5">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="text-[14px] font-bold text-slate-800">Pengumuman Kelas</p>
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-blue-600 bg-blue-100">Untuk Kelas</span>
+                                </div>
+                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">{formatDate(latestBroadcast.created_at)}</p>
+                            </div>
+                            <p className="text-[12px] text-slate-600 leading-relaxed">{latestBroadcast.content} 📖</p>
+                        </div>
+                    </div>
+                )}
+                {personalMessage && (
+                    <div className="flex gap-3.5 px-4 py-4 border-b border-slate-100/80">
+                        <div className="size-11 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shrink-0 shadow-sm">
+                            <span className="material-symbols-outlined text-white text-lg">mail</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-start mb-1.5">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="text-[14px] font-bold text-slate-800">Pesan Untukmu</p>
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-indigo-600 bg-indigo-100">Personal</span>
+                                </div>
+                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">{personalMsgDate}</p>
+                            </div>
+                            <p className="text-[12px] text-slate-600 leading-relaxed">{personalMessage.content} 📖</p>
+                        </div>
+                    </div>
+                )}
+                {note && (
+                    <div className="flex gap-3.5 px-4 py-4">
+                        <div className="size-11 rounded-full bg-blue-500 flex items-center justify-center shrink-0 shadow-sm">
+                            <span className="text-white text-sm font-bold">{note.teacherName?.split(' ')[1]?.charAt(0) || note.teacherName?.charAt(0) || 'G'}</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-start mb-1.5">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="text-[14px] font-bold text-slate-800">{note.teacherName || 'Guru'}</p>
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-blue-600 bg-blue-100">Wali Kelas</span>
+                                </div>
+                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">{note.date}</p>
+                            </div>
+                            <p className="text-[12px] text-slate-600 leading-relaxed">{note.message} 📖</p>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
 
 const HistoryMobile = () => {
     const navigate = useNavigate();
@@ -88,6 +143,30 @@ const HistoryMobile = () => {
     const [editingActivity, setEditingActivity] = useState(null);
     const [deletingActivityId, setDeletingActivityId] = useState(null);
     const [deleteModal, setDeleteModal] = useState({ isOpen: false, activityId: null });
+    const [messages, setMessages] = useState([]);
+
+    useEffect(() => {
+        const fetchMessages = async () => {
+            const studentId = user?.id || user?.nis || user?.student_id;
+            let className = user?.class || user?.className || user?.class_name || user?.kelas;
+
+            if (!className && user?.class_id) {
+                const { supabase } = await import('../../../lib/supabaseClient');
+                const { data: classData } = await supabase.from('classes').select('name').eq('id', user.class_id).single();
+                className = classData?.name;
+            }
+
+            if (studentId && className) {
+                const msgs = await getStudentMessages(studentId, className);
+                setMessages(msgs);
+            }
+        };
+        fetchMessages();
+    }, [user]);
+
+    const broadcastMessages = messages.filter(m => m.target_type === 'class');
+    const personalMessages = messages.filter(m => m.target_type === 'student');
+    const latestPersonalMessage = personalMessages.length > 0 ? personalMessages[0] : null;
 
     const filterOptions = [
         { id: "Semua", label: "Semua", icon: "✨", color: "text-blue-600", bg: "bg-blue-50" },
@@ -463,6 +542,19 @@ const HistoryMobile = () => {
                                 <HeroStats stats={{ pendingCount: stats.pendingCount, monthCount: stats.monthCount, targetDaily: dailyTarget }} />
                             </div>
 
+                            {/* Guru Messages Section */}
+                            <GuruMessages broadcastMessages={broadcastMessages} personalMessage={latestPersonalMessage} note={null} />
+
+                            {/* Title for Activity History */}
+                            <div className="mt-6 mb-4 px-1">
+                                <div className="flex items-center gap-2.5 mb-3">
+                                    <div className="size-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                                        <span className="material-symbols-outlined notranslate text-lg">history</span>
+                                    </div>
+                                    <h3 className="text-[15px] font-bold text-slate-800">Riwayat Aktivitas</h3>
+                                </div>
+                            </div>
+
                             {/* Riwayat Container */}
                             <div id="riwayat-list-top" className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_2px_15px_rgba(0,0,0,0.03)] mb-8 scroll-mt-4">
                                 {/* Integrated Filter Header */}
@@ -797,21 +889,35 @@ const HistoryMobile = () => {
                                                                                             </button>
                                                                                         </div>
                                                                                     ) : isRejected ? (
-                                                                                        <button
-                                                                                            disabled
-                                                                                            className="w-full py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-red-100 opacity-80"
-                                                                                        >
-                                                                                            <FaTimesCircle className="text-xs" />
-                                                                                            <span>Laporan Ditolak</span>
-                                                                                        </button>
+                                                                                        <>
+                                                                                            <button
+                                                                                                disabled
+                                                                                                className="w-full py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-red-100 opacity-80"
+                                                                                            >
+                                                                                                <FaTimesCircle className="text-xs" />
+                                                                                                <span>Laporan Ditolak</span>
+                                                                                            </button>
+                                                                                            {activity.verified_by && (
+                                                                                                <p className="text-[10px] text-slate-400 text-center mt-2 font-medium">
+                                                                                                    Ditolak oleh {activity.verified_by}
+                                                                                                </p>
+                                                                                            )}
+                                                                                        </>
                                                                                     ) : (
-                                                                                        <button
-                                                                                            disabled
-                                                                                            className="w-full py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-blue-100"
-                                                                                        >
-                                                                                            <FaCheckCircle className="text-xs" />
-                                                                                            <span>Sudah Diverifikasi</span>
-                                                                                        </button>
+                                                                                        <>
+                                                                                            <button
+                                                                                                disabled
+                                                                                                className="w-full py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-blue-100"
+                                                                                            >
+                                                                                                <FaCheckCircle className="text-xs" />
+                                                                                                <span>Sudah Diverifikasi</span>
+                                                                                            </button>
+                                                                                            {activity.verified_by && (
+                                                                                                <p className="text-[10px] text-slate-400 text-center mt-2 font-medium">
+                                                                                                    Diverifikasi oleh {activity.verified_by}
+                                                                                                </p>
+                                                                                            )}
+                                                                                        </>
                                                                                     )}
                                                                                 </div>
                                                                             </div>

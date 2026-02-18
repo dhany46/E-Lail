@@ -4,7 +4,6 @@ import { FaHourglassHalf, FaCheckCircle, FaStar, FaTimesCircle } from "react-ico
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { getActivityDisplayConfig } from '../../../services/activityService.jsx';
-import { getStudentMessages } from '../../../services/messageService';
 import { getActivityConfig as getIconConfig, getColorById } from '../../../utils/worshipConfig';
 import RunningText from '../../../components/student/dashboard/RunningText';
 import { ConfigRepositorySync, initializeConfig } from '../../../services/storage/repositories/configRepository';
@@ -95,81 +94,7 @@ const PointsCard = ({ totalPoints, semesterLabel, academicYearLabel }) => {
     );
 };
 
-// Unified Guru Messages Component
-const GuruMessages = ({ broadcastMessages, personalMessage, note }) => {
-    if ((!broadcastMessages || broadcastMessages.length === 0) && !personalMessage && !note) return null;
 
-    const latestBroadcast = broadcastMessages?.[0];
-    const formatDate = (dateStr) => {
-        if (!dateStr) return '';
-        return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-    };
-    const personalMsgDate = personalMessage ? formatDate(personalMessage.created_at) : null;
-
-    return (
-        <div className="mt-5 mb-4 px-1">
-            <div className="flex items-center gap-2.5 mb-3">
-                <div className="size-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
-                    <span className="material-symbols-outlined notranslate text-lg">chat</span>
-                </div>
-                <h3 className="text-[15px] font-bold text-slate-800">Catatan Guru</h3>
-            </div>
-            <div className="bg-white rounded-[1.5rem] shadow-sm border border-slate-100 overflow-hidden">
-                {latestBroadcast && (
-                    <div className="flex gap-3.5 px-4 py-4 border-b border-slate-100/80">
-                        <div className="size-11 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-sm">
-                            <span className="material-symbols-outlined text-white text-lg">campaign</span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex justify-between items-start mb-1.5">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-[14px] font-bold text-slate-800">Pengumuman Kelas</p>
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-blue-600 bg-blue-100">Untuk Kelas</span>
-                                </div>
-                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">{formatDate(latestBroadcast.created_at)}</p>
-                            </div>
-                            <p className="text-[12px] text-slate-600 leading-relaxed">{latestBroadcast.content} 📖</p>
-                        </div>
-                    </div>
-                )}
-                {personalMessage && (
-                    <div className="flex gap-3.5 px-4 py-4 border-b border-slate-100/80">
-                        <div className="size-11 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shrink-0 shadow-sm">
-                            <span className="material-symbols-outlined text-white text-lg">mail</span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex justify-between items-start mb-1.5">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-[14px] font-bold text-slate-800">Pesan Untukmu</p>
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-indigo-600 bg-indigo-100">Personal</span>
-                                </div>
-                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">{personalMsgDate}</p>
-                            </div>
-                            <p className="text-[12px] text-slate-600 leading-relaxed">{personalMessage.content} 📖</p>
-                        </div>
-                    </div>
-                )}
-                {note && (
-                    <div className="flex gap-3.5 px-4 py-4">
-                        <div className="size-11 rounded-full bg-blue-500 flex items-center justify-center shrink-0 shadow-sm">
-                            <span className="text-white text-sm font-bold">{note.teacherName?.split(' ')[1]?.charAt(0) || note.teacherName?.charAt(0) || 'G'}</span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex justify-between items-start mb-1.5">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-[14px] font-bold text-slate-800">{note.teacherName || 'Guru'}</p>
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-blue-600 bg-blue-100">Wali Kelas</span>
-                                </div>
-                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">{note.date}</p>
-                            </div>
-                            <p className="text-[12px] text-slate-600 leading-relaxed">{note.message} 📖</p>
-                        </div>
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-};
 
 // Menu Cards Component
 const MenuCards = ({ stats, activities }) => {
@@ -405,6 +330,15 @@ const ActivityList = ({ activities }) => {
                                                         )}
                                                     </div>
                                                 </div>
+                                                {activity.verified_by && (
+                                                    <div className="flex items-center">
+                                                        <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 w-[78px] shrink-0">
+                                                            {activity.status === 'Ditolak' ? 'Ditolak Oleh' : 'Verifikator'}
+                                                        </span>
+                                                        <span className="text-[10px] font-bold text-slate-400 mr-2">:</span>
+                                                        <span className="text-[11px] font-semibold text-slate-700">{activity.verified_by}</span>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
@@ -430,9 +364,7 @@ const ActivityList = ({ activities }) => {
     );
 };
 
-const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
-    const [messages, setMessages] = useState([]);
-
+const DashboardMobile = ({ activities, stats, studentInfo }) => {
     // Broadcast: langsung baca sync saat init state (render pertama)
     const [infoMessages, setInfoMessages] = useState(
         () => ConfigRepositorySync.getBroadcastMessages() || []
@@ -454,29 +386,6 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
         loadFromDB();
     }, []);
 
-    useEffect(() => {
-        const fetchMessages = async () => {
-            const studentId = studentInfo?.id || studentInfo?.nis || studentInfo?.student_id;
-            let className = studentInfo?.class || studentInfo?.className || studentInfo?.class_name || studentInfo?.kelas;
-
-            if (!className && studentInfo?.class_id) {
-                const { supabase } = await import('../../../lib/supabaseClient');
-                const { data: classData } = await supabase.from('classes').select('name').eq('id', studentInfo.class_id).single();
-                className = classData?.name;
-            }
-
-            if (studentId && className) {
-                const msgs = await getStudentMessages(studentId, className);
-                setMessages(msgs);
-            }
-        };
-        if (studentInfo) fetchMessages();
-    }, [studentInfo]);
-
-    const broadcastMessages = messages.filter(m => m.target_type === 'class');
-    const personalMessages = messages.filter(m => m.target_type === 'student');
-    const latestPersonalMessage = personalMessages.length > 0 ? personalMessages[0] : null;
-
     return (
         <div className="h-screen bg-[#F8FAFC] font-sans relative overflow-hidden notranslate" translate="no">
             <NiatPuasaModal />
@@ -484,14 +393,13 @@ const DashboardMobile = ({ activities, stats, studentInfo, teacherNote }) => {
             <div className="h-full relative overflow-y-auto scrollbar-hide">
                 <div className="min-h-full pb-40">
                     <div className="relative z-50">
-                        <StudentHeader user={studentInfo} variant="dashboard" teacherNote={teacherNote} semesterLabel={stats?.semesterLabel} academicYearLabel={stats?.academicYearLabel} />
+                        <StudentHeader user={studentInfo} variant="dashboard" semesterLabel={stats?.semesterLabel} academicYearLabel={stats?.academicYearLabel} />
                     </div>
                     <div className="relative z-40 mt-1 mb-2">
                         <RunningText messages={infoMessages} speed={broadcastSpeed} />
                     </div>
                     <div className="px-6 space-y-6 relative z-10 pt-4">
                         <PointsCard totalPoints={stats?.totalPoints || 0} semesterLabel={stats?.semesterLabel} academicYearLabel={stats?.academicYearLabel} />
-                        <GuruMessages broadcastMessages={broadcastMessages} personalMessage={latestPersonalMessage} note={teacherNote} />
                         <MenuCards stats={stats} activities={activities} />
                         <div className="pb-1">
                             <div className="flex items-center gap-2.5 mb-4">

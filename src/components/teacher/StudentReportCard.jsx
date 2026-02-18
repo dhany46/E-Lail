@@ -141,14 +141,14 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast, isSyncing }) => {
                 </div>
 
                 <div className="mt-2.5 pt-2.5 border-t border-slate-50 flex items-center justify-between gap-x-2">
-                    <div className="flex items-center gap-2 min-w-0 flex-shrink overflow-hidden">
-                        <span className="inline-flex items-center gap-1 text-[10.5px] text-slate-400 font-semibold bg-slate-50/50 px-1.5 py-0.5 rounded-md">
-                            <FaCalendarDay className="text-[9px] opacity-70" />
-                            {dateInfo.label}
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 min-w-0 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 font-medium whitespace-nowrap">
+                            <FaCalendarDay className="text-[9px] text-slate-400" />
+                            Dikirim: {dateInfo.label}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[10.5px] text-slate-400 font-semibold bg-slate-50/50 px-1.5 py-0.5 rounded-md">
+                        <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-medium whitespace-nowrap">
                             <FaClock className="text-[9px] opacity-70" />
-                            {activity.time}
+                            Pukul: {activity.time}
                         </span>
                     </div>
 
@@ -349,22 +349,25 @@ const StudentReportCard = ({
                             </button>
                         )}
 
-                        {approvedCount > 0 && (
+                        {/* {approvedCount > 0 && (
                             <div className={`${pendingCount > 0 ? 'mt-4 border-t border-dashed border-slate-200 pt-4' : ''}`}>
-                                <div className="overflow-y-auto max-h-[300px] pr-1.5 custom-scrollbar space-y-2 animate-fadeIn">
-                                    {renderActivitiesWithSeparators(showAllActivities ? approvedActivities : approvedActivities.slice(0, 5))}
+                                <div className="space-y-2">
+                                    <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Riwayat Terakhir</h5>
+                                    <div className="overflow-y-auto max-h-[300px] pr-1.5 custom-scrollbar space-y-2 animate-fadeIn">
+                                        {renderActivitiesWithSeparators(showApproved ? approvedActivities : approvedActivities.slice(0, 3))}
+                                    </div>
+                                    {approvedCount > 3 && !showApproved && (
+                                        <button
+                                            onClick={() => setShowApproved(true)}
+                                            className="mt-2 w-full py-1.5 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-400 hover:text-slate-600 transition-colors bg-slate-50 rounded-lg"
+                                        >
+                                            <span>Lihat {approvedCount} Riwayat</span>
+                                            <FaChevronDown className="text-[8px]" />
+                                        </button>
+                                    )}
                                 </div>
-                                {approvedCount > 5 && !showAllActivities && (
-                                    <button
-                                        onClick={() => setShowAllActivities(true)}
-                                        className="mt-3 w-full py-2 flex items-center justify-center gap-2 text-[11px] font-bold text-blue-500 hover:text-blue-600 transition-colors bg-blue-50/50 rounded-lg hover:bg-blue-50"
-                                    >
-                                        <span>Lihat Semua Riwayat ({approvedCount})</span>
-                                        <FaChevronDown className="text-[8px]" />
-                                    </button>
-                                )}
                             </div>
-                        )}
+                        )} */}
                     </div>
                 )}
             </div>

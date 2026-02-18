@@ -92,8 +92,6 @@ const Dashboard = () => {
     }, [activities]);
 
 
-    // Teacher note is now fetched from database in DashboardMobile, no more hardcode
-    const teacherNote = null;
 
     // Expose a way to manually reload data
     const handleRefresh = async () => {
@@ -114,7 +112,6 @@ const Dashboard = () => {
         activities,
         stats,
         studentInfo: user, // Pass user data from AuthContext as studentInfo
-        teacherNote, // Will be null, messages come from DB now
     };
 
     return (

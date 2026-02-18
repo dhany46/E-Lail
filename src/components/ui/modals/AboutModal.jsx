@@ -35,7 +35,7 @@ const AboutModal = ({ show, onClose }) => {
     return <>
         {createPortal(
             <div
-                className={`fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}
+                className={`fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-300 ${show && !showChangelog ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
                 onClick={(e) => {
                     if (e.target === e.currentTarget) onClose();
                 }}
@@ -54,7 +54,7 @@ const AboutModal = ({ show, onClose }) => {
                 .modal-exit { animation: slideDownFade 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
             `}</style>
 
-                <div className={`bg-white rounded-[2rem] shadow-2xl w-full max-w-md max-h-[95vh] flex flex-col relative border border-white/20 ${show ? 'modal-enter' : 'modal-exit'}`}>
+                <div className={`bg-white rounded-[2rem] shadow-2xl w-full max-w-md max-h-[95vh] flex flex-col relative border border-white/20 ${show && !showChangelog ? 'modal-enter' : 'modal-exit'}`}>
 
                     {/* Close Button (Absolute Top Right) */}
                     <button

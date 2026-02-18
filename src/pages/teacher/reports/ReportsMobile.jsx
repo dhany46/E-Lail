@@ -198,6 +198,17 @@ const ReportManagementMobile = () => {
         setTimeout(() => setToast(null), 3000);
     };
 
+    const getVerifierName = () => {
+        if (!user || !user.name) return 'Guru';
+        let prefix = '';
+        if (user.gender) {
+            const g = String(user.gender).toUpperCase();
+            if (g === 'L' || g === 'LAKI-LAKI') prefix = 'Pak ';
+            else if (g === 'P' || g === 'PEREMPUAN') prefix = 'Ibu ';
+        }
+        return `${prefix}${user.name}`;
+    };
+
     // Verification Logic — Optimistic updates with rollback
     const handleVerify = async (reportId) => {
         setProcessingIds(prev => new Set(prev).add(reportId));
@@ -229,7 +240,7 @@ const ReportManagementMobile = () => {
         setReports(updatedReports);
 
         // Server call
-        const success = await updateActivity(reportId, { status: 'Disetujui' });
+        const success = await updateActivity(reportId, { status: 'Disetujui', verified_by: getVerifierName() });
         if (success) {
             clearLeaderboardCache();
         } else {
@@ -253,7 +264,7 @@ const ReportManagementMobile = () => {
         // Optimistic update
         setReports(prev => prev.map(r => r.id === reportId ? { ...r, status: 'Ditolak' } : r));
 
-        const success = await updateActivity(reportId, { status: 'Ditolak' });
+        const success = await updateActivity(reportId, { status: 'Ditolak', verified_by: getVerifierName() });
         if (success) {
             showToast('Laporan ditolak', 'info');
         } else {
@@ -314,7 +325,7 @@ const ReportManagementMobile = () => {
         }));
 
         // Server call
-        const results = await Promise.allSettled(activityIds.map(id => updateActivity(id, { status: 'Disetujui' })));
+        const results = await Promise.allSettled(activityIds.map(id => updateActivity(id, { status: 'Disetujui', verified_by: user.name })));
         const failCount = results.filter(r => r.status !== 'fulfilled' || !r.value).length;
 
         if (failCount === 0) {

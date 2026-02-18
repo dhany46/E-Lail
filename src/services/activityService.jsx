@@ -273,6 +273,7 @@ export const fetchActivities = async (studentIdentifier, options = {}) => {
                 // Status & Points
                 status: row.status,
                 points: row.points,
+                verified_by: metadata.verified_by || row.verified_by,
 
                 // Dates
                 date: row.activity_date, // YYYY-MM-DD
@@ -438,6 +439,7 @@ export const fetchAllActivities = async () => {
                 notes: row.detail || '',
                 status: row.status,
                 points: row.points,
+                verified_by: metadata.verified_by || row.verified_by,
                 date: row.activity_date,
                 rawDate: row.activity_date,
                 time: row.submitted_at ? new Date(row.submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '00:00',
@@ -516,6 +518,7 @@ export const fetchActivitiesForStudents = async (studentIds, options = {}) => {
                 notes: row.detail || '',
                 status: row.status,
                 points: row.points,
+                verified_by: metadata.verified_by || row.verified_by,
                 date: row.activity_date,
                 rawDate: row.activity_date,
                 time: row.submitted_at ? new Date(row.submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '00:00',
@@ -546,6 +549,7 @@ export const saveActivity = async (activityId, updateData) => {
     const payload = {};
     if (updateData.status) payload.status = updateData.status;
     if (updateData.points !== undefined) payload.points = updateData.points;
+    // Verified_by is handled separately in metadata, do NOT add to payload here
 
     // Reconstruct detail based on activity type from form data
     if (updateData.type === 'prayer') {
@@ -583,11 +587,32 @@ export const saveActivity = async (activityId, updateData) => {
         payload.detail = updateData.subtitle;
     }
 
-    // Only proceed if there's something to update
-    if (Object.keys(payload).length === 0) {
+    // Only proceed if there's something to update (or if we have verified_by to process)
+    if (Object.keys(payload).length === 0 && !updateData.verified_by) {
         console.warn("No valid fields to update");
         return false;
     }
+
+    // Handle verified_by storage in metadata
+    if (updateData.verified_by) {
+        try {
+            const { data: currentData, error: fetchError } = await supabase
+                .from('activities')
+                .select('metadata')
+                .eq('id', activityId)
+                .single();
+
+            if (!fetchError && currentData) {
+                const currentMetadata = currentData.metadata || {};
+                payload.metadata = { ...currentMetadata, verified_by: updateData.verified_by };
+            }
+        } catch (err) {
+            console.error("Error fetching metadata for update:", err);
+        }
+    }
+
+    // Safety: Ensure verified_by is NOT in payload (it causes DB error)
+    delete payload.verified_by;
 
     const { error } = await supabase
         .from('activities')
