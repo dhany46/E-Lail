@@ -217,22 +217,31 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
     // 3. Two lightweight parallel queries — only fetch student_id (not full rows)
     let pendingStudentIds = new Set();
     let approvedStudentIds = new Set();
+    let pendingCount = 0;
+    let approvedCount = 0;
 
     if (allIds.length > 0) {
         // Run both queries in parallel for speed
+        // Increased limit to 5000 to ensure we catch all students/activities in larger datasets
         const [pendingResult, approvedResult] = await Promise.all([
-            supabase.from('activities').select('student_id').in('student_id', allIds).eq('status', 'Menunggu'),
-            supabase.from('activities').select('student_id').in('student_id', allIds).in('status', ['Disetujui', 'Terverifikasi'])
+            supabase.from('activities').select('student_id').in('student_id', allIds).eq('status', 'Menunggu').limit(5000),
+            supabase.from('activities').select('student_id', { count: 'exact' }).in('student_id', allIds).in('status', ['Disetujui', 'Terverifikasi', 'Ditolak']).limit(5000)
         ]);
 
-        (pendingResult.data || []).forEach(a => pendingStudentIds.add(a.student_id));
-        (approvedResult.data || []).forEach(a => approvedStudentIds.add(a.student_id));
+        const pendingData = pendingResult.data || [];
+        const approvedData = approvedResult.data || [];
+
+        pendingData.forEach(a => pendingStudentIds.add(a.student_id));
+        approvedData.forEach(a => approvedStudentIds.add(a.student_id));
+
+        pendingCount = pendingData.length;
+        approvedCount = approvedData.length;
     }
 
-    // 4. Calculate counts (inline, no separate function needed)
+    // 4. Calculate counts
     const counts = {
-        pending: pendingStudentIds.size,
-        approved: approvedStudentIds.size
+        pending: pendingStudentIds.size, // Number of students with pending reports
+        approved: totalClassStudents // Total number of students in the class (history view shows all)
     };
 
     // Safety: If requesting a page beyond available data, return empty immediately
@@ -241,7 +250,7 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
     if (filterStatus === 'pending') effectiveTotal = pendingStudentIds.size;
     else if (filterStatus === 'approved') effectiveTotal = approvedStudentIds.size;
 
-    if (from >= effectiveTotal && effectiveTotal > 0) {
+    if (from >= effectiveTotal && effectiveTotal > 0 && !cursor) {
         return { students: [], total: effectiveTotal, counts };
     }
     if (effectiveTotal === 0 && from > 0) {
@@ -269,19 +278,22 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
         studentQuery = studentQuery.in('id', ids.length > 0 ? ids : ['00000000-0000-0000-0000-000000000000']);
     }
 
-    // 6. Apply pagination (Cursor-based priority, fallback to offset)
-    studentQuery = studentQuery.order('name', { ascending: true });
+    // 6. Apply pagination (Composite Cursor: Name + ID)
+    // Always sort by name then ID for stable pagination
+    studentQuery = studentQuery.order('name', { ascending: true }).order('id', { ascending: true });
 
-    if (cursor) {
+    if (cursor && typeof cursor === 'object' && cursor.name && cursor.id) {
+        // Advanced logic to handle duplicate names: 
+        // Get records where (name > cursorName) OR (name == cursorName AND id > cursorId)
+        studentQuery = studentQuery.or(`name.gt."${cursor.name}",and(name.eq."${cursor.name}",id.gt."${cursor.id}")`);
+        studentQuery = studentQuery.limit(limit);
+    } else if (typeof cursor === 'string') {
+        // Fallback for older string-only cursor (less robust)
         studentQuery = studentQuery.gt('name', cursor);
+        studentQuery = studentQuery.limit(limit);
     } else {
         // Only apply range if no cursor (first page)
         studentQuery = studentQuery.range(from, to);
-    }
-
-    // Always limit if cursor is used or just to be safe
-    if (cursor) {
-        studentQuery = studentQuery.limit(limit);
     }
 
     const { data: students, count, error: studentError } = await studentQuery;
@@ -291,29 +303,52 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
         return { students: [], total: 0, counts };
     }
 
-    // 7. Get semester points (only for returned page of students)
+    // 7. Get semester points & pending counts (only for returned page of students)
     const studentIds = (students || []).map(s => s.id);
     let pointsMap = {};
+    let approvedCountMap = {};
+    let studentPendingCounts = {};
+    let latestPendingMap = {};
 
     if (studentIds.length > 0) {
+        // Parallel fetch for points and pending counts
         const now = new Date();
         const year = now.getFullYear();
         const month = now.getMonth();
         const semesterStart = month >= 6 ? `${year}-07-01` : `${year}-01-01`;
         const semesterEnd = month >= 6 ? `${year}-12-31` : `${year}-06-30`;
 
-        const { data: activities, error: actError } = await supabase
-            .from('activities')
-            .select('student_id, points, status')
-            .in('student_id', studentIds)
-            .in('status', ['Disetujui', 'Terverifikasi'])
-            .gte('activity_date', semesterStart)
-            .lte('activity_date', semesterEnd);
+        const [pointsResult, pendingCountResult] = await Promise.all([
+            supabase
+                .from('activities')
+                .select('student_id, points')
+                .in('student_id', studentIds)
+                .in('status', ['Disetujui', 'Terverifikasi'])
+                .gte('activity_date', semesterStart)
+                .lte('activity_date', semesterEnd),
+            supabase
+                .from('activities')
+                .select('student_id, created_at')
+                .in('student_id', studentIds)
+                .eq('status', 'Menunggu')
+                .order('created_at', { ascending: true })
+        ]);
 
-        if (!actError && activities) {
-            activities.forEach(act => {
-                if (!pointsMap[act.student_id]) pointsMap[act.student_id] = 0;
-                pointsMap[act.student_id] += (act.points || 0);
+        if (!pointsResult.error && pointsResult.data) {
+            pointsResult.data.forEach(act => {
+                pointsMap[act.student_id] = (pointsMap[act.student_id] || 0) + (act.points || 0);
+                approvedCountMap[act.student_id] = (approvedCountMap[act.student_id] || 0) + 1;
+            });
+        }
+
+        if (!pendingCountResult.error && pendingCountResult.data) {
+            pendingCountResult.data.forEach(act => {
+                const sid = act.student_id;
+                studentPendingCounts[sid] = (studentPendingCounts[sid] || 0) + 1;
+                // Since it's ordered ascending, the first one encountered for each student is the oldest
+                if (!latestPendingMap[sid]) {
+                    latestPendingMap[sid] = act.created_at;
+                }
             });
         }
     }
@@ -330,7 +365,10 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
         parentPhone: s.parent_phone,
         photo: s.photo_url,
         avatar: s.photo_url,
-        totalPoints: pointsMap[s.id] || 0
+        totalPoints: pointsMap[s.id] || 0,
+        pendingCount: studentPendingCounts[s.id] || 0,
+        approvedCount: approvedCountMap[s.id] || 0,
+        latestPendingTimestamp: latestPendingMap[s.id] || null
     }));
 
     return {

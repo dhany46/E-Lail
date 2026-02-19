@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaStar, FaTrophy, FaCrown, FaMedal, FaSearch, FaTimes, FaUsers, FaSchool, FaChevronDown, FaChevronUp } from "react-icons/fa";
+import { FaArrowLeft, FaStar, FaTrophy, FaCrown, FaMedal, FaSearch, FaTimes, FaUsers, FaSchool, FaChevronDown, FaChevronUp, FaShareAlt } from "react-icons/fa";
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { formatToTitleCase } from '../../../utils/textUtils';
+import ShareLeaderboardCard from '../../../components/student/share/ShareLeaderboardCard';
+import SharePreviewModal from '../../../components/student/share/SharePreviewModal';
+import { captureElement } from '../../../utils/shareUtils';
 
 
 
@@ -34,6 +37,33 @@ const LeaderboardMobile = () => {
     const [hasMore, setHasMore] = useState(false);
     const [totalCount, setTotalCount] = useState(0);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+    // Share states
+    const [isSharing, setIsSharing] = useState(false);
+    const [sharePreview, setSharePreview] = useState({ isOpen: false, dataUrl: null, blob: null, filename: '', shareText: '' });
+    const shareCardRef = useRef(null);
+
+    // Share handler — capture image then show preview modal
+    const handleShare = async () => {
+        if (isSharing || !currentUser) return;
+        setIsSharing(true);
+        try {
+            const firstName = formatToTitleCase(currentUser?.name)?.split(' ')[0] || 'Siswa';
+            const shareText = `Alhamdulillah! ${firstName} peringkat #${currentUser.rank} dengan ${currentUser.points} poin di E-Lail! 🏆⭐\n\nSD Plus 3 Al-Muhajirin Purwakarta`;
+            const filename = `e-lail-ranking-${firstName.toLowerCase()}.png`;
+
+            const { blob, dataUrl } = await captureElement(shareCardRef);
+            setSharePreview({ isOpen: true, dataUrl, blob, filename, shareText });
+        } catch (error) {
+            console.error('Share failed:', error);
+        } finally {
+            setIsSharing(false);
+        }
+    };
+
+    const closeSharePreview = () => {
+        setSharePreview({ isOpen: false, dataUrl: null, blob: null, filename: '', shareText: '' });
+    };
 
     // Number of students to load initially
     const INITIAL_LOAD_LIMIT = 10;
@@ -553,14 +583,60 @@ const LeaderboardMobile = () => {
             </div>
             {/* End of Inner Scrollable Container */}
 
+            {/* Hidden Share Card (off-screen, for capture) */}
+            <ShareLeaderboardCard
+                ref={shareCardRef}
+                currentUser={currentUser}
+                top3={leaderboardData.slice(0, 3)}
+                scope={scope}
+                periodLabel={periodLabel}
+                totalStudents={totalCount}
+            />
+
+            {/* Share Preview Modal */}
+            <SharePreviewModal
+                isOpen={sharePreview.isOpen}
+                onClose={closeSharePreview}
+                imageDataUrl={sharePreview.dataUrl}
+                imageBlob={sharePreview.blob}
+                filename={sharePreview.filename}
+                shareText={sharePreview.shareText}
+            />
+
             {/* Sticky Footer */}
             {createPortal(
                 <AnimatePresence>
                     <motion.div
                         initial={{ y: 100, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
-                        className="fixed bottom-[110px] left-0 right-0 px-4 z-[9999] flex justify-center pointer-events-none"
+                        className="fixed bottom-[110px] left-0 right-0 px-4 z-[9999] flex flex-col items-center gap-2.5 pointer-events-none"
                     >
+                        {/* Share Button */}
+                        {/* Share Button - HIDDEN TEMPORARILY
+                        <motion.button
+                            onClick={handleShare}
+                            disabled={isSharing}
+                            whileTap={{ scale: 0.95 }}
+                            className={`pointer-events-auto flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-[12px] shadow-lg transition-all duration-300 border-2 border-white ring-1 ring-slate-100 ${isSharing
+                                ? 'bg-slate-400 text-white cursor-wait'
+                                : 'bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-purple-300/40 active:shadow-purple-400/50'
+                                }`}
+                        >
+                            {isSharing ? (
+                                <>
+                                    <div className="size-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                    <span>Membuat gambar...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <FaShareAlt className="text-sm" />
+                                    <span>Bagikan Peringkatmu 🚀</span>
+                                </>
+                            )}
+                        </motion.button>
+                        */}
+
+                        {/* User Info Bar */}
                         <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl py-2.5 px-3 flex items-center shadow-lg shadow-blue-400/30 text-white relative overflow-hidden border-2 border-white ring-1 ring-slate-100 w-full max-w-[400px] pointer-events-auto">
 
                             {/* Background Decoration */}

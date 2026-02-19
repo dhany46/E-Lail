@@ -63,22 +63,25 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast, isSyncing }) => {
     const [isExiting, setIsExiting] = useState(false);
     const [showRejectModal, setShowRejectModal] = useState(false);
 
-    const getSmartDateLabel = () => {
+    const formatSmartDate = (dateStr) => {
+        if (!dateStr) return { label: '-', type: 'none' };
         const now = new Date();
         const offset = now.getTimezoneOffset();
         const localDate = new Date(now.getTime() - (offset * 60 * 1000));
         const today = localDate.toISOString().split('T')[0];
-        const reportDate = activity.rawDate || activity.date;
 
-        if (reportDate === today) return { label: 'Hari ini', type: 'today' };
-        const d = new Date(reportDate);
+        const targetDate = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
+
+        if (targetDate === today) return { label: 'Hari ini', type: 'today' };
+        const d = new Date(targetDate);
         return {
             label: d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }),
             type: 'other'
         };
     };
 
-    const dateInfo = getSmartDateLabel();
+    const worshipDateInfo = formatSmartDate(activity.rawDate || activity.date);
+    const submissionDateInfo = formatSmartDate(activity.timestamp);
     const relativeTime = getRelativeTime(activity.timestamp);
 
     const handleApprove = (e) => {
@@ -106,7 +109,7 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast, isSyncing }) => {
                 transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
                 opacity: isExiting ? 0 : 1,
                 transform: isExiting ? 'translateX(20px) scale(0.97)' : 'translateX(0) scale(1)',
-                maxHeight: isExiting ? '0px' : '300px',
+                maxHeight: isExiting ? '0px' : '400px',
                 marginBottom: isExiting ? '0px' : undefined,
                 overflow: 'hidden',
             }}
@@ -140,16 +143,18 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast, isSyncing }) => {
                     </div>
                 </div>
 
-                <div className="mt-2.5 pt-2.5 border-t border-slate-50 flex items-center justify-between gap-x-2">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 min-w-0 shrink-0">
-                        <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 font-medium whitespace-nowrap">
-                            <FaCalendarDay className="text-[9px] text-slate-400" />
-                            Dikirim: {dateInfo.label}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-medium whitespace-nowrap">
-                            <FaClock className="text-[9px] opacity-70" />
-                            Pukul: {activity.time}
-                        </span>
+                <div className="mt-3 pt-3 border-t border-slate-50 flex items-end justify-between gap-x-2">
+                    <div className="space-y-1 min-w-0 shrink-0">
+                        <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider">
+                            <span className="text-slate-400">Kegiatan:</span>
+                            <span className="text-amber-600/90">{worshipDateInfo.label}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-medium whitespace-nowrap">
+                            <span>Dikirim: {submissionDateInfo.label}</span>
+                            <span className="size-0.5 rounded-full bg-slate-200" />
+                            <FaClock className="text-[8px] opacity-60" />
+                            <span>{activity.time}</span>
+                        </div>
                     </div>
 
                     {isPending ? (
@@ -184,19 +189,49 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast, isSyncing }) => {
     );
 };
 
+import { fetchActivitiesForStudents } from '../../services/activityService';
+
 const StudentReportCard = ({
     student,
-    activities,
+    activities: initialActivities,
     onVerify,
     onReject,
     onVerifyAll,
     isExpanded,
     onToggle,
+    filterStatus,
     processingIds = new Set()
 }) => {
+    const [localActivities, setLocalActivities] = useState([]);
+    const [isLoadingDetails, setIsLoadingDetails] = useState(false);
     const [showApproved, setShowApproved] = useState(false);
     const [showAllActivities, setShowAllActivities] = useState(false);
     const [isApprovingAll, setIsApprovingAll] = useState(false);
+
+    // Sync initialActivities if they change (e.g. from a fresh fetch in parent)
+    useEffect(() => {
+        if (initialActivities?.length > 0) {
+            setLocalActivities(initialActivities);
+        }
+    }, [initialActivities]);
+
+    // Lazy load activities when expanded
+    useEffect(() => {
+        const loadDetails = async () => {
+            if (isExpanded && localActivities.length === 0 && !isLoadingDetails) {
+                setIsLoadingDetails(true);
+                try {
+                    const data = await fetchActivitiesForStudents([student.id], { limit: 1000 });
+                    setLocalActivities(data);
+                } catch (error) {
+                    console.error("Failed to fetch student activities:", error);
+                } finally {
+                    setIsLoadingDetails(false);
+                }
+            }
+        };
+        loadDetails();
+    }, [isExpanded, student.id, localActivities.length]);
 
     useEffect(() => {
         if (!isExpanded) {
@@ -205,14 +240,34 @@ const StudentReportCard = ({
         }
     }, [isExpanded]);
 
-    const pendingActivities = activities.filter(a => a.status === 'Menunggu');
-    const approvedActivities = activities.filter(a => a.status === 'Disetujui' || a.status === 'Ditolak');
+    // Internal actions to keep local state in sync
+    const handleLocalVerify = async (id) => {
+        const success = await onVerify(id);
+        if (success) {
+            setLocalActivities(prev => prev.map(a => a.id === id ? { ...a, status: 'Disetujui' } : a));
+        }
+    };
+
+    const handleLocalReject = async (id) => {
+        const success = await onReject(id);
+        if (success) {
+            setLocalActivities(prev => prev.map(a => a.id === id ? { ...a, status: 'Ditolak' } : a));
+        }
+    };
+
+    const handleLocalVerifyAll = async (ids) => {
+        await onVerifyAll(ids);
+        setLocalActivities(prev => prev.map(a => ids.includes(a.id) ? { ...a, status: 'Disetujui' } : a));
+    };
+
+    const pendingActivities = localActivities.filter(a => a.status === 'Menunggu');
+    const approvedActivities = localActivities.filter(a => a.status === 'Disetujui' || a.status === 'Ditolak');
     const pendingCount = pendingActivities.length;
     const approvedCount = approvedActivities.length;
 
     const oldestPendingTimestamp = pendingActivities.length > 0
         ? Math.min(...pendingActivities.map(a => new Date(a.timestamp).getTime()))
-        : null;
+        : (student.latestPendingTimestamp ? new Date(student.latestPendingTimestamp).getTime() : null);
     const headerRelativeTime = getRelativeTime(oldestPendingTimestamp);
 
     const pendingActivityIds = pendingActivities.map(a => a.id);
@@ -251,8 +306,8 @@ const StudentReportCard = ({
                     )}
                     <ActivityItem
                         activity={activity}
-                        onVerify={onVerify}
-                        onReject={onReject}
+                        onVerify={handleLocalVerify}
+                        onReject={handleLocalReject}
                         isLast={index === activityList.length - 1}
                         isSyncing={processingIds.has(activity.id)}
                     />
@@ -284,7 +339,7 @@ const StudentReportCard = ({
                                     {student.name}
                                 </h4>
                                 <div className="flex items-center gap-2 shrink-0">
-                                    {pendingCount > 0 && headerRelativeTime && (
+                                    {filterStatus === 'pending' && (pendingCount > 0 || (localActivities.length === 0 && student.pendingCount > 0)) && headerRelativeTime && (
                                         <div className="flex items-center gap-1 text-amber-600/70 bg-amber-50/40 px-1.5 py-0.5 rounded-md border border-amber-100/20">
                                             <FaClock className="text-[7px]" />
                                             <span className="text-[8px] font-bold uppercase tracking-wider whitespace-nowrap">
@@ -298,10 +353,17 @@ const StudentReportCard = ({
                                 </div>
                             </div>
                             <span className="text-[11px] font-semibold mt-0.5 block">
-                                {pendingCount > 0
-                                    ? <span className="text-amber-600/90 font-bold">{pendingCount} Laporan Menunggu</span>
-                                    : <span className="text-slate-400">{activities.length} Laporan</span>
-                                }
+                                {filterStatus === 'pending' ? (
+                                    (pendingCount > 0 || (localActivities.length === 0 && student.pendingCount > 0))
+                                        ? <span className="text-amber-600/90 font-bold">{pendingCount > 0 ? pendingCount : student.pendingCount} Laporan Menunggu</span>
+                                        : <span className="text-slate-400 italic">Selesai Diverifikasi ✨</span>
+                                ) : (
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-slate-400">{student.totalPoints || 0} Poin Semester</span>
+                                        <span className="size-1 rounded-full bg-slate-200" />
+                                        <span className="text-slate-400">{approvedCount > 0 ? approvedCount : (student.approvedCount || 0)} Riwayat</span>
+                                    </div>
+                                )}
                             </span>
                         </div>
                     </div>
@@ -310,64 +372,97 @@ const StudentReportCard = ({
                 {isExpanded && (
                     <div className="px-3.5 pb-3.5 animate-slideDown">
                         <div className="h-px bg-slate-100 mb-2.5 mx-1" />
-                        {pendingCount > 0 ? (
-                            <div className="max-height-container overflow-y-auto max-h-[400px] pr-1.5 custom-scrollbar">
-                                <div className="space-y-3">
-                                    {renderActivitiesWithSeparators(showAllActivities ? pendingActivities : pendingActivities.slice(0, 5))}
-                                </div>
-                                {pendingCount > 5 && !showAllActivities && (
-                                    <button
-                                        onClick={() => setShowAllActivities(true)}
-                                        className="mt-3 w-full py-2 flex items-center justify-center gap-2 text-[11px] font-bold text-blue-500 hover:text-blue-600 transition-colors bg-blue-50/50 rounded-lg hover:bg-blue-50"
-                                    >
-                                        <span>Lihat Semua Kegiatan ({pendingCount})</span>
-                                        <FaChevronDown className="text-[8px]" />
-                                    </button>
-                                )}
+                        {/* Conditional Rendering based on Filter Status */}
+                        {isLoadingDetails ? (
+                            <div className="py-8 flex flex-col items-center justify-center gap-3 text-slate-400">
+                                <FaSpinner className="animate-spin text-xl text-blue-500" />
+                                <span className="text-[10px] font-bold uppercase tracking-widest">
+                                    {filterStatus === 'pending' ? 'Memuat Laporan...' : 'Memuat Riwayat...'}
+                                </span>
                             </div>
-                        ) : null}
+                        ) : (
+                            <>
+                                {/* PENDING SECTION - Only show if in pending tab */}
+                                {filterStatus === 'pending' && (
+                                    <>
+                                        {pendingCount > 0 ? (
+                                            <div className="max-height-container overflow-y-auto max-h-[400px] pr-1.5 custom-scrollbar">
+                                                <div className="space-y-3">
+                                                    {renderActivitiesWithSeparators(showAllActivities ? pendingActivities : pendingActivities.slice(0, 5))}
+                                                </div>
+                                                {pendingCount > 5 && !showAllActivities && (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setShowAllActivities(true);
+                                                        }}
+                                                        className="mt-3 w-full py-2 flex items-center justify-center gap-2 text-[11px] font-bold text-blue-500 hover:text-blue-600 transition-colors bg-blue-50/50 rounded-lg hover:bg-blue-50"
+                                                    >
+                                                        <span>Lihat Semua Kegiatan ({pendingCount})</span>
+                                                        <FaChevronDown className="text-[8px]" />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="py-6 text-center">
+                                                <p className="text-[11px] text-slate-400 font-medium font-inter">Semua laporan sudah terverifikasi ✨</p>
+                                            </div>
+                                        )}
 
-                        {pendingCount > 1 && onVerifyAll && (
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setIsApprovingAll(true);
-                                    setTimeout(() => {
-                                        onVerifyAll(pendingActivityIds);
-                                        setIsApprovingAll(false);
-                                    }, 600);
-                                }}
-                                disabled={isApprovingAll}
-                                className={`mt-3 w-full py-2.5 rounded-xl font-bold text-[11.5px] tracking-wide flex items-center justify-center gap-2.5 transition-all shadow-md active:scale-[0.98] ${isApprovingAll ? 'bg-emerald-700 text-white shadow-none' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-200'}`}
-                            >
-                                {isApprovingAll ? (
-                                    <FaSpinner className="animate-spin text-[11px]" />
-                                ) : (
-                                    <FaCheckDouble className="text-[11px]" />
+                                        {pendingCount > 1 && onVerifyAll && (
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setIsApprovingAll(true);
+                                                    setTimeout(() => {
+                                                        onVerifyAll(pendingActivityIds);
+                                                        setIsApprovingAll(false);
+                                                    }, 600);
+                                                }}
+                                                disabled={isApprovingAll}
+                                                className={`mt-3 w-full py-2.5 rounded-xl font-bold text-[11.5px] tracking-wide flex items-center justify-center gap-2.5 transition-all shadow-md active:scale-[0.98] ${isApprovingAll ? 'bg-emerald-700 text-white shadow-none' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-200'}`}
+                                            >
+                                                {isApprovingAll ? (
+                                                    <FaSpinner className="animate-spin text-[11px]" />
+                                                ) : (
+                                                    <FaCheckDouble className="text-[11px]" />
+                                                )}
+                                                <span>{isApprovingAll ? 'Memproses Laporan...' : `SETUJUI SEMUA (${pendingCount})`}</span>
+                                            </button>
+                                        )}
+                                    </>
                                 )}
-                                <span>{isApprovingAll ? 'Memproses Laporan...' : `SETUJUI SEMUA (${pendingCount})`}</span>
-                            </button>
-                        )}
 
-                        {/* {approvedCount > 0 && (
-                            <div className={`${pendingCount > 0 ? 'mt-4 border-t border-dashed border-slate-200 pt-4' : ''}`}>
-                                <div className="space-y-2">
-                                    <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Riwayat Terakhir</h5>
-                                    <div className="overflow-y-auto max-h-[300px] pr-1.5 custom-scrollbar space-y-2 animate-fadeIn">
-                                        {renderActivitiesWithSeparators(showApproved ? approvedActivities : approvedActivities.slice(0, 3))}
+                                {/* HISTORY SECTION - Only show if in approved/riwayat tab */}
+                                {filterStatus === 'approved' && (
+                                    <div className="animate-fadeIn">
+                                        {approvedCount > 0 ? (
+                                            <div className="space-y-2">
+                                                <div className="overflow-y-auto max-h-[400px] pr-1.5 custom-scrollbar space-y-2">
+                                                    {renderActivitiesWithSeparators(showApproved ? approvedActivities : approvedActivities.slice(0, 10))}
+                                                </div>
+                                                {approvedCount > 10 && !showApproved && (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setShowApproved(true);
+                                                        }}
+                                                        className="mt-2 w-full py-1.5 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-400 hover:text-slate-600 transition-colors bg-slate-50 rounded-lg"
+                                                    >
+                                                        <span>Lihat {approvedCount} Riwayat</span>
+                                                        <FaChevronDown className="text-[8px]" />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="py-6 text-center">
+                                                <p className="text-[11px] text-slate-400 font-medium">Belum ada riwayat ibadah disetujui</p>
+                                            </div>
+                                        )}
                                     </div>
-                                    {approvedCount > 3 && !showApproved && (
-                                        <button
-                                            onClick={() => setShowApproved(true)}
-                                            className="mt-2 w-full py-1.5 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-400 hover:text-slate-600 transition-colors bg-slate-50 rounded-lg"
-                                        >
-                                            <span>Lihat {approvedCount} Riwayat</span>
-                                            <FaChevronDown className="text-[8px]" />
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                        )} */}
+                                )}
+                            </>
+                        )}
                     </div>
                 )}
             </div>
