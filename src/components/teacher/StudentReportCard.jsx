@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { FaChevronDown, FaCheck, FaCheckDouble, FaCalendarDay, FaClock, FaTrophy, FaExclamationTriangle, FaTimes, FaSpinner } from 'react-icons/fa';
+import React, { useState, useEffect, useMemo } from 'react';
+import { FaChevronDown, FaCheck, FaCheckDouble, FaCalendarDay, FaClock, FaTrophy, FaExclamationTriangle, FaTimes, FaSpinner, FaCalendarAlt, FaHistory } from 'react-icons/fa';
 import { getActivityConfig as getIconConfig, getColorById } from '../../utils/worshipConfig';
 import { formatToTitleCase } from '../../utils/textUtils';
 import ConfirmModal from '../../components/ui/modals/ConfirmModal';
+import CalendarPicker from '../student/history/CalendarPicker';
 
 // Helper to get relative time in Indonesian
 const getRelativeTime = (timestamp) => {
@@ -207,6 +208,8 @@ const StudentReportCard = ({
     const [showApproved, setShowApproved] = useState(false);
     const [showAllActivities, setShowAllActivities] = useState(false);
     const [isApprovingAll, setIsApprovingAll] = useState(false);
+    const [selectedFilterDate, setSelectedFilterDate] = useState(null);
+    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
     // Sync initialActivities if they change (e.g. from a fresh fetch in parent)
     useEffect(() => {
@@ -237,6 +240,7 @@ const StudentReportCard = ({
         if (!isExpanded) {
             setShowApproved(false);
             setShowAllActivities(false);
+            setSelectedFilterDate(null);
         }
     }, [isExpanded]);
 
@@ -271,6 +275,19 @@ const StudentReportCard = ({
     const headerRelativeTime = getRelativeTime(oldestPendingTimestamp);
 
     const pendingActivityIds = pendingActivities.map(a => a.id);
+
+    // Apply date filter to approved activities
+    const displayApprovedActivities = useMemo(() => {
+        if (!selectedFilterDate) return approvedActivities;
+        return approvedActivities.filter(a => {
+            const actDate = a.rawDate || (a.date ? (a.date.includes('T') ? a.date.split('T')[0] : a.date) : null);
+            return actDate === selectedFilterDate;
+        });
+    }, [approvedActivities, selectedFilterDate]);
+
+    const displayPendingActivities = useMemo(() => {
+        return pendingActivities;
+    }, [pendingActivities]);
 
     const formatDateSeparator = (dateStr) => {
         const now = new Date();
@@ -388,7 +405,7 @@ const StudentReportCard = ({
                                         {pendingCount > 0 ? (
                                             <div className="max-height-container overflow-y-auto max-h-[400px] pr-1.5 custom-scrollbar">
                                                 <div className="space-y-3">
-                                                    {renderActivitiesWithSeparators(showAllActivities ? pendingActivities : pendingActivities.slice(0, 5))}
+                                                    {renderActivitiesWithSeparators(showAllActivities ? displayPendingActivities : displayPendingActivities.slice(0, 5))}
                                                 </div>
                                                 {pendingCount > 5 && !showAllActivities && (
                                                     <button
@@ -436,12 +453,45 @@ const StudentReportCard = ({
                                 {/* HISTORY SECTION - Only show if in approved/riwayat tab */}
                                 {filterStatus === 'approved' && (
                                     <div className="animate-fadeIn">
-                                        {approvedCount > 0 ? (
+                                        <div className="flex items-center justify-between mb-3 px-1">
+                                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                                                <FaHistory className="text-[9px]" />
+                                                Riwayat Kegiatan
+                                            </p>
+
+                                            <div className="flex items-center gap-2">
+                                                {selectedFilterDate && (
+                                                    <button
+                                                        onClick={() => setSelectedFilterDate(null)}
+                                                        className="text-[10px] font-bold text-red-500 hover:text-red-600 flex items-center gap-1 bg-red-50 px-2 py-0.5 rounded-full transition-colors"
+                                                    >
+                                                        <FaTimes className="text-[8px]" />
+                                                        <span>Reset</span>
+                                                    </button>
+                                                )}
+                                                <button
+                                                    onClick={() => setIsCalendarOpen(true)}
+                                                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all text-[10px] font-bold ${selectedFilterDate ? 'bg-blue-500 text-white border-blue-500' : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300'}`}
+                                                >
+                                                    <FaCalendarAlt className="text-[10px]" />
+                                                    <span>{selectedFilterDate ? formatDateSeparator(selectedFilterDate) : 'Filter Tanggal'}</span>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <CalendarPicker
+                                            isOpen={isCalendarOpen}
+                                            onClose={() => setIsCalendarOpen(false)}
+                                            selectedDate={selectedFilterDate}
+                                            onDateSelect={(date) => setSelectedFilterDate(date)}
+                                        />
+
+                                        {displayApprovedActivities.length > 0 ? (
                                             <div className="space-y-2">
                                                 <div className="overflow-y-auto max-h-[400px] pr-1.5 custom-scrollbar space-y-2">
-                                                    {renderActivitiesWithSeparators(showApproved ? approvedActivities : approvedActivities.slice(0, 10))}
+                                                    {renderActivitiesWithSeparators(showApproved ? displayApprovedActivities : displayApprovedActivities.slice(0, 10))}
                                                 </div>
-                                                {approvedCount > 10 && !showApproved && (
+                                                {displayApprovedActivities.length > 10 && !showApproved && (
                                                     <button
                                                         onClick={(e) => {
                                                             e.stopPropagation();
@@ -449,14 +499,19 @@ const StudentReportCard = ({
                                                         }}
                                                         className="mt-2 w-full py-1.5 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-400 hover:text-slate-600 transition-colors bg-slate-50 rounded-lg"
                                                     >
-                                                        <span>Lihat {approvedCount} Riwayat</span>
+                                                        <span>Lihat {displayApprovedActivities.length} Riwayat</span>
                                                         <FaChevronDown className="text-[8px]" />
                                                     </button>
                                                 )}
                                             </div>
                                         ) : (
-                                            <div className="py-6 text-center">
-                                                <p className="text-[11px] text-slate-400 font-medium">Belum ada riwayat ibadah disetujui</p>
+                                            <div className="py-8 text-center bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
+                                                <p className="text-[11px] text-slate-400 font-medium">
+                                                    {selectedFilterDate
+                                                        ? `Tidak ada kegiatan pada tanggal ${formatDateSeparator(selectedFilterDate)}`
+                                                        : 'Belum ada riwayat ibadah disetujui'
+                                                    }
+                                                </p>
                                             </div>
                                         )}
                                     </div>

@@ -1,19 +1,29 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 
 const CalendarPicker = ({ isOpen, onClose, selectedDate, onDateSelect }) => {
     const [currentMonth, setCurrentMonth] = useState(selectedDate ? new Date(selectedDate) : new Date());
     const [isVisible, setIsVisible] = useState(false);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+        return () => setMounted(false);
+    }, []);
 
     useEffect(() => {
         if (isOpen) {
             requestAnimationFrame(() => setIsVisible(true));
+            document.body.style.overflow = 'hidden';
         } else {
             setIsVisible(false);
+            document.body.style.overflow = 'unset';
         }
+        return () => { document.body.style.overflow = 'unset'; };
     }, [isOpen]);
 
-    if (!isOpen) return null;
+    if (!mounted || !isOpen) return null;
 
     const today = new Date();
     const year = currentMonth.getFullYear();
@@ -45,9 +55,9 @@ const CalendarPicker = ({ isOpen, onClose, selectedDate, onDateSelect }) => {
     // Use local timezone for "today" and "yesterday" buttons
     const getLocalDateStr = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-    return (
+    return createPortal(
         <div
-            className={`fixed inset-0 z-[200] flex items-center justify-center p-4 transition-all duration-300 ${isVisible ? 'bg-black/50' : 'bg-black/0 pointer-events-none'}`}
+            className={`fixed inset-0 z-[9999] flex items-center justify-center p-4 transition-all duration-300 ${isVisible ? 'bg-black/50 backdrop-blur-[2px]' : 'bg-black/0 pointer-events-none'}`}
             onClick={onClose}
         >
             <div
@@ -122,7 +132,8 @@ const CalendarPicker = ({ isOpen, onClose, selectedDate, onDateSelect }) => {
                     </button>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

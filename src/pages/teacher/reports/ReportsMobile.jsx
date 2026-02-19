@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { FaSearch, FaTimes, FaDownload, FaChevronLeft, FaChevronRight, FaChevronDown } from 'react-icons/fa';
+import { FaSearch, FaTimes, FaSpinner, FaDownload, FaChevronLeft, FaChevronRight, FaChevronDown } from 'react-icons/fa';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import Toast from '@/components/ui/feedback/Toast';
@@ -15,9 +15,12 @@ import { clearLeaderboardCache } from '@/services/leaderboardService';
 const ReportManagementMobile = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSearching, setIsSearching] = useState(false);
     const [expandedStudentId, setExpandedStudentId] = useState(null);
     const [isExportModalOpen, setIsExportModalOpen] = useState(false);
     const initialOrderRef = useRef({});
+    const prevFilterClassRef = useRef({ filterStatus: 'pending', selectedClass: '' });
 
     // UI State
     const [searchParams, setSearchParams] = useSearchParams();
@@ -26,7 +29,6 @@ const ReportManagementMobile = () => {
     const [filterStatus, setFilterStatus] = useState('pending');
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
-    const [isLoading, setIsLoading] = useState(true);
 
     // Class Selection State
     const [selectedClass, setSelectedClass] = useState(searchParams.get('class') || user?.class || '');
@@ -73,11 +75,22 @@ const ReportManagementMobile = () => {
         }, 700);
     };
 
-    const fetchData = async () => {
+    const fetchData = async (overrideCursor = undefined) => {
         if (!user || !selectedClass) return;
-        const isFreshLoad = !lastCursor;
-        if (isFreshLoad) setIsLoading(true);
-        else setIsFetchingMore(true);
+
+        const effectiveCursor = overrideCursor !== undefined ? overrideCursor : lastCursor;
+        const isFreshLoad = !effectiveCursor;
+        const isInitialLoad = students.length === 0;
+
+        if (isFreshLoad) {
+            if (isInitialLoad) setIsLoading(true);
+            else setIsSearching(true);
+            setIsFetchingMore(false);
+        } else {
+            setIsFetchingMore(true);
+            setIsLoading(false);
+            setIsSearching(false);
+        }
 
         try {
             const { students: fetchedStudents, total, counts: serverCounts } = await getStudentsByClassName(selectedClass, {
@@ -85,7 +98,7 @@ const ReportManagementMobile = () => {
                 limit: itemsPerPage,
                 search: debouncedSearch,
                 filterStatus: filterStatus === 'approved' ? 'all' : filterStatus,
-                cursor: lastCursor
+                cursor: effectiveCursor
             });
 
             if (isFreshLoad || serverCounts) {
@@ -119,24 +132,50 @@ const ReportManagementMobile = () => {
         } finally {
             setIsLoading(false);
             setIsFetchingMore(false);
+            setIsSearching(false);
         }
     };
 
+    // Unified fetch logic
+    useEffect(() => {
+        if (!user || !selectedClass) return;
+        fetchData();
+    }, [user, lastCursor, selectedClass, debouncedSearch, filterStatus]);
+
+    // Reset logic: When filters/search/class change, reset to page 1 and collapse all
+    useEffect(() => {
+        setExpandedStudentId(null);
+
+        const filterChanged = prevFilterClassRef.current.filterStatus !== filterStatus;
+        const classChanged = prevFilterClassRef.current.selectedClass !== selectedClass;
+
+        if (filterChanged || classChanged) {
+            setStudents([]);
+            setIsLoading(true);
+            prevFilterClassRef.current = { filterStatus, selectedClass };
+        }
+
+        if (lastCursor !== null) {
+            setLastCursor(null);
+        }
+    }, [filterStatus, selectedClass, debouncedSearch]);
+
+    // Search query debouncing
     useEffect(() => {
         const timer = setTimeout(() => {
-            setDebouncedSearch(searchQuery);
-            if (searchQuery.trim() && filterStatus === 'pending') {
-                setFilterStatus('approved');
+            if (searchQuery !== debouncedSearch) {
+                setDebouncedSearch(searchQuery);
             }
         }, 500);
         return () => clearTimeout(timer);
-    }, [searchQuery]);
+    }, [searchQuery, debouncedSearch]);
 
-    // Reset cursor when filters or search change
+    // Safety: If the list is empty (after approvals) but there are more on server, fetch more
     useEffect(() => {
-        setLastCursor(null);
-        setStudents([]);
-    }, [filterStatus, debouncedSearch, selectedClass]);
+        if (!isLoading && !isFetchingMore && students.length === 0 && hasMore && filterStatus === 'pending') {
+            fetchData();
+        }
+    }, [students.length, hasMore, isLoading, isFetchingMore, filterStatus]);
 
     useEffect(() => {
         if (isAdmin) {
@@ -175,12 +214,6 @@ const ReportManagementMobile = () => {
         }
     }, [selectedClass]);
 
-    useEffect(() => {
-        // Trigger fetch if lastCursor is null (initial load or filter change)
-        // or if lastCursor changed (fetching more)
-        fetchData();
-    }, [user, lastCursor, selectedClass, debouncedSearch, filterStatus]);
-
     const showToast = (message, type = 'success') => {
         setToast({ message, type });
         setTimeout(() => setToast(null), 3000);
@@ -206,17 +239,19 @@ const ReportManagementMobile = () => {
             if (!success) throw new Error("Server failed");
 
             // Successful: Decrement global pending count
-            setCounts(prev => ({ ...prev, pending: Math.max(0, prev.pending - 1), approved: prev.approved + 1 }));
+            setCounts(prev => ({ ...prev, pending: Math.max(0, prev.pending - 1) }));
 
-            // Check if student still has pending
-            const student = students.find(s => s.id === studentId);
-            if (student) {
-                const newCount = (student.pendingCount || 1) - 1;
-                student.pendingCount = newCount;
-                if (newCount === 0 && filterStatus === 'pending') {
-                    triggerExitAnimation(studentId);
+            // Update the student in local state using proper functional update
+            setStudents(prev => prev.map(s => {
+                if (s.id === studentId) {
+                    const newCount = Math.max(0, (s.pendingCount || 1) - 1);
+                    if (newCount === 0 && filterStatus === 'pending') {
+                        triggerExitAnimation(studentId);
+                    }
+                    return { ...s, pendingCount: newCount };
                 }
-            }
+                return s;
+            }));
 
             clearLeaderboardCache();
             return true;
@@ -283,19 +318,24 @@ const ReportManagementMobile = () => {
             const successCount = results.filter(r => r.status === 'fulfilled' && r.value).length;
 
             if (successCount > 0) {
+                // Update global pending count
                 setCounts(prev => ({
                     ...prev,
-                    pending: Math.max(0, prev.pending - successCount),
-                    approved: prev.approved + successCount
+                    pending: Math.max(0, prev.pending - successCount)
                 }));
 
-                const student = students.find(s => s.id === studentId);
-                if (student) {
-                    student.pendingCount = Math.max(0, (student.pendingCount || 0) - successCount);
-                    if (student.pendingCount === 0 && filterStatus === 'pending') {
-                        triggerExitAnimation(studentId);
+                // Update the student in local state using proper functional update
+                setStudents(prev => prev.map(s => {
+                    if (s.id === studentId) {
+                        const newCount = Math.max(0, (s.pendingCount || 0) - successCount);
+                        if (newCount === 0 && filterStatus === 'pending') {
+                            triggerExitAnimation(studentId);
+                        }
+                        return { ...s, pendingCount: newCount };
                     }
-                }
+                    return s;
+                }));
+
                 clearLeaderboardCache();
                 showToast(`${successCount} laporan disetujui`, 'success');
             }
@@ -311,13 +351,21 @@ const ReportManagementMobile = () => {
     };
 
     const processedGroups = useMemo(() => {
-        if (!students.length) return [];
         let groups = students.map(student => ({
             student: student,
             activities: [], // Lazy loaded
             pendingCount: student.pendingCount || 0,
             hasPending: (student.pendingCount || 0) > 0
         }));
+
+        // Local filtering for "Native" feel
+        if (searchQuery.trim()) {
+            const query = searchQuery.toLowerCase();
+            groups = groups.filter(g =>
+                g.student.name.toLowerCase().includes(query) ||
+                (g.student.nis && g.student.nis.toLowerCase().includes(query))
+            );
+        }
 
         groups.sort((a, b) => {
             const orderA = initialOrderRef.current[a.student.id] ?? 999;
@@ -334,7 +382,7 @@ const ReportManagementMobile = () => {
         }
 
         return groups;
-    }, [students, filterStatus, animatingOutIds]);
+    }, [students, filterStatus, animatingOutIds, searchQuery]);
 
     const handleExportWithConfig = (config) => {
         showToast('Fitur export diperbarui untuk lazy-load. Silakan hubungi admin.', 'info');
@@ -397,14 +445,28 @@ const ReportManagementMobile = () => {
                         </button>
                     </div>
                     <div className="relative group">
-                        <FaSearch className="text-[12px] text-blue-100/70 absolute left-3.5 top-1/2 -translate-y-1/2 z-10 transition-colors group-focus-within:text-white" />
+                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 z-10 flex items-center gap-2">
+                            {isSearching ? (
+                                <FaSpinner className="animate-spin text-[10px] text-blue-100/70" />
+                            ) : (
+                                <FaSearch className="text-[12px] text-blue-100/70 transition-colors group-focus-within:text-white" />
+                            )}
+                        </div>
                         <input
                             type="text"
                             placeholder="Cari nama siswa..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full h-11 pl-10 pr-4 bg-white/10 border border-white/10 rounded-xl text-sm font-medium text-white placeholder:text-blue-100/50 focus:outline-none focus:ring-2 focus:ring-white/20 focus:bg-white/20 transition-all placeholder:font-normal"
+                            className="w-full h-11 pl-10 pr-10 bg-white/10 border border-white/10 rounded-xl text-sm font-medium text-white placeholder:text-blue-100/50 focus:outline-none focus:ring-2 focus:ring-white/20 focus:bg-white/20 transition-all placeholder:font-normal"
                         />
+                        {searchQuery && (
+                            <button
+                                onClick={() => setSearchQuery('')}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 size-6 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-all z-10"
+                            >
+                                <FaTimes className="text-[10px]" />
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
@@ -429,40 +491,43 @@ const ReportManagementMobile = () => {
             <div className="space-y-1.5 min-h-[400px]">
                 {isLoading ? (
                     <div className="py-20 flex justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div></div>
-                ) : processedGroups.length > 0 ? (
-                    processedGroups.map((group, index) => (
-                        <div
-                            key={group.student.id}
-                            ref={index === processedGroups.length - 1 ? lastStudentElementRef : null}
-                            style={{
-                                transition: 'all 0.5s',
-                                opacity: animatingOutIds.has(group.student.id) ? 0 : 1,
-                                transform: animatingOutIds.has(group.student.id) ? 'scale(0.95)' : 'scale(1)',
-                                maxHeight: animatingOutIds.has(group.student.id) ? '0px' : '800px',
-                                overflow: 'hidden'
-                            }}
-                        >
-                            <StudentReportCard
-                                student={group.student}
-                                activities={[]}
-                                onVerify={(id) => handleVerify(id, group.student.id)}
-                                onReject={(id) => handleReject(id, group.student.id)}
-                                onVerifyAll={(ids) => handleVerifyAll(ids, group.student.id)}
-                                isExpanded={expandedStudentId === group.student.id}
-                                onToggle={() => setExpandedStudentId(prev => prev === group.student.id ? null : group.student.id)}
-                                filterStatus={filterStatus}
-                                processingIds={processingIds}
-                            />
-                        </div>
-                    ))
                 ) : (
-                    <div className="py-20 text-center text-gray-400">
-                        <p>{filterStatus === 'pending' ? 'Semua laporan sudah diverifikasi! 🎉' : 'Belum ada data'}</p>
-                    </div>
+                    <>
+                        {processedGroups.length > 0 ? (
+                            processedGroups.map((group, index) => (
+                                <div
+                                    key={group.student.id}
+                                    ref={index === processedGroups.length - 1 ? lastStudentElementRef : null}
+                                    style={{
+                                        transition: 'all 0.5s',
+                                        opacity: animatingOutIds.has(group.student.id) ? 0 : 1,
+                                        transform: animatingOutIds.has(group.student.id) ? 'scale(0.95)' : 'scale(1)',
+                                        maxHeight: animatingOutIds.has(group.student.id) ? '0px' : '800px',
+                                        overflow: 'hidden'
+                                    }}
+                                >
+                                    <StudentReportCard
+                                        student={group.student}
+                                        activities={[]}
+                                        onVerify={(id) => handleVerify(id, group.student.id)}
+                                        onReject={(id) => handleReject(id, group.student.id)}
+                                        onVerifyAll={(ids) => handleVerifyAll(ids, group.student.id)}
+                                        isExpanded={expandedStudentId === group.student.id}
+                                        onToggle={() => setExpandedStudentId(prev => prev === group.student.id ? null : group.student.id)}
+                                        filterStatus={filterStatus}
+                                        processingIds={processingIds}
+                                    />
+                                </div>
+                            ))
+                        ) : (
+                            <div className="py-20 text-center text-gray-400">
+                                <p>{filterStatus === 'pending' ? 'Semua laporan sudah diverifikasi! 🎉' : 'Belum ada data'}</p>
+                            </div>
+                        )}
+                        {isFetchingMore && <div className="py-4 flex justify-center"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-500"></div></div>}
+                    </>
                 )}
             </div>
-
-            {isFetchingMore && <div className="py-4 flex justify-center"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-500"></div></div>}
 
             {toast && <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[9999]"><Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /></div>}
 
