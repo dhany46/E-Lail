@@ -51,23 +51,18 @@ export const sendMessage = async ({ teacher_id, target_type, target_id, content,
  * 2. Personal messages to their ID
  */
 export const getStudentMessages = async (studentId, className) => {
+    // Filter at DB level — only fetch messages relevant to this student
     const { data, error } = await supabase
         .from('teacher_messages')
         .select('*')
+        .or(`and(target_type.eq.class,target_id.eq.${className}),and(target_type.eq.student,target_id.eq.${studentId})`)
         .order('created_at', { ascending: false })
-        .limit(50);
+        .limit(20);
 
     if (error) {
         console.error("Error fetching student messages:", error);
         return [];
     }
 
-    // Client-side filter: messages for this class OR for this specific student
-    const relevantMessages = (data || []).filter(msg => {
-        const isClassBroadcast = msg.target_type === 'class' && msg.target_id === className;
-        const isPersonalMessage = msg.target_type === 'student' && msg.target_id === studentId;
-        return isClassBroadcast || isPersonalMessage;
-    });
-
-    return relevantMessages;
+    return data || [];
 };

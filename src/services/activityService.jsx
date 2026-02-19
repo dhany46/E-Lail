@@ -226,7 +226,7 @@ export const fetchActivities = async (studentIdentifier, options = {}) => {
     // Build query
     let query = supabase
         .from('activities')
-        .select('*', { count: 'exact' })
+        .select('id, student_id, title, type, detail, points, status, activity_date, submitted_at, metadata', { count: 'exact' })
         .eq('student_id', userId);
 
     // Apply category filter
@@ -326,7 +326,23 @@ export const fetchActivityStats = async (studentIdentifier) => {
     }
 
     try {
-        // Fetch ALL activities (temporarily remove Ditolak filter to debug)
+        // 1. Try RPC (fastest — single DB call, aggregation on server)
+        const { data: rpcData, error: rpcError } = await supabase
+            .rpc('get_student_activity_stats_full', { p_student_id: userId });
+
+        if (!rpcError && rpcData) {
+            return {
+                totalPoints: rpcData.totalPoints || 0,
+                todayCount: rpcData.todayCount || 0,
+                monthCount: rpcData.monthCount || 0,
+                pendingCount: rpcData.pendingCount || 0,
+                dailyCounts: rpcData.dailyCounts || {}
+            };
+        }
+
+        console.warn('RPC get_student_activity_stats_full failed, falling back to client-side:', rpcError);
+
+        // 2. Fallback: Client-side (old approach)
         const { data: activities, error } = await supabase
             .from('activities')
             .select('points, activity_date, status')
@@ -337,7 +353,6 @@ export const fetchActivityStats = async (studentIdentifier) => {
             throw error;
         }
 
-        // Process in memory
         const now = new Date();
         const year = now.getFullYear();
         const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -352,37 +367,15 @@ export const fetchActivityStats = async (studentIdentifier) => {
         const dailyCounts = {};
 
         activities.forEach(act => {
-            // Skip Ditolak for progress counts and points
             if (act.status === 'Ditolak') return;
-
-            // Total Points: Original logic summed points for ALL activities (including Pending)
             totalPoints += (act.points || 0);
-
-            if (act.status === 'Menunggu') {
-                pendingCount++;
-            }
-
-            // Count for month/today
-            if (act.activity_date.startsWith(currentMonthPrefix)) {
-                monthCount++;
-            }
-            if (act.activity_date === today) {
-                todayCount++;
-            }
-
-            // Daily distribution
+            if (act.status === 'Menunggu') pendingCount++;
+            if (act.activity_date.startsWith(currentMonthPrefix)) monthCount++;
+            if (act.activity_date === today) todayCount++;
             dailyCounts[act.activity_date] = (dailyCounts[act.activity_date] || 0) + 1;
         });
 
-
-
-        return {
-            totalPoints,
-            monthCount,
-            todayCount,
-            pendingCount,
-            dailyCounts
-        };
+        return { totalPoints, monthCount, todayCount, pendingCount, dailyCounts };
 
     } catch (err) {
         console.error("Error fetching activity stats:", err);
@@ -396,9 +389,15 @@ export const fetchActivityStats = async (studentIdentifier) => {
  */
 export const fetchAllActivities = async () => {
     try {
+        // Default: only fetch last 7 days to reduce payload
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+        const dateFrom = sevenDaysAgo.toISOString().split('T')[0];
+
         const { data, error } = await supabase
             .from('activities')
-            .select('*')
+            .select('id, student_id, title, type, detail, points, status, activity_date, submitted_at, metadata')
+            .gte('activity_date', dateFrom)
             .order('activity_date', { ascending: false })
             .order('created_at', { ascending: false })
             .limit(500);
@@ -479,7 +478,7 @@ export const fetchActivitiesForStudents = async (studentIds, options = {}) => {
 
     let query = supabase
         .from('activities')
-        .select('*')
+        .select('id, student_id, title, type, detail, points, status, activity_date, submitted_at, metadata')
         .in('student_id', studentIds);
 
     // Apply date filters

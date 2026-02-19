@@ -99,9 +99,22 @@ const calculateAllStudentPointsBatch = async () => {
     try {
         const { start, end } = getCurrentSemesterRange();
 
-        // Supabase returns max 1000 rows by default.
-        // With 470 students × 8 activities/day, we can easily exceed 1000 rows.
-        // Use pagination to fetch ALL verified activities for accurate points.
+        // 1. Try RPC (fastest — single query, GROUP BY on server)
+        const { data: rpcData, error: rpcError } = await supabase
+            .rpc('get_all_student_points', { p_start: start, p_end: end });
+
+        if (!rpcError && rpcData) {
+            const pointsMap = new Map();
+            for (const row of rpcData) {
+                pointsMap.set(row.student_id, row.total_points || 0);
+            }
+            console.log(`[Leaderboard] RPC: ${pointsMap.size} students with points`);
+            return pointsMap;
+        }
+
+        console.warn('[Leaderboard] RPC get_all_student_points failed, falling back:', rpcError);
+
+        // 2. Fallback: Client-side pagination (old approach)
         const PAGE_SIZE = 1000;
         let allData = [];
         let from = 0;
@@ -123,20 +136,17 @@ const calculateAllStudentPointsBatch = async () => {
 
             const rows = data || [];
             allData = allData.concat(rows);
-
-            // If we got fewer rows than PAGE_SIZE, we've fetched everything
             hasMore = rows.length === PAGE_SIZE;
             from += PAGE_SIZE;
         }
 
-        // Aggregate points per student client-side
         const pointsMap = new Map();
         for (const row of allData) {
             const current = pointsMap.get(row.student_id) || 0;
             pointsMap.set(row.student_id, current + (row.points || 0));
         }
 
-        console.log(`[Leaderboard] Fetched ${allData.length} activities for ${pointsMap.size} students`);
+        console.log(`[Leaderboard] Fallback: Fetched ${allData.length} activities for ${pointsMap.size} students`);
 
         return pointsMap;
     } catch (e) {

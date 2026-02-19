@@ -260,7 +260,7 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
     // 5. Build filtered student query
     let studentQuery = supabase
         .from('students')
-        .select('*', { count: 'exact' })
+        .select('id, nis, name, class_id, gender, birth_place, birth_date, parent_phone, photo_url', { count: 'exact' })
         .eq('class_id', classId);
 
     // Apply search
