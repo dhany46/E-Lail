@@ -203,7 +203,7 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
 
     // 1. Get class ID (cached after first call)
     const classId = await getCachedClassId(className);
-    if (!classId) return { students: [], total: 0, counts: { pending: 0, unreported: 0 } };
+    if (!classId) return { students: [], total: 0, counts: { pending: 0, approved: 0 } };
 
     // 2. Get ALL student IDs in class (needed for filter + counts)
     const { data: allClassStudents } = await supabase

@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { FaSearch, FaTimes, FaDownload, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
-import { useNavigate } from 'react-router-dom';
+import { FaSearch, FaTimes, FaDownload, FaChevronLeft, FaChevronRight, FaChevronDown } from 'react-icons/fa';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import Toast from '@/components/ui/feedback/Toast';
 import { useAuth } from '@/context/auth/AuthContext';
-import { getStudentsByClassName } from '@/services/studentDataService';
+import { getStudentsByClassName, getClasses } from '@/services/studentDataService';
 import StudentReportCard from '@/components/teacher/StudentReportCard';
 import ExportConfigModal from '@/components/teacher/ExportConfigModal';
 import { getAllWorshipCategories } from '@/utils/worshipConfig';
@@ -20,12 +20,19 @@ const ReportManagementMobile = () => {
     const initialOrderRef = useRef({});
 
     // UI State
+    const [searchParams, setSearchParams] = useSearchParams();
     const [toast, setToast] = useState(null);
     const [lastCursor, setLastCursor] = useState(null);
     const [filterStatus, setFilterStatus] = useState('pending');
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [isLoading, setIsLoading] = useState(true);
+
+    // Class Selection State
+    const [selectedClass, setSelectedClass] = useState(searchParams.get('class') || user?.class || '');
+    const [availableClasses, setAvailableClasses] = useState([]);
+    const [isClassSelectorOpen, setIsClassSelectorOpen] = useState(false);
+    const isAdmin = user?.role === 'Admin';
 
     const itemsPerPage = 8;
 
@@ -67,13 +74,13 @@ const ReportManagementMobile = () => {
     };
 
     const fetchData = async () => {
-        if (!user || !user.class) return;
+        if (!user || !selectedClass) return;
         const isFreshLoad = !lastCursor;
         if (isFreshLoad) setIsLoading(true);
         else setIsFetchingMore(true);
 
         try {
-            const { students: fetchedStudents, total, counts: serverCounts } = await getStudentsByClassName(user.class, {
+            const { students: fetchedStudents, total, counts: serverCounts } = await getStudentsByClassName(selectedClass, {
                 page: 1,
                 limit: itemsPerPage,
                 search: debouncedSearch,
@@ -118,7 +125,6 @@ const ReportManagementMobile = () => {
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(searchQuery);
-            if (searchQuery !== debouncedSearch) setLastCursor(null);
             if (searchQuery.trim() && filterStatus === 'pending') {
                 setFilterStatus('approved');
             }
@@ -126,13 +132,54 @@ const ReportManagementMobile = () => {
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
+    // Reset cursor when filters or search change
     useEffect(() => {
         setLastCursor(null);
-    }, [filterStatus, debouncedSearch]);
+        setStudents([]);
+    }, [filterStatus, debouncedSearch, selectedClass]);
 
     useEffect(() => {
+        if (isAdmin) {
+            const loadClasses = async () => {
+                try {
+                    const data = await getClasses();
+                    // Sort by name
+                    const sorted = (data || []).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+                    setAvailableClasses(sorted);
+                } catch (e) {
+                    console.error("Failed to load classes:", e);
+                }
+            };
+            loadClasses();
+        }
+    }, [isAdmin]);
+
+    // Handle initial class or param changes
+    useEffect(() => {
+        const classFromParam = searchParams.get('class');
+        if (classFromParam && classFromParam !== selectedClass) {
+            setSelectedClass(classFromParam);
+            setLastCursor(null);
+        } else if (!classFromParam && user?.class && !selectedClass) {
+            setSelectedClass(user.class);
+        }
+    }, [searchParams, user]);
+
+    // Update URL when class selection changes
+    useEffect(() => {
+        if (selectedClass) {
+            const currentClass = searchParams.get('class');
+            if (currentClass !== selectedClass) {
+                setSearchParams({ class: selectedClass }, { replace: true });
+            }
+        }
+    }, [selectedClass]);
+
+    useEffect(() => {
+        // Trigger fetch if lastCursor is null (initial load or filter change)
+        // or if lastCursor changed (fetching more)
         fetchData();
-    }, [user, lastCursor]);
+    }, [user, lastCursor, selectedClass, debouncedSearch, filterStatus]);
 
     const showToast = (message, type = 'success') => {
         setToast({ message, type });
@@ -297,25 +344,66 @@ const ReportManagementMobile = () => {
 
     return (
         <div className="pb-32 pt-2 space-y-4 px-2">
-            <div className="bg-gradient-to-r from-indigo-600 to-blue-600 p-5 rounded-2xl text-white shadow-lg relative overflow-hidden mb-6">
+            <div className="bg-gradient-to-br from-indigo-600 via-blue-600 to-indigo-700 p-5 rounded-[2rem] text-white shadow-xl shadow-indigo-500/20 relative overflow-hidden mb-6 border border-white/10">
+                {/* Decorative Elements */}
+                <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+                <div className="absolute bottom-0 left-0 w-24 h-24 bg-cyan-400/10 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2"></div>
+
                 <div className="relative z-10">
-                    <div className="flex justify-between items-center mb-4">
-                        <div>
-                            <p className="text-[10px] font-semibold text-white/70 uppercase tracking-wider mb-1">Kelas {user.class || ''}</p>
-                            <h1 className="text-2xl font-bold">Laporan Ibadah</h1>
+                    <div className="flex justify-between items-center mb-5">
+                        <div className="flex-1">
+                            {isAdmin ? (
+                                <div className="relative flex flex-col">
+                                    <p className="text-[10px] font-bold text-indigo-200 uppercase tracking-widest mb-1 ml-0.5">PILIH KELAS</p>
+                                    <button
+                                        onClick={() => setIsClassSelectorOpen(!isClassSelectorOpen)}
+                                        className="flex items-center gap-2 group"
+                                    >
+                                        <h1 className="text-2xl font-black tracking-tight">{selectedClass || 'Pilih Kelas'}</h1>
+                                        <FaChevronDown className={`text-sm text-indigo-200 transition-transform duration-300 ${isClassSelectorOpen ? 'rotate-180' : ''}`} />
+                                    </button>
+
+                                    {/* Class Selection Dropdown */}
+                                    {isClassSelectorOpen && (
+                                        <div className="absolute top-full left-0 mt-3 w-56 bg-white rounded-2xl shadow-2xl shadow-black/20 border border-slate-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                                            <div className="max-h-60 overflow-y-auto py-1">
+                                                {availableClasses.map(cls => (
+                                                    <button
+                                                        key={cls.id}
+                                                        onClick={() => {
+                                                            setSelectedClass(cls.name);
+                                                            setIsClassSelectorOpen(false);
+                                                            setLastCursor(null);
+                                                            setStudents([]);
+                                                        }}
+                                                        className={`w-full text-left px-4 py-3 text-sm font-bold transition-colors ${selectedClass === cls.name ? 'bg-indigo-50 text-indigo-600' : 'text-slate-600 hover:bg-slate-50'}`}
+                                                    >
+                                                        {cls.name}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <>
+                                    <p className="text-[10px] font-semibold text-white/70 uppercase tracking-wider mb-1">Kelas {selectedClass || ''}</p>
+                                    <h1 className="text-2xl font-bold">Laporan Ibadah</h1>
+                                </>
+                            )}
                         </div>
-                        <button onClick={() => setIsExportModalOpen(true)} className="size-10 rounded-xl bg-white/20 flex items-center justify-center transition-all">
+                        <button onClick={() => setIsExportModalOpen(true)} className="size-11 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md flex items-center justify-center transition-all active:scale-90 hover:bg-white/20 shadow-lg">
                             <FaDownload className="text-base" />
                         </button>
                     </div>
-                    <div className="relative">
-                        <FaSearch className="text-[12px] text-blue-100/70 absolute left-3 top-1/2 -translate-y-1/2 z-10" />
+                    <div className="relative group">
+                        <FaSearch className="text-[12px] text-blue-100/70 absolute left-3.5 top-1/2 -translate-y-1/2 z-10 transition-colors group-focus-within:text-white" />
                         <input
                             type="text"
                             placeholder="Cari nama siswa..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-9 pr-8 py-1.5 bg-white/10 border border-white/20 rounded-lg text-xs text-white placeholder:text-blue-100/60 focus:outline-none"
+                            className="w-full h-11 pl-10 pr-4 bg-white/10 border border-white/10 rounded-xl text-sm font-medium text-white placeholder:text-blue-100/50 focus:outline-none focus:ring-2 focus:ring-white/20 focus:bg-white/20 transition-all placeholder:font-normal"
                         />
                     </div>
                 </div>
