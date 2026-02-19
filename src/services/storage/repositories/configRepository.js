@@ -38,7 +38,7 @@ let configCache = {
     isInitialized: false
 };
 
-const CACHE_DURATION_MS = 5 * 60 * 1000; // 5 minutes cache
+const CACHE_DURATION_MS = 15 * 60 * 1000; // 15 minutes cache (config rarely changes)
 
 // Check if cache is still valid
 const isCacheValid = () => {
@@ -120,27 +120,28 @@ export const initializeConfig = async () => {
         return; // Already initialized and cache still valid
     }
 
-
-
     try {
-        // Fetch all settings in parallel
-        const [appConfig, worshipSettings, activityConfigs, broadcastMessages, broadcastConfig] = await Promise.all([
-            getSettingFromDB(KEYS.APP_CONFIG),
-            getSettingFromDB(KEYS.WORSHIP_SETTINGS),
-            getSettingFromDB(KEYS.CUSTOM_ACTIVITY_CONFIGS),
-            getSettingFromDB(KEYS.BROADCAST_MESSAGES),
-            getSettingFromDB(KEYS.BROADCAST_CONFIG)
-        ]);
+        // Single batch query — fetch ALL settings at once (1 query instead of 5)
+        const { data, error } = await supabase
+            .from('app_settings')
+            .select('key, value')
+            .in('key', Object.values(KEYS));
 
-        configCache[KEYS.APP_CONFIG] = appConfig;
-        configCache[KEYS.WORSHIP_SETTINGS] = worshipSettings;
-        configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS] = activityConfigs;
-        configCache[KEYS.BROADCAST_MESSAGES] = broadcastMessages;
-        configCache[KEYS.BROADCAST_CONFIG] = broadcastConfig;
+        if (error) {
+            console.error('[ConfigRepo] Batch fetch failed:', error);
+            return;
+        }
+
+        // Map results to cache
+        const settingsMap = new Map((data || []).map(row => [row.key, row.value]));
+
+        configCache[KEYS.APP_CONFIG] = settingsMap.get(KEYS.APP_CONFIG) || null;
+        configCache[KEYS.WORSHIP_SETTINGS] = settingsMap.get(KEYS.WORSHIP_SETTINGS) || null;
+        configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS] = settingsMap.get(KEYS.CUSTOM_ACTIVITY_CONFIGS) || null;
+        configCache[KEYS.BROADCAST_MESSAGES] = settingsMap.get(KEYS.BROADCAST_MESSAGES) || null;
+        configCache[KEYS.BROADCAST_CONFIG] = settingsMap.get(KEYS.BROADCAST_CONFIG) || null;
         configCache.lastFetched = Date.now();
         configCache.isInitialized = true;
-
-
     } catch (err) {
         console.error('[ConfigRepo] Failed to initialize config:', err);
     }
