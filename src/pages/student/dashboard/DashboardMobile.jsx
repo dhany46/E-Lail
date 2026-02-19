@@ -8,6 +8,7 @@ import { getActivityConfig as getIconConfig, getColorById } from '../../../utils
 import RunningText from '../../../components/student/dashboard/RunningText';
 import { ConfigRepositorySync, initializeConfig } from '../../../services/storage/repositories/configRepository';
 import NiatPuasaModal from '../../../components/student/dashboard/NiatPuasaModal';
+import PrayerCountdown from '../../../components/student/dashboard/PrayerCountdown';
 // import PullToRefresh from '../../../components/ui/PullToRefresh'; // Removed as global layout handles P2R
 
 // --- Sub-Components ---
@@ -39,43 +40,60 @@ const PointsCard = ({ totalPoints, semesterLabel, academicYearLabel }) => {
     const progressPercent = pointsNeeded > 0 ? Math.min((pointsInLevel / pointsNeeded) * 100, 100) : 100;
 
     return (
-        <div className="bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 rounded-3xl p-5 text-white shadow-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-white/30 to-transparent rounded-full -mr-20 -mt-20"></div>
-            <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-white/20 to-transparent rounded-full -ml-16 -mb-16"></div>
-            <div className="absolute top-1/2 right-1/4 w-20 h-20 bg-white/10 rounded-full blur-xl"></div>
+        <div className="bg-blue-600 rounded-[28px] p-5 sm:p-6 text-white shadow-xl relative overflow-hidden group">
+            {/* Solid Dynamic Base Gradient */}
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 transition-opacity duration-1000 group-hover:opacity-90"></div>
 
-            <div className="absolute -bottom-4 right-8 text-[5rem] opacity-10 rotate-12 text-yellow-200 pointer-events-none animate-bounce" style={{ animationDuration: '4s' }}>★</div>
-            <div className="absolute bottom-8 right-16 text-[2rem] opacity-15 -rotate-6 text-yellow-200 pointer-events-none animate-bounce" style={{ animationDuration: '3s', animationDelay: '0.5s' }}>★</div>
-            <div className="absolute bottom-2 right-24 text-[1.5rem] opacity-10 rotate-3 text-yellow-200 pointer-events-none animate-bounce" style={{ animationDuration: '3.5s', animationDelay: '1s' }}>★</div>
+            {/* Glowing Orbs for Fluid Depth */}
+            <div className="absolute -top-12 -right-12 w-[220px] h-[220px] bg-gradient-to-bl from-cyan-300/40 to-transparent rounded-full blur-[40px] pointer-events-none"></div>
+            <div className="absolute -bottom-16 -left-16 w-[200px] h-[200px] bg-gradient-to-tr from-white/20 to-transparent rounded-full blur-[30px] pointer-events-none"></div>
+            <div className="absolute top-1/2 left-[30%] w-[120px] h-[120px] bg-indigo-400/40 rounded-full blur-2xl animate-pulse pointer-events-none" style={{ animationDuration: '5s' }}></div>
+
+            {/* Premium Dotted Pattern Mesh Overlay */}
+            <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 1.5px 1.5px, white 2px, transparent 0)', backgroundSize: '18px 18px', backgroundPosition: '0 0' }}></div>
+
+            {/* Glossy Diagonal Light Streaks (Glassmorphism highlight) */}
+            <div className="absolute -top-10 right-[15%] w-[80px] h-[250px] bg-gradient-to-b from-white/10 to-transparent skew-x-[25deg] blur-md pointer-events-none"></div>
+            <div className="absolute top-[20%] -left-10 w-[60px] h-[150px] bg-white/5 -skew-x-[20deg] blur-md pointer-events-none"></div>
+
+            {/* Gamified Sparkles */}
+            <div className="absolute top-8 right-12 text-[1.4rem] opacity-60 rotate-[15deg] pointer-events-none animate-pulse" style={{ animationDuration: '2.5s' }}>✨</div>
+            <div className="absolute top-[45%] right-4 text-[0.9rem] opacity-40 -rotate-12 pointer-events-none animate-pulse" style={{ animationDuration: '3s', animationDelay: '1s' }}>✦</div>
+            <div className="absolute bottom-1/3 left-6 text-[1.2rem] opacity-30 rotate-[40deg] pointer-events-none animate-bounce" style={{ animationDuration: '4s', animationDelay: '0.5s' }}>✦</div>
+
+            {/* Large Thematic Decoration behind the Semester Badge */}
+            <div className="absolute top-1 right-2 opacity-[0.14] text-[140px] leading-none pointer-events-none select-none -rotate-[20deg]">
+                🌙
+            </div>
 
             <div className="relative z-10">
-                <div className="flex justify-between items-start">
-                    <div>
-                        <p className="text-xs text-blue-100 font-medium mb-1">Total Poin Kamu</p>
-                        <h1 className="text-4xl font-black text-white flex items-center gap-2">
-                            {totalPoints.toLocaleString()} <span className="text-amber-300 text-3xl">★</span>
+                <div className="flex justify-between items-center">
+                    <div className="flex flex-col justify-center">
+                        <p className="text-[12px] text-blue-50 font-bold mb-0.5 tracking-wide">Total Poin Kamu</p>
+                        <h1 className="text-[38px] font-black text-white flex items-center gap-1.5 leading-none shrink-0 drop-shadow-md pb-[2px]">
+                            {totalPoints.toLocaleString()} <span className="text-amber-300 text-[28px] drop-shadow-md pb-1">★</span>
                         </h1>
                     </div>
-                    <div className="bg-white/10 backdrop-blur-md px-2 py-1 rounded-xl border border-white/20 shadow-sm flex items-center gap-2">
-                        <div className={`size-7 rounded-full bg-white/20 flex items-center justify-center border border-white/10 ${isAnimating ? 'animate-bounce' : ''}`}>
-                            <span className="material-symbols-outlined notranslate text-sm text-white">school</span>
+                    <div className="bg-white/10 backdrop-blur-md px-2.5 py-1.5 rounded-[12px] border border-white/20 shadow-sm flex items-center gap-2 shrink-0 self-start">
+                        <div className={`size-6 rounded-full bg-white/20 flex items-center justify-center border border-white/10 ${isAnimating ? 'animate-bounce' : ''}`}>
+                            <span className="material-symbols-outlined notranslate text-[13px] text-white">school</span>
                         </div>
-                        <div className="flex flex-col">
-                            <span className="text-[10px] text-blue-50 font-bold leading-none">{semesterLabel || 'Semester'}</span>
-                            <span className="text-[10px] font-bold text-white leading-none">{academicYearLabel || '-'}</span>
+                        <div className="flex flex-col justify-center">
+                            <span className="text-[8px] text-blue-50 font-bold leading-tight mb-[1px]">{semesterLabel || 'Semester'}</span>
+                            <span className="text-[10px] font-extrabold text-white leading-none">{academicYearLabel || '-'}</span>
                         </div>
                     </div>
                 </div>
 
-                <div className="mt-3 mb-3">
-                    <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm px-4 py-1.5 rounded-full">
-                        <span className="text-sm">🏆</span>
-                        <span className="text-xs font-bold text-white">Level: {levelName}</span>
+                <div className="mt-2.5 mb-2">
+                    <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-full">
+                        <span className="text-[11px]">🏆</span>
+                        <span className="text-[10px] font-bold text-white">Level: {levelName}</span>
                     </div>
                 </div>
 
                 <div className="relative">
-                    <div className="bg-blue-900/30 rounded-full h-3.5 overflow-hidden border border-white/10">
+                    <div className="bg-blue-900/30 rounded-full h-2.5 overflow-hidden border border-white/10">
                         <div
                             className="bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-400 h-full rounded-full transition-all duration-700 ease-out"
                             style={{ width: `${progressPercent}%` }}
@@ -86,9 +104,11 @@ const PointsCard = ({ totalPoints, semesterLabel, academicYearLabel }) => {
                     )}
                 </div>
                 <div className="flex justify-between items-center mt-1.5">
-                    <span className="text-[10px] text-blue-100">{pointsInLevel} / {pointsNeeded} ke level berikutnya</span>
-                    <span className="text-[10px] text-blue-100 font-bold">{Math.round(progressPercent)}%</span>
+                    <span className="text-[9px] text-blue-100">{pointsInLevel} / {pointsNeeded} ke level berikutnya</span>
+                    <span className="text-[9px] text-blue-100 font-bold">{Math.round(progressPercent)}%</span>
                 </div>
+
+                <PrayerCountdown />
             </div>
         </div>
     );
