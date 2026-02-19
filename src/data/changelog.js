@@ -18,6 +18,27 @@
 
 const changelog = [
     {
+        version: "1.5.1",
+        date: "2026-02-20",
+        title: "Optimasi Leaderboard & Stabilitas Layout",
+        changes: {
+            added: [
+                "Efek mirrored star simetris pada pembatas kategori leaderboard",
+            ],
+            fixed: [
+                "Stabilitas layout (CLS) — kategori tidak melompat saat ganti tab",
+                "Tombol 'Lihat Semua' kini terlihat jelas (tidak tertutup footer)",
+            ],
+            improved: [
+                "Transisi 'Native Smooth' dengan spring physics (lebih fluid)",
+                "Responsivitas instan (INP) saat ganti tab & ekspansi daftar",
+                "Scrolling lebih mulus dengan akselerasi GPU pada item daftar",
+                "Optimasi query database (efisiensi pengambilan data leaderboard)",
+                "Proporsi ruang panggung juara yang lebih seimbang",
+            ],
+        },
+    },
+    {
         version: "1.5.0",
         date: "2026-02-18",
         title: "Fitur Ramadan",

@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, startTransition, memo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaStar, FaTrophy, FaCrown, FaMedal, FaSearch, FaTimes, FaUsers, FaSchool, FaChevronDown, FaChevronUp, FaShareAlt } from "react-icons/fa";
+import { FaArrowLeft, FaStar, FaTrophy, FaCrown, FaMedal, FaUsers, FaSchool, FaChevronDown, FaChevronUp, FaShareAlt } from "react-icons/fa";
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { formatToTitleCase } from '../../../utils/textUtils';
@@ -15,8 +15,88 @@ import { getLeaderboard, formatLastUpdate } from '../../../services/leaderboardS
 import { getClasses } from '../../../services/studentDataService';
 import { motion, AnimatePresence } from 'framer-motion';
 
+// Stable crossfade transition configuration
+const simpleFade = {
+    duration: 0.3,
+    ease: "easeOut"
+};
+
 // Helper alias for display
 const formatName = formatToTitleCase;
+
+// Extract memoized list item for performance
+const LeaderboardItem = memo(({ student, index, scope, rankChange }) => {
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{
+                duration: 0.2,
+                delay: index < 10 ? index * 0.05 : 0
+            }}
+            className="group relative bg-white rounded-2xl p-4 flex items-center justify-between border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-all duration-300 hover:shadow-[0_4px_16px_rgba(59,130,246,0.05)] hover:border-blue-100 overflow-hidden"
+            style={{ willChange: 'transform' }}
+        >
+            {/* Decorative Side Highlight */}
+            <div className="absolute left-0 top-0 bottom-0 w-[4px] bg-gradient-to-b from-blue-400 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-l-md"></div>
+
+            <div className="flex items-center gap-4">
+                {/* Rank Number + Movement */}
+                <div className="flex flex-col items-center w-6">
+                    <span className="font-bold text-base text-slate-400">{student.rank}</span>
+                    {rankChange !== 0 && (
+                        <span className={`text-[9px] font-bold ${rankChange > 0 ? 'text-emerald-500' : 'text-red-400'}`}>
+                            {rankChange > 0 ? `▲${rankChange}` : `▼${Math.abs(rankChange)}`}
+                        </span>
+                    )}
+                </div>
+
+                {/* Avatar with Streak Badge */}
+                <div className="relative">
+                    <div className="size-10 rounded-full p-[2px] bg-gradient-to-tr from-blue-300 via-indigo-400 to-purple-400 shadow-sm shrink-0">
+                        <div className="size-full rounded-full border-2 border-white bg-slate-50 overflow-hidden">
+                            {student.avatar ? (
+                                <img
+                                    src={student.avatar}
+                                    alt={student.name}
+                                    loading="lazy"
+                                    className="w-full h-full object-cover"
+                                    style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }}
+                                />
+                            ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white font-bold text-xs">
+                                    {student.initials || student.name?.substring(0, 2).toUpperCase()}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                    {student.streak >= 7 && (
+                        <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-[8px] font-bold px-1 py-0.5 rounded-full flex items-center gap-0.5 shadow-sm">
+                            🔥{student.streak}
+                        </span>
+                    )}
+                </div>
+
+                {/* Name & Class */}
+                <div>
+                    <h4 className="font-semibold text-slate-800 text-[13px]">{formatName(student.name)}</h4>
+                    {scope === 'global' && student.class && (
+                        <p className="text-[10px] text-slate-400">Kelas {student.class}</p>
+                    )}
+                </div>
+            </div>
+
+            {/* Points */}
+            <div className="text-right">
+                <span className="text-blue-600 font-bold text-sm block leading-none">{student.points}</span>
+                <span className="text-slate-400 text-[10px] font-medium">Poin</span>
+            </div>
+        </motion.div>
+    );
+});
+
+LeaderboardItem.displayName = 'LeaderboardItem';
 
 const LeaderboardMobile = () => {
     const navigate = useNavigate();
@@ -29,7 +109,6 @@ const LeaderboardMobile = () => {
     const [periodLabel, setPeriodLabel] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
-    const [searchQuery, setSearchQuery] = useState('');
     const [showAllClass, setShowAllClass] = useState(false);
     const [isGuruClass, setIsGuruClass] = useState(false);
 
@@ -65,16 +144,10 @@ const LeaderboardMobile = () => {
         setSharePreview({ isOpen: false, dataUrl: null, blob: null, filename: '', shareText: '' });
     };
 
+
     // Number of students to load initially
     const INITIAL_LOAD_LIMIT = 10;
 
-    // Filtered data based on search query
-    const filteredData = useMemo(() => {
-        if (!searchQuery.trim()) return leaderboardData;
-        return leaderboardData.filter(student =>
-            student.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-    }, [leaderboardData, searchQuery]);
 
     // Effect for fetching initial data (only 10 students for class scope)
     useEffect(() => {
@@ -134,10 +207,12 @@ const LeaderboardMobile = () => {
             // Fetch all students (no limit)
             const result = await getLeaderboard(period, scope, userContext, null);
 
-            setLeaderboardData(result.data);
-            setHasMore(false);
-            setTotalCount(result.totalCount || result.data.length);
-            setShowAllClass(true);
+            startTransition(() => {
+                setLeaderboardData(result.data);
+                setHasMore(false);
+                setTotalCount(result.totalCount || result.data.length);
+                setShowAllClass(true);
+            });
         } catch (error) {
             console.error("Failed to load all students:", error);
         } finally {
@@ -152,7 +227,9 @@ const LeaderboardMobile = () => {
             loadAllStudents();
         } else {
             // Just toggle the UI (data already loaded)
-            setShowAllClass(!showAllClass);
+            startTransition(() => {
+                setShowAllClass(!showAllClass);
+            });
         }
     };
 
@@ -198,8 +275,8 @@ const LeaderboardMobile = () => {
     }
 
     return (
-        <div className="h-screen bg-[#EEF7FF] font-sans relative overflow-hidden notranslate" translate="no">
-            <div className="h-full overflow-y-auto scrollbar-hide scroll-smooth pb-48">
+        <div className="h-full bg-[#EEF7FF] font-sans relative overflow-hidden notranslate" translate="no">
+            <div className="h-full overflow-y-auto scrollbar-hide scroll-smooth pb-44 overscroll-y-none">
                 {/* Smooth Background Gradient Decoration */}
                 <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-white/40 via-white/10 to-transparent pointer-events-none z-0"></div>
 
@@ -227,11 +304,12 @@ const LeaderboardMobile = () => {
                         <div className="pt-5 pb-8 space-y-3 bg-gradient-to-b from-white to-slate-50/50">
                             <div className="px-6 relative z-10">
                                 <div className="flex flex-col gap-4">
+
                                     {/* Scope Row - Modern Pills (hidden for guru users) */}
                                     {!isGuruClass && (
                                         <div className="flex justify-center gap-3">
                                             <button
-                                                onClick={() => setScope('class')}
+                                                onClick={() => startTransition(() => setScope('class'))}
                                                 className={`px-5 py-2 rounded-full text-[12px] font-bold transition-all duration-300 flex items-center gap-2 border relative overflow-hidden ${scope === 'class'
                                                     ? 'text-white border-blue-600 shadow-md shadow-blue-200'
                                                     : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
@@ -252,7 +330,7 @@ const LeaderboardMobile = () => {
                                                 <span className="relative z-10">Kelas</span>
                                             </button>
                                             <button
-                                                onClick={() => setScope('global')}
+                                                onClick={() => startTransition(() => setScope('global'))}
                                                 className={`px-5 py-2 rounded-full text-[12px] font-bold transition-all duration-300 flex items-center gap-2 border relative overflow-hidden ${scope === 'global'
                                                     ? 'text-white border-blue-600 shadow-md shadow-blue-200'
                                                     : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
@@ -299,15 +377,19 @@ const LeaderboardMobile = () => {
                             )}
                         </div>
 
-                        {/* Podium Section */}
-                        {!searchQuery && (
-                            <motion.div
-                                layout
-                                className={`bg-gradient-to-b from-slate-50/50 via-slate-50/30 to-white transition-opacity duration-300 ${isRefreshing ? 'opacity-50' : 'opacity-100'}`}
-                            >
-                                <div className="relative pt-15 pb-4 px-4">
-                                    <div className="flex items-end justify-center gap-1">
-                                        <AnimatePresence mode='popLayout'>
+                        {/* Podium Section - Reserved Height to prevent CLS */}
+                        <div className="min-h-[120px] relative">
+                            <AnimatePresence mode="wait">
+                                <motion.div
+                                    key={`podium-${period}-${scope}`}
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={simpleFade}
+                                    className={`bg-gradient-to-b from-slate-50/50 via-slate-50/30 to-white transition-all duration-700 ease-out ${isRefreshing ? 'opacity-40 scale-[0.98] blur-[1px]' : 'opacity-100 scale-100 blur-0'}`}
+                                >
+                                    <div className="relative pt-12 pb-4 px-4">
+                                        <div className="flex items-end justify-center gap-1">
                                             {/* Rank 2 */}
                                             <motion.div
                                                 key={`rank-2-${period}-${scope}`}
@@ -440,102 +522,43 @@ const LeaderboardMobile = () => {
                                                     );
                                                 })() : <div className="h-24" />}
                                             </motion.div>
-                                        </AnimatePresence>
+                                        </div>
                                     </div>
-                                </div>
-                            </motion.div>
-                        )}
+                                </motion.div>
+                            </AnimatePresence>
+                        </div>
 
                         {/* Divider */}
                         <div className="relative flex py-4 items-center px-4">
                             <div className="flex-grow border-t border-slate-100"></div>
-                            <span className="flex-shrink-0 mx-3 text-slate-400 text-[11px] font-bold tracking-wide">✨ {scope === 'class' ? '10 Bintang Kelas' : 'Peringkat Sekolah'}</span>
+                            <span className="flex-shrink-0 mx-3 text-slate-400 text-[11px] font-bold tracking-wide flex items-center gap-1.5">
+                                <span>✨</span>
+                                {scope === 'class' ? '10 Bintang Kelas' : 'Peringkat Sekolah'}
+                                <span className="scale-x-[-1] inline-block">✨</span>
+                            </span>
                             <div className="flex-grow border-t border-slate-100"></div>
                         </div>
 
-                        {/* List */}
-                        <div className={`space-y-1.5 px-7 pb-6 transition-opacity duration-300 ${isRefreshing ? 'opacity-50' : 'opacity-100'}`}>
+                        {/* List - Reserved Height to prevent CLS */}
+                        <div className={`space-y-1.5 px-7 pb-6 transition-all duration-700 ease-out min-h-[400px] ${isRefreshing ? 'opacity-40 scale-[0.99] blur-[0.5px]' : 'opacity-100 scale-100 blur-0'}`}>
                             <AnimatePresence mode='popLayout'>
-                                {(searchQuery ? filteredData : leaderboardData.slice(3, showAllClass ? leaderboardData.length : 10)).map((student, index) => {
+                                {leaderboardData.slice(3, showAllClass ? leaderboardData.length : 10).map((student, index) => {
                                     const rankChange = student.previousRank ? student.previousRank - student.rank : 0;
                                     return (
-                                        <motion.div
+                                        <LeaderboardItem
                                             key={student.id || student.name}
-                                            layout
-                                            initial={{ opacity: 0, x: -10 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            exit={{ opacity: 0, scale: 0.95 }}
-                                            transition={{
-                                                duration: 0.3,
-                                                delay: index < 10 ? index * 0.05 : 0
-                                            }}
-                                            className="group relative bg-white rounded-2xl p-4 flex items-center justify-between border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-all duration-300 hover:shadow-[0_4px_16px_rgba(59,130,246,0.05)] hover:border-blue-100 overflow-hidden"
-                                        >
-                                            {/* Decorative Side Highlight */}
-                                            <div className="absolute left-0 top-0 bottom-0 w-[4px] bg-gradient-to-b from-blue-400 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-l-md"></div>
-
-                                            <div className="flex items-center gap-4">
-                                                {/* Rank Number + Movement */}
-                                                <div className="flex flex-col items-center w-6">
-                                                    <span className="font-bold text-base text-slate-400">{student.rank}</span>
-                                                    {rankChange !== 0 && (
-                                                        <span className={`text-[9px] font-bold ${rankChange > 0 ? 'text-emerald-500' : 'text-red-400'}`}>
-                                                            {rankChange > 0 ? `▲${rankChange}` : `▼${Math.abs(rankChange)}`}
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                {/* Avatar with Streak Badge */}
-                                                <div className="relative">
-                                                    <div className="size-10 rounded-full p-[2px] bg-gradient-to-tr from-blue-300 via-indigo-400 to-purple-400 shadow-sm shrink-0">
-                                                        <div className="size-full rounded-full border-2 border-white bg-slate-50 overflow-hidden">
-                                                            {student.avatar ? (
-                                                                <img src={student.avatar} alt={student.name} className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
-                                                            ) : (
-                                                                <div className="w-full h-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white font-bold text-xs">
-                                                                    {student.initials || student.name?.substring(0, 2).toUpperCase()}
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                    {student.streak >= 7 && (
-                                                        <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-[8px] font-bold px-1 py-0.5 rounded-full flex items-center gap-0.5 shadow-sm">
-                                                            🔥{student.streak}
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                {/* Name & Class */}
-                                                <div>
-                                                    <h4 className="font-semibold text-slate-800 text-[13px]">{formatName(student.name)}</h4>
-                                                    {scope === 'global' && student.class && (
-                                                        <p className="text-[10px] text-slate-400">Kelas {student.class}</p>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {/* Points */}
-                                            <div className="text-right">
-                                                <span className="text-blue-600 font-bold text-sm block leading-none">{student.points}</span>
-                                                <span className="text-slate-400 text-[10px] font-medium">Poin</span>
-                                            </div>
-                                        </motion.div>
+                                            student={student}
+                                            index={index}
+                                            scope={scope}
+                                            rankChange={rankChange}
+                                        />
                                     );
                                 })}
                             </AnimatePresence>
 
-                            {searchQuery && filteredData.length === 0 && (
-                                <motion.div
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    className="text-center py-10"
-                                >
-                                    <p className="text-slate-400 text-sm">Tidak ada siswa bernama "{searchQuery}"</p>
-                                </motion.div>
-                            )}
 
                             {/* View All Class Students Button - Only show for class scope when there are more students */}
-                            {scope === 'class' && !searchQuery && (hasMore || totalCount > 10) && (
+                            {scope === 'class' && (hasMore || totalCount > 10) && (
                                 <motion.div
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
@@ -568,8 +591,8 @@ const LeaderboardMobile = () => {
                                         )}
                                     </button>
 
-                                    {/* Show remaining count when collapsed */}
-                                    {!showAllClass && !isLoadingMore && totalCount > 10 && (
+                                    {/* Show remaining count when collapsed - Hidden during refreshing to prevent jump */}
+                                    {!showAllClass && !isLoadingMore && totalCount > 10 && !isRefreshing && (
                                         <p className="text-center text-slate-400 text-[11px] mt-2">
                                             +{totalCount - 10} siswa lainnya di kelasmu
                                         </p>
@@ -580,121 +603,94 @@ const LeaderboardMobile = () => {
                     </div>
                 </div>
 
-            </div>
-            {/* End of Inner Scrollable Container */}
+                {/* Hidden Share Card (off-screen, for capture) - Render only when sharing is active */}
+                {(isSharing || sharePreview.isOpen) && (
+                    <ShareLeaderboardCard
+                        ref={shareCardRef}
+                        currentUser={currentUser}
+                        top3={leaderboardData.slice(0, 3)}
+                        scope={scope}
+                        periodLabel={periodLabel}
+                        totalStudents={totalCount}
+                    />
+                )}
 
-            {/* Hidden Share Card (off-screen, for capture) */}
-            <ShareLeaderboardCard
-                ref={shareCardRef}
-                currentUser={currentUser}
-                top3={leaderboardData.slice(0, 3)}
-                scope={scope}
-                periodLabel={periodLabel}
-                totalStudents={totalCount}
-            />
+                {/* Share Preview Modal */}
+                <SharePreviewModal
+                    isOpen={sharePreview.isOpen}
+                    onClose={closeSharePreview}
+                    imageDataUrl={sharePreview.dataUrl}
+                    imageBlob={sharePreview.blob}
+                    filename={sharePreview.filename}
+                    shareText={sharePreview.shareText}
+                />
 
-            {/* Share Preview Modal */}
-            <SharePreviewModal
-                isOpen={sharePreview.isOpen}
-                onClose={closeSharePreview}
-                imageDataUrl={sharePreview.dataUrl}
-                imageBlob={sharePreview.blob}
-                filename={sharePreview.filename}
-                shareText={sharePreview.shareText}
-            />
-
-            {/* Sticky Footer */}
-            {createPortal(
-                <AnimatePresence>
-                    <motion.div
-                        initial={{ y: 100, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        className="fixed bottom-[110px] left-0 right-0 px-4 z-[9999] flex flex-col items-center gap-2.5 pointer-events-none"
-                    >
-                        {/* Share Button */}
-                        {/* Share Button - HIDDEN TEMPORARILY
-                        <motion.button
-                            onClick={handleShare}
-                            disabled={isSharing}
-                            whileTap={{ scale: 0.95 }}
-                            className={`pointer-events-auto flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-[12px] shadow-lg transition-all duration-300 border-2 border-white ring-1 ring-slate-100 ${isSharing
-                                ? 'bg-slate-400 text-white cursor-wait'
-                                : 'bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-purple-300/40 active:shadow-purple-400/50'
-                                }`}
+                {/* Sticky Footer */}
+                {createPortal(
+                    <AnimatePresence>
+                        <motion.div
+                            initial={{ y: 100, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            className="fixed bottom-[110px] left-0 right-0 px-4 z-[9999] flex flex-col items-center gap-2.5 pointer-events-none"
                         >
-                            {isSharing ? (
-                                <>
-                                    <div className="size-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                    <span>Membuat gambar...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <FaShareAlt className="text-sm" />
-                                    <span>Bagikan Peringkatmu 🚀</span>
-                                </>
-                            )}
-                        </motion.button>
-                        */}
+                            {/* User Info Bar */}
+                            <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl py-2.5 px-3 flex items-center shadow-lg shadow-blue-400/30 text-white relative overflow-hidden border-2 border-white ring-1 ring-slate-100 w-full max-w-[400px] pointer-events-auto">
 
-                        {/* User Info Bar */}
-                        <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl py-2.5 px-3 flex items-center shadow-lg shadow-blue-400/30 text-white relative overflow-hidden border-2 border-white ring-1 ring-slate-100 w-full max-w-[400px] pointer-events-auto">
+                                {/* Background Decoration */}
+                                <FaStar className="absolute -right-4 -bottom-2 text-white/10 text-[3rem] rotate-12 pointer-events-none" />
 
-                            {/* Background Decoration */}
-                            <FaStar className="absolute -right-4 -bottom-2 text-white/10 text-[3rem] rotate-12 pointer-events-none" />
+                                {/* Left: Position */}
+                                <div className="flex flex-col items-center justify-center pr-4 border-r border-white/60 mr-3 py-1">
+                                    <span className="text-[9px] font-bold leading-tight">Posisi</span>
+                                    <span className="text-xl font-black leading-none mt-0.5">{currentUser?.rank || '-'}</span>
+                                </div>
 
-                            {/* Left: Position */}
-                            <div className="flex flex-col items-center justify-center pr-4 border-r border-white/60 mr-3 py-1">
-                                <span className="text-[9px] font-bold leading-tight">Posisi</span>
-                                <span className="text-xl font-black leading-none mt-0.5">{currentUser?.rank || '-'}</span>
-                            </div>
+                                {/* Avatar */}
+                                <div className="size-9 rounded-full border-2 border-white overflow-hidden flex-shrink-0 mr-3 bg-blue-300">
+                                    {currentUser?.avatar ? (
+                                        <img src={currentUser.avatar} alt="Me" className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
+                                    ) : (
+                                        <div className="w-full h-full bg-gradient-to-br from-blue-300 to-blue-400 flex items-center justify-center text-white font-bold text-sm">
+                                            {currentUser?.initials || currentUser?.name?.substring(0, 2).toUpperCase() || 'S'}
+                                        </div>
+                                    )}
+                                </div>
 
-                            {/* Avatar */}
-                            <div className="size-9 rounded-full border-2 border-white overflow-hidden flex-shrink-0 mr-3 bg-blue-300">
-                                {currentUser?.avatar ? (
-                                    <img src={currentUser.avatar} alt="Me" className="w-full h-full object-cover" style={{ objectPosition: 'center 35%', imageRendering: '-webkit-optimize-contrast' }} />
-                                ) : (
-                                    <div className="w-full h-full bg-gradient-to-br from-blue-300 to-blue-400 flex items-center justify-center text-white font-bold text-sm">
-                                        {currentUser?.initials || currentUser?.name?.substring(0, 2).toUpperCase() || 'S'}
-                                    </div>
-                                )}
+                                {/* Middle: Info */}
+                                <div className="flex-1 min-w-0 z-10">
+                                    <h4 className="font-bold text-sm leading-tight truncate">Kamu ({formatToTitleCase(currentUser?.name)?.split(' ')[0] || 'Siswa'})</h4>
+                                    <AnimatePresence mode='wait'>
+                                        <motion.p
+                                            key={currentUser?.points}
+                                            initial={{ opacity: 0, y: 5 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            className="text-[10px] font-medium opacity-90 truncate mt-0.5"
+                                        >
+                                            {currentUser?.rank <= 3 ? "Kamu di podium! 👑" : "Kamu hebat! ⭐"}
+                                        </motion.p>
+                                    </AnimatePresence>
+                                </div>
 
-                            </div>
-
-                            {/* Middle: Info */}
-                            <div className="flex-1 min-w-0 z-10">
-                                <h4 className="font-bold text-sm leading-tight truncate">Kamu ({formatToTitleCase(currentUser?.name)?.split(' ')[0] || 'Siswa'})</h4>
-                                <AnimatePresence mode='wait'>
-                                    <motion.p
+                                {/* Right: Points */}
+                                <div className="flex flex-col items-end z-10 pl-2">
+                                    <motion.span
                                         key={currentUser?.points}
-                                        initial={{ opacity: 0, y: 5 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        className="text-[10px] font-medium opacity-90 truncate mt-0.5"
+                                        initial={{ scale: 1.2, color: "#facc15" }}
+                                        animate={{ scale: 1, color: "#ffffff" }}
+                                        className="text-xl font-black leading-none"
                                     >
-                                        {currentUser?.rank <= 3 ? "Kamu di podium! 👑" : "Kamu hebat! ⭐"}
-                                    </motion.p>
-                                </AnimatePresence>
+                                        {currentUser?.points || 0}
+                                    </motion.span>
+                                    <span className="text-[9px] font-medium">Poin</span>
+                                </div>
                             </div>
-
-                            {/* Right: Points */}
-                            <div className="flex flex-col items-end z-10 pl-2">
-                                <motion.span
-                                    key={currentUser?.points}
-                                    initial={{ scale: 1.2, color: "#facc15" }}
-                                    animate={{ scale: 1, color: "#ffffff" }}
-                                    className="text-xl font-black leading-none"
-                                >
-                                    {currentUser?.points || 0}
-                                </motion.span>
-                                <span className="text-[9px] font-medium">Poin</span>
-                            </div>
-                        </div>
-                    </motion.div>
-                </AnimatePresence>,
-                document.body
-            )}
+                        </motion.div>
+                    </AnimatePresence>,
+                    document.body
+                )}
+            </div>
         </div>
     );
 };
-
 
 export default LeaderboardMobile;

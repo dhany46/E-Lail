@@ -11,6 +11,7 @@ import './index.css';
 // Eagerly load critical components
 import PwaLoading from './components/ui/common/PwaLoading';
 import InstallPromptBanner from './components/ui/common/InstallPromptBanner';
+import DesktopGate from './components/ui/common/DesktopGate';
 
 
 // Helper: retry dynamic import — fixes chunk load errors after Vercel redeployment
@@ -99,71 +100,73 @@ function App() {
   }, []);
 
   return (
-    <AuthProvider>
-      <RefreshProvider>
-        <ToastProvider>
-          <InstallPromptBanner />
+    <DesktopGate>
+      <AuthProvider>
+        <RefreshProvider>
+          <ToastProvider>
+            <InstallPromptBanner />
 
-          <Router>
-            <Analytics debug={false} />
-            <SpeedInsights debug={false} />
-            <Suspense fallback={<PwaLoading />}>
-              <Routes>
-                <Route path="/login" element={<Login />} />
+            <Router>
+              <Analytics debug={false} />
+              <SpeedInsights debug={false} />
+              <Suspense fallback={<PwaLoading />}>
+                <Routes>
+                  <Route path="/login" element={<Login />} />
 
-                {/* Admin Routes */}
-                <Route path="/admin" element={<ProtectedRoute allowedRoles={['Admin']}><DashboardLayout /></ProtectedRoute>}>
-                  <Route index element={<Navigate to="/admin/dashboard" replace />} />
-                  <Route path="dashboard" element={<Dashboard />} />
-                  <Route path="students" element={<ManageStudents />} />
-                  <Route path="teachers" element={<ManageTeachers />} />
+                  {/* Admin Routes */}
+                  <Route path="/admin" element={<ProtectedRoute allowedRoles={['Admin']}><DashboardLayout /></ProtectedRoute>}>
+                    <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                    <Route path="dashboard" element={<Dashboard />} />
+                    <Route path="students" element={<ManageStudents />} />
+                    <Route path="teachers" element={<ManageTeachers />} />
 
-                  <Route path="classes" element={<ManageClasses />} />
-                  <Route path="activities" element={<Activities />} />
-                  <Route path="settings" element={<Settings />} />
-                  <Route path="worship-points" element={<WorshipPoints />} />
-                  <Route path="notifications" element={<AdminNotifications />} />
-                </Route>
+                    <Route path="classes" element={<ManageClasses />} />
+                    <Route path="activities" element={<Activities />} />
+                    <Route path="settings" element={<Settings />} />
+                    <Route path="worship-points" element={<WorshipPoints />} />
+                    <Route path="notifications" element={<AdminNotifications />} />
+                  </Route>
 
-                {/* Student Routes */}
-                <Route path="/student" element={<ProtectedRoute allowedRoles={['Siswa']}><StudentLayout /></ProtectedRoute>}>
-                  <Route index element={<Navigate to="/student/dashboard" replace />} />
-                  <Route path="dashboard" element={<StudentDashboard />} />
-                  <Route path="input" element={<StudentInput />} />
-                  <Route path="history" element={<StudentHistory />} />
-                  <Route path="leaderboard" element={<StudentLeaderboard />} />
-                  <Route path="profile" element={<StudentProfile />} />
-                  <Route path="progress" element={<PagePlaceholder title="Misi Harian" />} />
-                  <Route path="pending" element={<PagePlaceholder title="Menunggu Verifikasi" />} />
-                  <Route path="notes" element={<PagePlaceholder title="Catatan Guru" />} />
-                  <Route path="help" element={<PagePlaceholder title="Bantuan" />} />
-                  <Route path="about" element={<PagePlaceholder title="Tentang Aplikasi" />} />
-                </Route>
+                  {/* Student Routes */}
+                  <Route path="/student" element={<ProtectedRoute allowedRoles={['Siswa']}><StudentLayout /></ProtectedRoute>}>
+                    <Route index element={<Navigate to="/student/dashboard" replace />} />
+                    <Route path="dashboard" element={<StudentDashboard />} />
+                    <Route path="input" element={<StudentInput />} />
+                    <Route path="history" element={<StudentHistory />} />
+                    <Route path="leaderboard" element={<StudentLeaderboard />} />
+                    <Route path="profile" element={<StudentProfile />} />
+                    <Route path="progress" element={<PagePlaceholder title="Misi Harian" />} />
+                    <Route path="pending" element={<PagePlaceholder title="Menunggu Verifikasi" />} />
+                    <Route path="notes" element={<PagePlaceholder title="Catatan Guru" />} />
+                    <Route path="help" element={<PagePlaceholder title="Bantuan" />} />
+                    <Route path="about" element={<PagePlaceholder title="Tentang Aplikasi" />} />
+                  </Route>
 
-                {/* Teacher Routes */}
-                <Route path="/teacher" element={<ProtectedRoute allowedRoles={['Guru']}><TeacherLayout /></ProtectedRoute>}>
-                  <Route index element={<Navigate to="/teacher/dashboard" replace />} />
-                  <Route path="dashboard" element={<TeacherDashboard />} />
-                  <Route path="reports" element={<TeacherReports />} />
-                  <Route path="students" element={<TeacherStudentDetail />} />
-                  <Route path="leaderboard" element={<TeacherLeaderboard />} />
-                  <Route path="settings" element={<TeacherSettings />} />
-                  <Route path="attendance" element={<PagePlaceholder title="Absensi" />} />
-                  <Route path="edit-profile" element={<PagePlaceholder title="Edit Profil" />} />
-                  <Route path="change-email" element={<PagePlaceholder title="Ganti Email" />} />
-                  <Route path="help" element={<PagePlaceholder title="Bantuan" />} />
-                </Route>
+                  {/* Teacher Routes */}
+                  <Route path="/teacher" element={<ProtectedRoute allowedRoles={['Guru']}><TeacherLayout /></ProtectedRoute>}>
+                    <Route index element={<Navigate to="/teacher/dashboard" replace />} />
+                    <Route path="dashboard" element={<TeacherDashboard />} />
+                    <Route path="reports" element={<TeacherReports />} />
+                    <Route path="students" element={<TeacherStudentDetail />} />
+                    <Route path="leaderboard" element={<TeacherLeaderboard />} />
+                    <Route path="settings" element={<TeacherSettings />} />
+                    <Route path="attendance" element={<PagePlaceholder title="Absensi" />} />
+                    <Route path="edit-profile" element={<PagePlaceholder title="Edit Profil" />} />
+                    <Route path="change-email" element={<PagePlaceholder title="Ganti Email" />} />
+                    <Route path="help" element={<PagePlaceholder title="Bantuan" />} />
+                  </Route>
 
-                {/* Default Redirect */}
-                {/* Default Redirect to Login */}
-                <Route path="/" element={<Navigate to="/login" replace />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
-          </Router>
-        </ToastProvider>
-      </RefreshProvider>
-    </AuthProvider>
+                  {/* Default Redirect */}
+                  {/* Default Redirect to Login */}
+                  <Route path="/" element={<Navigate to="/login" replace />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </Suspense>
+            </Router>
+          </ToastProvider>
+        </RefreshProvider>
+      </AuthProvider>
+    </DesktopGate>
   );
 }
 
