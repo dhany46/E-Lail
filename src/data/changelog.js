@@ -18,6 +18,22 @@
 
 const changelog = [
     {
+        version: "1.5.2",
+        date: "2026-02-20",
+        title: "Perbaikan Pull-to-Refresh",
+        changes: {
+            added: [],
+            fixed: [
+                "Pull-to-refresh terlalu sensitif terkadang aktif saat scroll bawah",
+                "Pull-to-refresh aktif saat sedang menscroll horizontal (slider/carousel)"
+            ],
+            improved: [
+                "Peningkatan performa deteksi arah usapan (swipe) pada layar",
+                "Pembaruan logika batasan scroll atas layar untuk UI"
+            ],
+        },
+    },
+    {
         version: "1.5.1",
         date: "2026-02-20",
         title: "Optimasi Leaderboard & Stabilitas Layout",
