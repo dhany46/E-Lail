@@ -8,9 +8,8 @@ import StudentHeader from '../../../components/student/header/StudentHeader';
 import AboutModal from '../../../components/ui/modals/AboutModal';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { fetchActivities } from '../../../services/activityService';
-import { getClasses, updateStudent } from '../../../services/studentDataService';
+import { updateStudent } from '../../../services/studentDataService';
 import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
-import { getStudentMessages } from '../../../services/messageService';
 
 import ConfirmModal from '../../../components/ui/modals/ConfirmModal';
 
@@ -27,8 +26,6 @@ const ProfileMobile = () => {
         pointsOut: 0,
         academicYearLabel: ''
     });
-    const [classes, setClasses] = useState([]);
-    const [messages, setMessages] = useState([]);
 
     // Missing Refs
     const fileInputRef = useRef(null);
@@ -41,7 +38,7 @@ const ProfileMobile = () => {
     const [cropScale, setCropScale] = useState(1);
     const [isCompressing, setIsCompressing] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
-    const [isAnimating, setIsAnimating] = useState(false);
+    const [isAnimating] = useState(false);
     const [showAboutModal, setShowAboutModal] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
     const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
@@ -173,11 +170,6 @@ const ProfileMobile = () => {
             const result = await fetchActivities(user?.id || user?.nis, { limit: 500, offset: 0 });
             const allActivities = result.activities || [];
             setActivities(allActivities);
-
-            // Load classes for styling
-            const loadedClasses = await getClasses();
-            setClasses(loadedClasses);
-
             const today = new Date();
             const year = today.getFullYear();
             const month = today.getMonth(); // 0-11
@@ -222,42 +214,7 @@ const ProfileMobile = () => {
 
         loadProfileData();
 
-        // Fetch teacher messages
-        const fetchMessages = async () => {
-            if (!user) return;
-            const studentId = user?.id || user?.nis || user?.student_id;
-            let className = user?.class || user?.className || user?.class_name || user?.kelas;
-
-            // If only class_id exists, fetch the class name from Supabase
-            if (!className && user?.class_id) {
-                const { supabase } = await import('../../../lib/supabaseClient');
-                const { data: classData } = await supabase
-                    .from('classes')
-                    .select('name')
-                    .eq('id', user.class_id)
-                    .single();
-                className = classData?.name;
-            }
-
-            if (studentId && className) {
-                const msgs = await getStudentMessages(studentId, className);
-                setMessages(msgs);
-            }
-        };
-        fetchMessages();
     }, [user]);
-
-    const getLevel = (points) => {
-        if (points >= 2000) return { level: 6, name: "Santri Teladan", nextLevel: 2500 };
-        if (points >= 1500) return { level: 5, name: "Mujahid Cilik", nextLevel: 2000 };
-        if (points >= 1000) return { level: 4, name: "Rajin Ibadah", nextLevel: 1500 };
-        if (points >= 500) return { level: 3, name: "Pemula Taat", nextLevel: 1000 };
-        if (points >= 200) return { level: 2, name: "Belajar Istiqomah", nextLevel: 500 };
-        return { level: 1, name: "Pemula", nextLevel: 200 };
-    };
-
-    const levelInfo = getLevel(stats.totalPoints);
-
     // Badges logic (using mock data for structure mostly)
     const badges = [
         { id: 1, name: "Rajin Sholat", icon: "🕌", color: "bg-gradient-to-br from-amber-400 to-orange-500", locked: stats.totalActivities < 5 },
@@ -375,8 +332,6 @@ const ProfileMobile = () => {
                             // Embedded Level Logic akin to Dashboard
                             const levelThresholds = [0, 100, 300, 600, 1000, 1500];
                             const levelNames = ['Pemula', 'Rajin', 'Bintang Ibadah', 'Mujahid', 'Hafidz Cilik', 'Master'];
-                            const levelBadges = ['🌱', '⭐', '🌟', '🏅', '🏆', '👑'];
-
                             let currentLevel = 0;
                             for (let i = levelThresholds.length - 1; i >= 0; i--) {
                                 if (stats.totalPoints >= levelThresholds[i]) {
@@ -386,8 +341,6 @@ const ProfileMobile = () => {
                             }
 
                             const levelName = levelNames[currentLevel];
-                            // const levelBadge = levelBadges[currentLevel]; // Unused variable removed
-
                             const currentThreshold = levelThresholds[currentLevel];
                             const nextThreshold = levelThresholds[Math.min(currentLevel + 1, levelThresholds.length - 1)];
                             const pointsInLevel = stats.totalPoints - currentThreshold;
@@ -477,64 +430,6 @@ const ProfileMobile = () => {
                             </div>
                         </div>
                     </div>
-
-                    {/* Catatan Guru Section */}
-                    {messages.length > 0 && (
-                        <div>
-                            {/* Section Title */}
-                            <div className="flex items-center gap-2.5 mb-3 px-1">
-                                <div className="size-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
-                                    <span className="material-symbols-outlined notranslate text-lg">chat</span>
-                                </div>
-                                <h3 className="text-[15px] font-bold text-slate-800">Catatan Guru</h3>
-                            </div>
-
-                            {/* Messages Card */}
-                            <div className="bg-white rounded-[1.5rem] shadow-sm border border-slate-100 overflow-hidden">
-                                {/* Broadcast Messages */}
-                                {messages.filter(m => m.target_type === 'class').slice(0, 1).map((msg, idx) => (
-                                    <div key={`broadcast-${idx}`} className="flex gap-3.5 px-4 py-4 border-b border-slate-100/80">
-                                        <div className="size-11 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-sm">
-                                            <span className="material-symbols-outlined text-white text-lg">campaign</span>
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex justify-between items-start mb-1.5">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <p className="text-[14px] font-bold text-slate-800">Pengumuman Kelas</p>
-                                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-blue-600 bg-blue-100">Untuk Kelas</span>
-                                                </div>
-                                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">
-                                                    {new Date(msg.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
-                                                </p>
-                                            </div>
-                                            <p className="text-[12px] text-slate-600 leading-relaxed">{msg.content} 📖</p>
-                                        </div>
-                                    </div>
-                                ))}
-
-                                {/* Personal Messages */}
-                                {messages.filter(m => m.target_type === 'student').slice(0, 1).map((msg, idx) => (
-                                    <div key={`personal-${idx}`} className="flex gap-3.5 px-4 py-4">
-                                        <div className="size-11 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shrink-0 shadow-sm">
-                                            <span className="material-symbols-outlined text-white text-lg">mail</span>
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex justify-between items-start mb-1.5">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <p className="text-[14px] font-bold text-slate-800">Pesan Untukmu</p>
-                                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-indigo-600 bg-indigo-100">Personal</span>
-                                                </div>
-                                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">
-                                                    {new Date(msg.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
-                                                </p>
-                                            </div>
-                                            <p className="text-[12px] text-slate-600 leading-relaxed">{msg.content} 📖</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
 
                     {/* Badges Section */}
                     <div className="space-y-2">
@@ -773,3 +668,6 @@ const ProfileMobile = () => {
 };
 
 export default ProfileMobile;
+
+
+

@@ -17,14 +17,33 @@ const Dashboard = () => {
     const [activities, setActivities] = useState([]);
     const isMobile = useIsMobile();
 
+    const loadAllActivitiesForStudent = async (studentKey) => {
+        const PAGE_SIZE = 200;
+        let offset = 0;
+        let allActivities = [];
+        let totalCount = Infinity;
+
+        while (offset < totalCount) {
+            const result = await fetchActivities(studentKey, { limit: PAGE_SIZE, offset });
+            const pageActivities = result.activities || [];
+            totalCount = typeof result.totalCount === 'number' ? result.totalCount : pageActivities.length;
+
+            allActivities = allActivities.concat(pageActivities);
+            if (pageActivities.length < PAGE_SIZE) break;
+            offset += PAGE_SIZE;
+        }
+
+        return allActivities;
+    };
+
     // Load data for current student
     useEffect(() => {
         const loadData = async () => {
             if (user?.id || user?.nis) {
                 try {
-                    // Prefer ID, fallback to NIS
-                    const result = await fetchActivities(user.id || user.nis, { limit: 100, offset: 0 });
-                    setActivities(result.activities || []);
+                    // Prefer ID, fallback to NIS. Load all pages to avoid truncated points.
+                    const allActivities = await loadAllActivitiesForStudent(user.id || user.nis);
+                    setActivities(allActivities);
                 } catch (error) {
                     console.error("Failed to load activities:", error);
                 }
@@ -90,23 +109,6 @@ const Dashboard = () => {
             academicYearLabel
         };
     }, [activities]);
-
-
-
-    // Expose a way to manually reload data
-    const handleRefresh = async () => {
-        if (user?.id || user?.nis) {
-            try {
-                const result = await fetchActivities(user.id || user.nis, { limit: 100, offset: 0 });
-                setActivities(result.activities || []);
-                return true;
-            } catch (error) {
-                console.error("Failed to refresh activities:", error);
-                return false;
-            }
-        }
-        return false;
-    };
 
     const props = {
         activities,

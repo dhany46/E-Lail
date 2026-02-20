@@ -1,46 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { Coordinates, CalculationMethod, PrayerTimes } from 'adhan';
 
+const PURWAKARTA_COORDS = new Coordinates(-6.5387, 107.4478);
+
 const PrayerCountdown = () => {
     const [timeLeft, setTimeLeft] = useState('');
     const [nextEvent, setNextEvent] = useState('');
     const [targetTimeState, setTargetTimeState] = useState(null);
-    // Default Purwakarta coordinates if geolocation fails or is denied
-    const [coords, setCoords] = useState(new Coordinates(-6.5387, 107.4478));
-
-    useEffect(() => {
-        const getPosition = () => {
-            navigator.geolocation.getCurrentPosition((position) => {
-                setCoords(new Coordinates(position.coords.latitude, position.coords.longitude));
-            }, (error) => {
-                console.log("Using default Purwakarta coordinates");
-            });
-        };
-
-        if ("geolocation" in navigator) {
-            if ("permissions" in navigator) {
-                navigator.permissions.query({ name: 'geolocation' }).then((result) => {
-                    if (result.state === 'granted' || result.state === 'prompt') {
-                        getPosition();
-                    } else {
-                        console.log("Geolocation permission denied, using default Purwakarta coordinates");
-                    }
-                }).catch(() => {
-                    // Fallback if query fails
-                    getPosition();
-                });
-            } else {
-                getPosition();
-            }
-        }
-    }, []);
 
     useEffect(() => {
         const calculateTimes = () => {
             const date = new Date();
             // Singapore method is commonly used in SE Asia including Indonesia (MUIS)
             const params = CalculationMethod.Singapore();
-            const prayerTimes = new PrayerTimes(coords, date, params);
+            const prayerTimes = new PrayerTimes(PURWAKARTA_COORDS, date, params);
 
             // Imsak is typically 10 mins before Fajr
             const fajrTime = prayerTimes.fajr;
@@ -67,7 +40,7 @@ const PrayerCountdown = () => {
             // If now is after Maghrib but before 21:00 (Just broke fast)
             else if (now >= maghribTime && now < maghribPlusThreeHours) {
                 const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-                const tomorrowPrayerTimes = new PrayerTimes(coords, tomorrow, params);
+                const tomorrowPrayerTimes = new PrayerTimes(PURWAKARTA_COORDS, tomorrow, params);
                 const tomorrowFajr = tomorrowPrayerTimes.fajr;
                 targetTime = new Date(tomorrowFajr.getTime() - 10 * 60000);
                 eventName = 'SelesaiBerbuka';
@@ -75,7 +48,7 @@ const PrayerCountdown = () => {
             // If now is after 21:00 but before Midnight (Waiting for tomorrow's Imsak)
             else {
                 const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-                const tomorrowPrayerTimes = new PrayerTimes(coords, tomorrow, params);
+                const tomorrowPrayerTimes = new PrayerTimes(PURWAKARTA_COORDS, tomorrow, params);
                 const tomorrowFajr = tomorrowPrayerTimes.fajr;
                 targetTime = new Date(tomorrowFajr.getTime() - 10 * 60000);
                 eventName = 'Imsak'; // Default to Imsak for tomorrow
@@ -90,7 +63,7 @@ const PrayerCountdown = () => {
         // but the main countdown logic runs every second based on targetTimeState
         const interval = setInterval(calculateTimes, 60000);
         return () => clearInterval(interval);
-    }, [coords]);
+    }, []);
 
     useEffect(() => {
         if (!targetTimeState) return;

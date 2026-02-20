@@ -2,15 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FaUserGraduate, FaSchool, FaBookOpen, FaArrowRight } from "react-icons/fa";
 import { fetchAllActivities } from '../../../services/activityService.jsx';
+import { supabase } from '../../../lib/supabaseClient';
 
 const DashboardMobile = () => {
     const [recentLogs, setRecentLogs] = useState([]);
     const [stats, setStats] = useState({
-        totalStudents: 450,
-        studentGrowth: 12,
-        totalTeachers: 24,
-        activeClasses: 12,
-        todayAttendance: 85,
+        totalStudents: 0,
+        studentGrowth: 0,
+        totalTeachers: 0,
+        activeClasses: 0,
+        todayAttendance: 0,
+        totalPoints: 0,
         pendingReports: 0
     });
 
@@ -29,9 +31,69 @@ const DashboardMobile = () => {
                 textColor: act.color || 'text-white'
             })));
 
-            // Calculate pending reports from fetched data
-            const pendingCount = activities.filter(a => a.status === 'Menunggu').length;
-            setStats(prev => ({ ...prev, pendingReports: pendingCount }));
+            const getValidatedTotalPoints = async () => {
+                // 1) Prefer server-side aggregation RPC if available
+                try {
+                    const { data: rpcData, error: rpcError } = await supabase
+                        .rpc('get_all_student_points', {
+                            p_start: '2000-01-01',
+                            p_end: '2100-12-31'
+                        });
+
+                    if (!rpcError && Array.isArray(rpcData)) {
+                        return rpcData.reduce((sum, row) => sum + (Number(row.total_points) || 0), 0);
+                    }
+                } catch (err) {
+                    console.warn('RPC get_all_student_points unavailable, fallback to paginated sum:', err);
+                }
+
+                // 2) Fallback: keyset pagination by created_at (works beyond 1000-row API cap)
+                const PAGE_SIZE = 1000;
+                let totalPoints = 0;
+                let cursorCreatedAt = null;
+                while (true) {
+                    let query = supabase
+                        .from('activities')
+                        .select('points, created_at')
+                        .in('status', ['Disetujui', 'Terverifikasi'])
+                        .order('created_at', { ascending: false })
+                        .limit(PAGE_SIZE);
+
+                    if (cursorCreatedAt) {
+                        query = query.lt('created_at', cursorCreatedAt);
+                    }
+
+                    const { data, error } = await query;
+                    if (error || !data || data.length === 0) break;
+
+                    totalPoints += data.reduce((sum, row) => sum + (Number(row.points) || 0), 0);
+                    cursorCreatedAt = data[data.length - 1]?.created_at;
+                    if (data.length < PAGE_SIZE || !cursorCreatedAt) break;
+                }
+
+                return totalPoints;
+            };
+
+            // Accurate stats from DB (no 7-day/500-row limitation)
+            const [
+                studentsCountRes,
+                classesCountRes,
+                pendingCountRes,
+                totalPoints
+            ] = await Promise.all([
+                supabase.from('students_data').select('id', { count: 'exact', head: true }),
+                supabase.from('classes').select('id', { count: 'exact', head: true }),
+                supabase.from('activities').select('id', { count: 'exact', head: true }).eq('status', 'Menunggu'),
+                getValidatedTotalPoints()
+            ]);
+
+            setStats(prev => ({
+                ...prev,
+                totalStudents: studentsCountRes.count || 0,
+                activeClasses: classesCountRes.count || 0,
+                pendingReports: pendingCountRes.count || 0,
+                totalPoints
+            }));
         };
 
         loadDashboardData();
@@ -63,6 +125,9 @@ const DashboardMobile = () => {
                         </h2>
                         <p className="text-sm font-medium text-blue-100/90 leading-relaxed max-w-[85%]">
                             Ada <span className="text-white font-bold bg-white/20 px-1.5 py-0.5 rounded mx-0.5 shadow-sm border border-white/10">{stats.pendingReports} laporan</span> aktivitas siswa yang belum diperiksa hari ini.
+                        </p>
+                        <p className="text-[11px] text-blue-100/85 mt-2">
+                            Total poin tervalidasi: <span className="font-black text-white">{stats.totalPoints.toLocaleString('id-ID')}</span>
                         </p>
 
                         <div className="mt-5 flex gap-3">

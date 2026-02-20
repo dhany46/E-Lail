@@ -18,6 +18,25 @@
 
 const changelog = [
     {
+        version: "1.5.3",
+        date: "2026-02-20",
+        title: "Sinkronisasi Poin & Penyederhanaan Pesan",
+        changes: {
+            added: [],
+            fixed: [
+                "Perhitungan total poin dashboard siswa kini membaca semua aktivitas (tidak lagi terpotong 100 data)",
+                "Perhitungan total poin dashboard admin tidak lagi mentok 1000 poin pada data besar",
+                "Karakter literal bekas line break yang tampil di profil berhasil dibersihkan",
+            ],
+            improved: [
+                "Widget Ramadan tidak lagi meminta akses lokasi, waktu imsak/berbuka dikunci ke Purwakarta",
+                "UI pesan di halaman riwayat siswa dibuat collapsible, default tertutup, dan lebih ringkas",
+                "Penanda \"Ada Pesan Baru Nih\" ditampilkan dekat tanggal dan hilang setelah pesan dibuka",
+                "Halaman profil siswa dibersihkan dengan menghapus komponen pesan guru yang sudah tidak dipakai",
+            ],
+        },
+    },
+    {
         version: "1.5.2",
         date: "2026-02-20",
         title: "Perbaikan Pull-to-Refresh",

@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 
-import { useNavigate } from 'react-router-dom';
 import { fetchActivities, saveActivity, deleteActivity, getActivityDisplayConfig, fetchActivityStats } from '../../../services/activityService';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { useToast } from '../../../context/ui/ToastContext';
@@ -47,84 +46,161 @@ import {
 import ConfirmModal from '../../../components/ui/modals/ConfirmModal';
 import { getStudentMessages } from '../../../services/messageService';
 
-// Unified Guru Messages Component
-const GuruMessages = ({ broadcastMessages, personalMessage, note }) => {
-    if ((!broadcastMessages || broadcastMessages.length === 0) && !personalMessage && !note) return null;
+const GuruMessagesPremium = ({ messages }) => {
+    const [isClassOpen, setIsClassOpen] = useState(false);
+    const [isPersonalOpen, setIsPersonalOpen] = useState(false);
+    const [seenClassId, setSeenClassId] = useState(() => localStorage.getItem('history_seen_class_msg') || '');
+    const [seenPersonalId, setSeenPersonalId] = useState(() => localStorage.getItem('history_seen_personal_msg') || '');
 
-    const latestBroadcast = broadcastMessages?.[0];
     const formatDate = (dateStr) => {
         if (!dateStr) return '';
         return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
     };
-    const personalMsgDate = personalMessage ? formatDate(personalMessage.created_at) : null;
+
+    const cards = messages.map((msg) => {
+        if (msg.kind === 'broadcast') {
+            return {
+                id: `broadcast-${msg.created_at || msg.content}`,
+                title: 'Pengumuman Kelas',
+                badge: 'Untuk Kelas',
+                date: formatDate(msg.created_at),
+                content: msg.content || '-',
+                icon: 'campaign',
+                iconWrap: 'bg-amber-100/80 text-amber-500',
+                badgeWrap: 'bg-transparent text-amber-500 border border-amber-300',
+            };
+        }
+
+        if (msg.kind === 'personal') {
+            return {
+                id: `personal-${msg.created_at || msg.content}`,
+                title: 'Pesan Untukmu',
+                badge: 'Personal',
+                date: formatDate(msg.created_at),
+                content: msg.content || '-',
+                icon: 'mail',
+                iconWrap: 'bg-indigo-100 text-indigo-500',
+                badgeWrap: 'bg-indigo-50/50 text-indigo-500 border border-indigo-200',
+            };
+        }
+
+        return {
+            id: `note-${msg.date || msg.message}`,
+            title: msg.teacherName || 'Guru',
+            badge: 'Wali Kelas',
+            date: msg.date || '',
+            content: msg.message || '-',
+            icon: (msg.teacherName?.split(' ')[1]?.charAt(0) || msg.teacherName?.charAt(0) || 'G').toUpperCase(),
+            iconWrap: 'bg-sky-100 text-sky-500',
+            badgeWrap: 'bg-sky-50/50 text-sky-500 border border-sky-200',
+        };
+    });
+
+    const broadcastCards = cards.filter(c => c.id.startsWith('broadcast-'));
+    const personalCards = cards.filter(c => c.id.startsWith('personal-'));
+    const otherCards = cards.filter(c => c.id.startsWith('note-'));
+    const latestClassId = broadcastCards[0]?.id || '';
+    const latestPersonalId = [...personalCards, ...otherCards][0]?.id || '';
+    const hasNewClass = !!latestClassId && seenClassId !== latestClassId;
+    const hasNewPersonal = !!latestPersonalId && seenPersonalId !== latestPersonalId;
+
+    useEffect(() => {
+        localStorage.setItem('history_seen_class_msg', seenClassId);
+    }, [seenClassId]);
+
+    useEffect(() => {
+        localStorage.setItem('history_seen_personal_msg', seenPersonalId);
+    }, [seenPersonalId]);
+
+    if (!messages || messages.length === 0) return null;
+
+    const renderCardList = (list) => (
+        <div className="space-y-2 pt-3">
+            {list.map((item) => (
+                <article
+                    key={item.id}
+                    className="relative rounded-[1rem] border border-slate-100 bg-white p-3 shadow-sm transition-all duration-300 active:scale-[0.98] active:bg-slate-50 cursor-pointer"
+                >
+                    <p className="text-[12px] text-slate-700 font-medium leading-relaxed whitespace-pre-line break-words pl-0.5 pb-0.5">
+                        {item.content}
+                    </p>
+                </article>
+            ))}
+        </div>
+    );
 
     return (
-        <div className="mt-5 mb-4 px-1">
-            <div className="flex items-center gap-2.5 mb-3">
-                <div className="size-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
-                    <span className="material-symbols-outlined notranslate text-lg">chat</span>
-                </div>
-                <h3 className="text-[15px] font-bold text-slate-800">Catatan Guru</h3>
-            </div>
-            <div className="bg-white rounded-[1.5rem] shadow-sm border border-slate-100 overflow-hidden">
-                {latestBroadcast && (
-                    <div className="flex gap-3.5 px-4 py-4 border-b border-slate-100/80">
-                        <div className="size-11 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-sm">
-                            <span className="material-symbols-outlined text-white text-lg">campaign</span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex justify-between items-start mb-1.5">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-[14px] font-bold text-slate-800">Pengumuman Kelas</p>
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-blue-600 bg-blue-100">Untuk Kelas</span>
+        <div className="space-y-4">
+            {broadcastCards.length > 0 && (
+                <section className="bg-white rounded-[1.35rem] border border-slate-100 shadow-[0_2px_15px_rgba(0,0,0,0.03)] p-2.5">
+                    <div
+                        className="flex items-center justify-between px-1 py-0.5 cursor-pointer active:opacity-70 transition-opacity"
+                        onClick={() => {
+                            if (!isClassOpen && latestClassId) setSeenClassId(latestClassId);
+                            setIsClassOpen(!isClassOpen);
+                        }}
+                    >
+                            <div className="flex items-center gap-2">
+                                <div className="size-7 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center">
+                                    <span className="material-symbols-outlined text-[14px]">campaign</span>
                                 </div>
-                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">{formatDate(latestBroadcast.created_at)}</p>
-                            </div>
-                            <p className="text-[12px] text-slate-600 leading-relaxed">{latestBroadcast.content} 📖</p>
+                                <h3 className="text-[13px] font-extrabold text-slate-800 tracking-tight">Pesan Kelas</h3>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {hasNewClass && (
+                                <span className="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-600 border border-emerald-200 animate-pulse">
+                                    Ada Pesan Baru Nih
+                                </span>
+                            )}
+                            <span className="text-[9px] text-slate-400 font-bold tracking-wide">{broadcastCards[0]?.date}</span>
+                            <FaChevronDown className={`text-slate-400 text-[11px] transition-transform duration-300 ${isClassOpen ? 'rotate-180' : ''}`} />
                         </div>
                     </div>
-                )}
-                {personalMessage && (
-                    <div className="flex gap-3.5 px-4 py-4 border-b border-slate-100/80">
-                        <div className="size-11 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shrink-0 shadow-sm">
-                            <span className="material-symbols-outlined text-white text-lg">mail</span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex justify-between items-start mb-1.5">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-[14px] font-bold text-slate-800">Pesan Untukmu</p>
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-indigo-600 bg-indigo-100">Personal</span>
-                                </div>
-                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">{personalMsgDate}</p>
-                            </div>
-                            <p className="text-[12px] text-slate-600 leading-relaxed">{personalMessage.content} 📖</p>
+                    <div className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${isClassOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+                        <div className="overflow-hidden">
+                            {renderCardList(broadcastCards.slice(0, 1))}
                         </div>
                     </div>
-                )}
-                {note && (
-                    <div className="flex gap-3.5 px-4 py-4">
-                        <div className="size-11 rounded-full bg-blue-500 flex items-center justify-center shrink-0 shadow-sm">
-                            <span className="text-white text-sm font-bold">{note.teacherName?.split(' ')[1]?.charAt(0) || note.teacherName?.charAt(0) || 'G'}</span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex justify-between items-start mb-1.5">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-[14px] font-bold text-slate-800">{note.teacherName || 'Guru'}</p>
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-blue-600 bg-blue-100">Wali Kelas</span>
-                                </div>
-                                <p className="text-[11px] text-blue-500 font-medium whitespace-nowrap shrink-0">{note.date}</p>
+                </section>
+            )}
+
+            {(personalCards.length > 0 || otherCards.length > 0) && (
+                <section className="bg-white rounded-[1.35rem] border border-slate-100 shadow-[0_2px_15px_rgba(0,0,0,0.03)] p-2.5">
+                    <div
+                        className="flex items-center justify-between px-1 py-0.5 cursor-pointer active:opacity-70 transition-opacity"
+                        onClick={() => {
+                            if (!isPersonalOpen && latestPersonalId) setSeenPersonalId(latestPersonalId);
+                            setIsPersonalOpen(!isPersonalOpen);
+                        }}
+                    >
+                        <div className="flex items-center gap-2">
+                            <div className="size-7 rounded-full bg-indigo-50 text-indigo-500 flex items-center justify-center">
+                                <span className="material-symbols-outlined text-[14px]">mail</span>
                             </div>
-                            <p className="text-[12px] text-slate-600 leading-relaxed">{note.message} 📖</p>
+                            <h3 className="text-[13px] font-extrabold text-slate-800 tracking-tight">Pesan Siswa</h3>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {hasNewPersonal && (
+                                <span className="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-600 border border-emerald-200 animate-pulse">
+                                    Ada Pesan Baru Nih
+                                </span>
+                            )}
+                            <span className="text-[9px] text-slate-400 font-bold tracking-wide">{[...personalCards, ...otherCards][0]?.date}</span>
+                            <FaChevronDown className={`text-slate-400 text-[11px] transition-transform duration-300 ${isPersonalOpen ? 'rotate-180' : ''}`} />
                         </div>
                     </div>
-                )}
-            </div>
+                    <div className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${isPersonalOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+                        <div className="overflow-hidden">
+                            {renderCardList([...personalCards, ...otherCards].slice(0, 1))}
+                        </div>
+                    </div>
+                </section>
+            )}
         </div>
     );
 };
 
 const HistoryMobile = () => {
-    const navigate = useNavigate();
     const { user } = useAuth();
     const toast = useToast();
 
@@ -156,17 +232,29 @@ const HistoryMobile = () => {
                 className = classData?.name;
             }
 
-            if (studentId && className) {
-                const msgs = await getStudentMessages(studentId, className);
-                setMessages(msgs);
+            if (!studentId || !className) {
+                setMessages([]);
+                return;
             }
+
+            const msgs = await getStudentMessages(studentId, className);
+            setMessages(msgs || []);
         };
+
         fetchMessages();
     }, [user]);
 
-    const broadcastMessages = messages.filter(m => m.target_type === 'class');
-    const personalMessages = messages.filter(m => m.target_type === 'student');
-    const latestPersonalMessage = personalMessages.length > 0 ? personalMessages[0] : null;
+    const getLatestMessage = (list) => {
+        if (!list || list.length === 0) return null;
+        return [...list].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0];
+    };
+
+    const latestBroadcastMessage = getLatestMessage(messages.filter(m => m.target_type === 'class'));
+    const latestPersonalMessage = getLatestMessage(messages.filter(m => m.target_type === 'student'));
+    const guruCards = [
+        ...(latestBroadcastMessage ? [{ ...latestBroadcastMessage, kind: 'broadcast' }] : []),
+        ...(latestPersonalMessage ? [{ ...latestPersonalMessage, kind: 'personal' }] : []),
+    ];
 
     const filterOptions = [
         { id: "Semua", label: "Semua", icon: "✨", color: "text-blue-600", bg: "bg-blue-50" },
@@ -241,12 +329,11 @@ const HistoryMobile = () => {
 
     // State for pagination
     const [totalCount, setTotalCount] = useState(0);
-    const [isLoading, setIsLoading] = useState(false);
     const abortControllerRef = useRef(null);
 
     // Load activities from Supabase with pagination
     // Load activities from Supabase with pagination
-    const loadActivitiesPage = async (page = 1, categoryFilter = filter, date = dateFilter) => {
+    const loadActivitiesPage = useCallback(async (page = 1, categoryFilter = 'Semua', date = '') => {
         if (!user?.id && !user?.nis) return;
 
         // Cancel previous request if exists
@@ -258,7 +345,6 @@ const HistoryMobile = () => {
         abortControllerRef.current = new AbortController();
         const signal = abortControllerRef.current.signal;
 
-        setIsLoading(true);
         try {
             const offset = (page - 1) * itemsPerPage;
             const result = await fetchActivities(user.id || user.nis, {
@@ -277,17 +363,13 @@ const HistoryMobile = () => {
             if (error.name !== 'AbortError') {
                 console.error("Failed to load activities:", error);
             }
-        } finally {
-            if (!signal.aborted) {
-                setIsLoading(false);
-            }
         }
-    };
+    }, [user?.id, user?.nis, itemsPerPage]);
 
     // Initial load
     useEffect(() => {
-        loadActivitiesPage(1, filter, dateFilter);
-    }, [user]);
+        loadActivitiesPage(1, 'Semua', '');
+    }, [user, loadActivitiesPage]);
 
     // Handle page change - fetch new data from server
     const handlePageChange = (newPage) => {
@@ -429,7 +511,7 @@ const HistoryMobile = () => {
                 month: 'long',
                 year: 'numeric'
             });
-        } catch (e) {
+        } catch {
             return dateStr;
         }
     };
@@ -543,7 +625,7 @@ const HistoryMobile = () => {
                             </div>
 
                             {/* Guru Messages Section */}
-                            <GuruMessages broadcastMessages={broadcastMessages} personalMessage={latestPersonalMessage} note={null} />
+                            <GuruMessagesPremium messages={guruCards} />
 
                             {/* Title for Activity History */}
                             <div className="mt-6 mb-4 px-1">
@@ -1029,6 +1111,16 @@ const HistoryMobile = () => {
 };
 
 export default HistoryMobile;
+
+
+
+
+
+
+
+
+
+
 
 
 
