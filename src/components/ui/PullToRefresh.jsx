@@ -6,8 +6,8 @@ const PullToRefresh = ({ onRefresh, children, disabled = false }) => {
     const containerRef = useRef(null);
 
     // Configuration
-    const pullThreshold = 80;
-    const maxPull = 140;
+    const pullThreshold = 120;
+    const maxPull = 200;
 
     // Motion values
     const y = useMotionValue(0);
@@ -30,13 +30,33 @@ const PullToRefresh = ({ onRefresh, children, disabled = false }) => {
         }
     };
 
+    // Helper: Check if target and any of its ancestors up to containerRef are scrolled down
+    const isAtTop = (target) => {
+        let current = target;
+        while (current && current !== containerRef.current) {
+            if (current.scrollTop > 0) return false;
+            // Additional check for body or other main scroll areas
+            if (window.getComputedStyle(current).overflowY === 'auto' || window.getComputedStyle(current).overflowY === 'scroll') {
+                if (current.scrollTop > 0) return false;
+            }
+            current = current.parentElement;
+        }
+
+        // Also check containerRef itself
+        if (containerRef.current && containerRef.current.scrollTop > 0) return false;
+
+        return true;
+    };
+
     const handleTouchStart = (e) => {
         if (disabled || isRefreshing) return;
-        if (containerRef.current && containerRef.current.scrollTop > 0) return;
+        if (!isAtTop(e.target)) return;
 
         const touch = e.touches[0];
         containerRef.current.startY = touch.pageY;
+        containerRef.current.startX = touch.pageX;
         containerRef.current.isPulling = true;
+        containerRef.current.isDirectionLocked = false;
     };
 
     const handleTouchMove = (e) => {
@@ -44,24 +64,44 @@ const PullToRefresh = ({ onRefresh, children, disabled = false }) => {
 
         const touch = e.touches[0];
         const currentY = touch.pageY;
+        const currentX = touch.pageX;
         const startY = containerRef.current.startY;
+        const startX = containerRef.current.startX;
 
         // If we haven't set startY yet (e.g. started scrolling then reached top)
-        if (typeof startY === 'undefined') {
-            if (containerRef.current.scrollTop <= 0) {
+        if (typeof startY === 'undefined' || typeof startX === 'undefined') {
+            if (isAtTop(e.target)) {
                 containerRef.current.startY = currentY;
+                containerRef.current.startX = currentX;
             }
             return;
         }
 
-        const pullDistance = currentY - startY;
+        const deltaY = currentY - startY;
+        const deltaX = currentX - startX;
+
+        // Direction locking: Wait for a small movement before determining intent
+        if (!containerRef.current.isDirectionLocked) {
+            if (Math.hypot(deltaX, deltaY) > 5) {
+                if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                    // Horizontal swipe dominates, cancel pull-to-refresh
+                    containerRef.current.isPulling = false;
+                    return;
+                } else {
+                    // Vertical swipe dominates, lock direction
+                    containerRef.current.isDirectionLocked = true;
+                }
+            } else {
+                return; // Haven't moved enough
+            }
+        }
 
         // Only handle downward pulls when at top
-        if (pullDistance > 0 && containerRef.current.scrollTop <= 0) {
+        if (deltaY > 0 && isAtTop(e.target)) {
             // Rubber band logic: Logarithmic resistance
             // Formula: y = limit * log(1 + x/limit) * damping
             const dampedDistance = Math.min(
-                maxPull * (1 - Math.exp(-pullDistance / (maxPull * 2))), // Exponential decay for resistance
+                maxPull * (1 - Math.exp(-deltaY / (maxPull * 2))), // Exponential decay for resistance
                 maxPull
             );
 
@@ -80,6 +120,8 @@ const PullToRefresh = ({ onRefresh, children, disabled = false }) => {
             // Reset if scrolling back up
             containerRef.current.isPulling = false;
             containerRef.current.startY = undefined;
+            containerRef.current.startX = undefined;
+            containerRef.current.isDirectionLocked = false;
         }
     };
 
@@ -88,6 +130,8 @@ const PullToRefresh = ({ onRefresh, children, disabled = false }) => {
 
         containerRef.current.isPulling = false;
         containerRef.current.startY = undefined;
+        containerRef.current.startX = undefined;
+        containerRef.current.isDirectionLocked = false;
         containerRef.current.hapticTriggered = false;
 
         const currentY = y.get();
