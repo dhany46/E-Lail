@@ -1500,8 +1500,8 @@ const InputMobile = () => {
                                                 <div>
                                                     <label className="text-xs font-bold text-slate-600 tracking-wide ml-1 mb-2 block">Halaman Terakhir</label>
                                                     <input
-                                                        type="number"
-                                                        placeholder="Contoh: 10"
+                                                        type="text"
+                                                        placeholder="Contoh: 10 atau 10-12"
                                                         className={`w-full border rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none transition-all placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 ${errors.literasiPage ? 'bg-red-50 border-red-200 focus:border-red-400' : 'bg-white border-slate-200 focus:border-indigo-400 shadow-sm'}`}
                                                         value={form.literasiPage || ''}
                                                         onChange={(e) => setForm({ ...form, literasiPage: e.target.value })}
