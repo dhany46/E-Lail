@@ -66,3 +66,40 @@ export const getStudentMessages = async (studentId, className) => {
 
     return data || [];
 };
+
+/**
+ * Get all messages sent by a teacher (for message history/log)
+ * @param {string} teacherId
+ */
+export const getTeacherMessages = async (teacherId) => {
+    const { data, error } = await supabase
+        .from('teacher_messages')
+        .select('*')
+        .eq('teacher_id', teacherId)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+    if (error) {
+        console.error("Error fetching teacher messages:", error);
+        return [];
+    }
+
+    return data || [];
+};
+
+/**
+ * Delete a single message by ID
+ * @param {string} messageId
+ */
+export const deleteMessage = async (messageId) => {
+    const { error } = await supabase
+        .from('teacher_messages')
+        .delete()
+        .eq('id', messageId);
+
+    if (error) {
+        console.error("Error deleting message:", error);
+        return { success: false, error: error.message };
+    }
+    return { success: true };
+};

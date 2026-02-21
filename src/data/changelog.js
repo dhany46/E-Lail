@@ -18,11 +18,27 @@
 
 const changelog = [
     {
-        version: "1.5.4",
+        version: "1.5.5",
         date: "2026-02-21",
-        title: "Perbaikan Ikon PWA & Metadata",
+        title: "Penyempurnaan Modal Motivasi",
         changes: {
             added: [],
+            fixed: [],
+            improved: [
+                "Overhaul UI Modal Motivasi (Native Feel)",
+                "Riwayat & Hapus Pesan Guru langsung di dalam modal",
+                "Penyempurnaan label penerima & navigasi input",
+            ],
+        },
+    },
+    {
+        version: "1.5.4",
+        date: "2026-02-21",
+        title: "Log Pesan Guru & Perbaikan UI",
+        changes: {
+            added: [
+                "Riwayat pesan terkirim di modal Kirim Pesan guru, lengkap dengan fitur hapus pesan",
+            ],
             fixed: [
                 "Jarak tarik pull-to-refresh terlalu jauh, threshold dikurangi agar lebih responsif seperti native",
                 "Path ikon PWA manifest kini menggunakan ukuran yang sesuai (192x192, 512x512, maskable)",
@@ -30,6 +46,8 @@ const changelog = [
                 "Gambar preview link WhatsApp/Twitter menggunakan ikon resolusi tinggi (512x512)",
             ],
             improved: [
+                "Notifikasi pesan baru di riwayat siswa diganti menjadi lebih ringkas",
+                "Badge semester dan tahun ajaran di dashboard siswa lebih terbaca",
                 "Semua varian ikon (192, 512, maskable) ditambahkan ke daftar precache PWA untuk loading offline yang lebih lengkap",
             ],
         },
