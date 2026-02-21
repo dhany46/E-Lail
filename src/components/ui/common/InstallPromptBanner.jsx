@@ -156,6 +156,7 @@ const InstallPromptBanner = () => {
     const [guide, setGuide] = useState(null);
     const [canNativeInstall, setCanNativeInstall] = useState(false);
     const fallbackTimerRef = useRef(null);
+    const appIconUrl = `${import.meta.env.BASE_URL}icon-192x192.png`;
 
     useEffect(() => {
         // Check if already installed (standalone mode)
@@ -299,7 +300,7 @@ const InstallPromptBanner = () => {
                         {/* Header */}
                         <div className="mb-4 flex items-center gap-3">
                             <img
-                                src="/icon-192x192.png"
+                                src={appIconUrl}
                                 alt="JinGa Lail"
                                 className="h-14 w-14 rounded-xl shadow-md"
                             />

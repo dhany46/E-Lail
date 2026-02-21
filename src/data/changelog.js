@@ -18,6 +18,22 @@
 
 const changelog = [
     {
+        version: "1.5.4",
+        date: "2026-02-21",
+        title: "Perbaikan Ikon PWA & Metadata",
+        changes: {
+            added: [],
+            fixed: [
+                "Path ikon PWA manifest kini menggunakan ukuran yang sesuai (192x192, 512x512, maskable)",
+                "Ikon banner install aplikasi kini tampil dengan benar",
+                "Gambar preview link WhatsApp/Twitter menggunakan ikon resolusi tinggi (512x512)",
+            ],
+            improved: [
+                "Semua varian ikon (192, 512, maskable) ditambahkan ke daftar precache PWA untuk loading offline yang lebih lengkap",
+            ],
+        },
+    },
+    {
         version: "1.5.3",
         date: "2026-02-20",
         title: "Sinkronisasi Poin & Penyederhanaan Pesan",

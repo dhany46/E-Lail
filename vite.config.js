@@ -18,7 +18,13 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.png', 'logo.webp'],
+      includeAssets: [
+        'icon.png',
+        'icon-192x192.png',
+        'icon-512x512.png',
+        'icon-maskable-512x512.png',
+        'logo.webp',
+      ],
       manifest: {
         name: 'JinGa Lail',
         short_name: 'JinGa Lail',
@@ -31,17 +37,17 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: '/icon.png',
+            src: 'icon-192x192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: '/icon.png',
+            src: 'icon-512x512.png',
             sizes: '512x512',
             type: 'image/png',
           },
           {
-            src: '/icon-maskable-512x512.png',
+            src: 'icon-maskable-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
