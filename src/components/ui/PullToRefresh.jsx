@@ -6,8 +6,8 @@ const PullToRefresh = ({ onRefresh, children, disabled = false }) => {
     const containerRef = useRef(null);
 
     // Configuration
-    const pullThreshold = 120;
-    const maxPull = 200;
+    const pullThreshold = 70;
+    const maxPull = 130;
 
     // Motion values
     const y = useMotionValue(0);

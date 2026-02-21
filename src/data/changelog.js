@@ -24,6 +24,7 @@ const changelog = [
         changes: {
             added: [],
             fixed: [
+                "Jarak tarik pull-to-refresh terlalu jauh, threshold dikurangi agar lebih responsif seperti native",
                 "Path ikon PWA manifest kini menggunakan ukuran yang sesuai (192x192, 512x512, maskable)",
                 "Ikon banner install aplikasi kini tampil dengan benar",
                 "Gambar preview link WhatsApp/Twitter menggunakan ikon resolusi tinggi (512x512)",
