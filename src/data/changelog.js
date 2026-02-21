@@ -18,6 +18,18 @@
 
 const changelog = [
     {
+        version: "1.5.6",
+        date: "2026-02-21",
+        title: "Perbaikan Interaktivitas Running Text",
+        changes: {
+            added: [],
+            fixed: [
+                "Running text (marquee) tidak lagi berhenti berjalan ketika diklik atau dipencet",
+            ],
+            improved: [],
+        },
+    },
+    {
         version: "1.5.5",
         date: "2026-02-21",
         title: "Penyempurnaan Modal Motivasi",

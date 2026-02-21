@@ -625,7 +625,7 @@ input:-webkit-autofill:active {
   will-change: transform;
 }
 
-/* Pause animation on hover for readability */
-.animate-marquee:hover {
+/* Pause animation on hover for readability removed to prevent stopping on click/press */
+/* .animate-marquee:hover {
   animation-play-state: paused;
-}
+} */
