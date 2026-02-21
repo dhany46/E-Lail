@@ -140,16 +140,16 @@ const GuruMessagesPremium = ({ messages }) => {
                             setIsClassOpen(!isClassOpen);
                         }}
                     >
-                            <div className="flex items-center gap-2">
-                                <div className="size-7 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-[14px]">campaign</span>
-                                </div>
-                                <h3 className="text-[13px] font-extrabold text-slate-800 tracking-tight">Pesan Kelas</h3>
+                        <div className="flex items-center gap-2">
+                            <div className="size-7 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center">
+                                <span className="material-symbols-outlined text-[14px]">campaign</span>
+                            </div>
+                            <h3 className="text-[13px] font-extrabold text-slate-800 tracking-tight">Pesan Kelas</h3>
                         </div>
                         <div className="flex items-center gap-2">
                             {hasNewClass && (
                                 <span className="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-600 border border-emerald-200 animate-pulse">
-                                    Ada Pesan Baru Nih
+                                    Pesan Baru 💬
                                 </span>
                             )}
                             <span className="text-[9px] text-slate-400 font-bold tracking-wide">{broadcastCards[0]?.date}</span>
@@ -182,7 +182,7 @@ const GuruMessagesPremium = ({ messages }) => {
                         <div className="flex items-center gap-2">
                             {hasNewPersonal && (
                                 <span className="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-600 border border-emerald-200 animate-pulse">
-                                    Ada Pesan Baru Nih
+                                    Pesan Baru 💬
                                 </span>
                             )}
                             <span className="text-[9px] text-slate-400 font-bold tracking-wide">{[...personalCards, ...otherCards][0]?.date}</span>

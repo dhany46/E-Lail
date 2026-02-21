@@ -74,13 +74,13 @@ const PointsCard = ({ totalPoints, semesterLabel, academicYearLabel }) => {
                             {totalPoints.toLocaleString()} <span className="text-amber-300 text-[28px] drop-shadow-md pb-1">★</span>
                         </h1>
                     </div>
-                    <div className="bg-white/10 backdrop-blur-md px-2.5 py-1.5 rounded-[12px] border border-white/20 shadow-sm flex items-center gap-2 shrink-0 self-start">
-                        <div className={`size-6 rounded-full bg-white/20 flex items-center justify-center border border-white/10 ${isAnimating ? 'animate-bounce' : ''}`}>
-                            <span className="material-symbols-outlined notranslate text-[13px] text-white">school</span>
+                    <div className="bg-white/10 backdrop-blur-md px-2 py-1.5 rounded-[10px] border border-white/20 shadow-sm flex items-center gap-1.5 shrink-0 self-start">
+                        <div className={`size-5 rounded-full bg-white/20 flex items-center justify-center border border-white/10 ${isAnimating ? 'animate-bounce' : ''}`}>
+                            <span className="material-symbols-outlined notranslate text-[12px] text-white">school</span>
                         </div>
                         <div className="flex flex-col justify-center">
-                            <span className="text-[8px] text-blue-50 font-bold leading-tight mb-[1px]">{semesterLabel || 'Semester'}</span>
-                            <span className="text-[10px] font-extrabold text-white leading-none">{academicYearLabel || '-'}</span>
+                            <span className="text-[8px] text-white font-extrabold leading-tight">{semesterLabel || 'Semester'}</span>
+                            <span className="text-[9px] font-bold text-blue-100 leading-tight">{academicYearLabel || '-'}</span>
                         </div>
                     </div>
                 </div>
