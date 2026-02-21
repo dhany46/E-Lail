@@ -18,7 +18,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.webp', 'logo.webp'],
+      includeAssets: ['icon.png', 'logo.webp'],
       manifest: {
         name: 'JinGa Lail',
         short_name: 'JinGa Lail',
