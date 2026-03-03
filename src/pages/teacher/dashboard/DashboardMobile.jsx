@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Toast from '@/components/ui/feedback/Toast';
 import { useAuth } from '@/context/auth/AuthContext';
 import { getClasses } from '@/services/studentDataService';
-import { getDashboardStats, getDashboardLeaderboard } from '@/services/dashboardService';
+import { getDashboardStats, getDashboardLeaderboard, getUnreportedStudents } from '@/services/dashboardService';
 import MessageModal from '@/components/teacher/messages/MessageModal';
 import InputPointsModal from '@/components/teacher/input/InputPointsModal';
 import { formatToTitleCase } from '@/utils/textUtils';
@@ -119,8 +119,6 @@ const TeacherDashboardMobile = () => {
         showToast('Menyiapkan data WhatsApp...', 'info');
 
         try {
-            // Lazy load the student lists
-            const { getUnreportedStudents } = await import('@/services/dashboardService');
             const { unreported, reported, total } = await getUnreportedStudents(user.class);
 
             const unreportedNames = unreported.map(name => formatToTitleCase(name));
@@ -159,8 +157,32 @@ const TeacherDashboardMobile = () => {
             message += `Total: ${stats.activeToday}/${stats.totalStudents} ${label} sudah melapor\n`;
             message += `\n_Ayo segera laporkan ibadah harianmu!_`;
 
+            // Fix for iOS: Prioritize Web Share API (Native Feel & Stable)
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        text: message
+                    });
+                    setToast(null);
+                    return;
+                } catch (shareErr) {
+                    // Ignore abort errors (user cancelled)
+                    if (shareErr.name === 'AbortError') return;
+                    console.warn("Native share failed, falling back to link:", shareErr);
+                }
+            }
+
+            // Fallback for non-iOS or if Share API fails
             const encoded = encodeURIComponent(message);
-            window.open(`https://wa.me/?text=${encoded}`, '_blank');
+            const whatsappUrl = `https://wa.me/?text=${encoded}`;
+
+            // Use location.href instead of window.open on iOS to prevent popup blocking
+            if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                window.location.href = whatsappUrl;
+            } else {
+                window.open(whatsappUrl, '_blank');
+            }
+
             setToast(null);
 
         } catch (error) {

@@ -14,87 +14,83 @@ import { fetchActivitiesForStudents } from './activityService';
 
 export const getDashboardStats = async (className) => {
     try {
-        // 1. Try RPC Call (Fastest)
+        // Use client-side calculation as primary to ensure timezone accuracy (WIB/UTC+7)
+        // This ensures the dashboard resets at 12:00 AM local time, not UTC.
+        return await calculateStatsClientSide(className);
+    } catch (err) {
+        console.error('Error fetching dashboard stats:', err);
+        // Fallback to RPC as last resort (note: RPC uses server UTC time)
         const { data, error } = await supabase
             .rpc('get_dashboard_stats', { p_class_name: className });
 
         if (!error && data) {
-            // Calculate derived stats
             const currentRate = Math.round((data.active_today / (data.total_students || 1)) * 100);
-            const prevRate = Math.round((data.active_yesterday / (data.total_students || 1)) * 100);
-            const growth = currentRate - prevRate;
-
             return {
                 activeToday: data.active_today,
                 notActiveToday: (data.total_students - data.active_today),
                 totalStudents: data.total_students,
                 activityRate: currentRate,
-                growth: growth,
+                growth: 0,
                 usingRPC: true
             };
         }
-
-        console.warn('RPC get_dashboard_stats failed, falling back to client-side calc:', error);
-        throw new Error('RPC Failed');
-
-    } catch (err) {
-        // 2. Fallback: Client-Side Calculation (The old heavy way)
-        return await calculateStatsClientSide(className);
+        throw err;
     }
 };
 
-// Fallback logic (Copied from old DashboardMobile.jsx)
+// Optimized: Client-Side Calculation with High Performance Joins
 const calculateStatsClientSide = async (className) => {
-    // Fetch students
-    const { students } = await getStudentsByClassName(className, { limit: 1000 });
-    const totalStudents = students.length;
-
-    if (totalStudents === 0) {
-        return {
-            activeToday: 0,
-            notActiveToday: 0,
-            totalStudents: 0,
-            activityRate: 0,
-            growth: 0,
-            usingRPC: false
-        };
-    }
-
-    // Fetch activities for Today & Yesterday
-    const studentIds = students.map(s => s.id);
+    // 1. Get current date range in local timezone (WIB/UTC+7)
     const now = new Date();
-    // Adjust to local date string yyyy-mm-dd
     const offset = now.getTimezoneOffset();
     const localToday = new Date(now.getTime() - (offset * 60 * 1000));
     const localYesterday = new Date(localToday.getTime() - (24 * 60 * 60 * 1000));
     const todayStr = localToday.toISOString().split('T')[0];
     const yesterdayStr = localYesterday.toISOString().split('T')[0];
 
-    // We can't filter by date effectively in one simple query without RPC complexity, 
-    // so we fetch range and filter in JS (as before)
-    const activities = await fetchActivitiesForStudents(studentIds, {
-        dateFrom: yesterdayStr,
-        dateTo: todayStr,
-        limit: 1000
+    // 2. Parallel Query: Total Students Count & Activity Data for 2 Days
+    // We join activities -> students -> classes to filter by Class Name efficiently
+    const [studentsResult, activitiesResult] = await Promise.all([
+        // Count total students in this class - Fixed Join Syntax
+        supabase
+            .from('students')
+            .select('id, classes!inner(name)', { count: 'exact', head: true })
+            .eq('classes.name', className),
+
+        // Fetch only basic activity info for today/yesterday in this class
+        supabase
+            .from('activities')
+            .select(`
+                student_id,
+                activity_date,
+                students!inner(
+                    classes!inner(name)
+                )
+            `)
+            .eq('students.classes.name', className)
+            .in('activity_date', [todayStr, yesterdayStr])
+            .limit(2000) // Safety limit for very large schools
+    ]);
+
+    const totalStudents = studentsResult.count || 0;
+
+    if (totalStudents === 0) {
+        return { activeToday: 0, notActiveToday: 0, totalStudents: 0, activityRate: 0, growth: 0, usingRPC: false };
+    }
+
+    // 3. Process Activity Data in memory (very fast)
+    const activeTodayIds = new Set();
+    const activeYesterdayIds = new Set();
+
+    (activitiesResult.data || []).forEach(act => {
+        if (act.activity_date === todayStr) activeTodayIds.add(act.student_id);
+        else if (act.activity_date === yesterdayStr) activeYesterdayIds.add(act.student_id);
     });
 
-    // Count Active Today
-    const activeTodayIds = new Set(
-        activities
-            .filter(a => (a.rawDate || a.date) === todayStr)
-            .map(a => a.studentId)
-    );
     const activeToday = activeTodayIds.size;
-
-    // Count Active Yesterday
-    const activeYesterdayIds = new Set(
-        activities
-            .filter(a => (a.rawDate || a.date) === yesterdayStr)
-            .map(a => a.studentId)
-    );
     const activeYesterday = activeYesterdayIds.size;
 
-    // Rates
+    // 4. Calculate Rates
     const currentRate = Math.round((activeToday / totalStudents) * 100);
     const prevRate = Math.round((activeYesterday / totalStudents) * 100);
 
