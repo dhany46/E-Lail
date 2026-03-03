@@ -11,6 +11,7 @@ import { getAllWorshipCategories } from '@/utils/worshipConfig';
 
 import { updateActivity } from '@/services/activityService';
 import { clearLeaderboardCache } from '@/services/leaderboardService';
+import { supabase } from '@/lib/supabaseClient';
 
 const ReportManagementMobile = () => {
     const { user } = useAuth();
@@ -384,8 +385,205 @@ const ReportManagementMobile = () => {
         return groups;
     }, [students, filterStatus, animatingOutIds, searchQuery]);
 
-    const handleExportWithConfig = (config) => {
-        showToast('Fitur export diperbarui untuk lazy-load. Silakan hubungi admin.', 'info');
+    const handleExportWithConfig = async (config) => {
+        try {
+            showToast("Menyiapkan data unduhan...", "info");
+
+            // 1. Get class ID
+            const { data: classData } = await supabase
+                .from('classes')
+                .select('id')
+                .eq('name', selectedClass)
+                .single();
+
+            if (!classData) throw new Error("Kelas tidak ditemukan");
+
+            // 2. Get students
+            const { data: classStudents } = await supabase
+                .from('students')
+                .select('id, name, nis')
+                .eq('class_id', classData.id)
+                .order('name');
+
+            if (!classStudents || classStudents.length === 0) {
+                showToast("Tidak ada siswa di kelas ini", "error");
+                return;
+            }
+
+            const studentIds = classStudents.map(s => s.id);
+
+            // 3. Fetch ALL activities (paginated, no status filter)
+            const PAGE_SIZE = 1000;
+            let rawActivities = [];
+            let page = 0;
+            let hasMore = true;
+
+            while (hasMore) {
+                const from = page * PAGE_SIZE;
+                const to = from + PAGE_SIZE - 1;
+
+                const { data: batch, error: actError } = await supabase
+                    .from('activities')
+                    .select('student_id, title, type, status, points, metadata, detail, activity_date')
+                    .in('student_id', studentIds)
+                    .gte('activity_date', config.startDate)
+                    .lte('activity_date', config.endDate)
+                    .order('id', { ascending: true })
+                    .range(from, to);
+
+                if (actError) throw actError;
+
+                if (batch && batch.length > 0) {
+                    rawActivities = rawActivities.concat(batch);
+                    page++;
+                    if (batch.length < PAGE_SIZE) hasMore = false;
+                } else {
+                    hasMore = false;
+                }
+            }
+
+            // 3b. Build ID-to-Label mapping from worshipConfig
+            const allCats = getAllWorshipCategories(true);
+            const idToLabel = {};
+            allCats.forEach(cat => {
+                cat.items.forEach(item => {
+                    idToLabel[String(item.id).toLowerCase()] = item.label;
+                });
+            });
+
+            // Helper: resolve an activity row to its config ID
+            const resolveActivityId = (act) => {
+                let id = null;
+                if (act.metadata?.original_id) {
+                    id = String(act.metadata.original_id).toLowerCase();
+                    // Handle legacy ID mapping for Tadarus
+                    if (id === 'tadarus-quran' || id === 'tadarus') id = 'alquran';
+                    if (id === 'tadarus-hijrati') id = 'hijrati';
+                }
+
+                if (id && idToLabel[id]) return id;
+
+                const lowerTitle = (act.title || '').toLowerCase();
+                for (const [cfgId, label] of Object.entries(idToLabel)) {
+                    if (lowerTitle === label.toLowerCase()) return cfgId;
+                }
+                // Fallback by title includes for Tadarus/Qur'an
+                if (lowerTitle.includes('quran') || lowerTitle.includes('qur\'an')) return 'alquran';
+                if (lowerTitle.includes('hijrati') || lowerTitle.includes('iqro')) return 'hijrati';
+                if (lowerTitle.includes('literasi') || lowerTitle.includes('baca')) return 'literasi';
+
+                // Map Ramadan variants to the standard id
+                if (id === 'custom_1771412723311' || lowerTitle.includes('ramadan') || lowerTitle.includes('ramadhan')) {
+                    return 'puasa_ramadhan';
+                }
+
+                return id;
+            };
+
+            // 3c. Build ordered activity columns from selected activities
+            const selectedIds = (config.selectedActivities || []).map(id => String(id).toLowerCase());
+            const orderedColumns = [];
+            allCats.forEach(cat => {
+                cat.items.forEach(item => {
+                    const lowId = String(item.id).toLowerCase();
+                    if (selectedIds.includes(lowId)) {
+                        orderedColumns.push({ id: lowId, label: item.label });
+                    }
+                });
+            });
+
+            // 3d. Filter & count only verified activities per activity per student
+            const summaryMap = {};
+            classStudents.forEach(s => {
+                const actCounts = {};
+                orderedColumns.forEach(col => { actCounts[col.id] = 0; });
+                summaryMap[s.id] = {
+                    name: s.name,
+                    totalVerified: 0,
+                    totalPoints: 0,
+                    actCounts
+                };
+            });
+
+            (rawActivities || []).forEach(act => {
+                const student = summaryMap[act.student_id];
+                if (!student) return;
+                // Only count verified/approved
+                if (!['Disetujui', 'Terverifikasi'].includes(act.status)) return;
+
+                // Count only if it matches a selected activity column
+                const actId = resolveActivityId(act);
+                if (actId && student.actCounts[actId] !== undefined) {
+                    student.actCounts[actId] += 1;
+                    student.totalVerified += 1;
+                    student.totalPoints += (act.points || 0);
+                }
+            });
+
+
+            // 5. Build single Rekap sheet
+            const formatDate = (d) => {
+                const [y, m, dd] = d.split('-');
+                return `${dd}/${m}/${y}`;
+            };
+            const periode = `${formatDate(config.startDate)} - ${formatDate(config.endDate)}`;
+
+            const excelData = classStudents.map((s) => {
+                const sum = summaryMap[s.id];
+                const row = {
+                    "No": 0, // Placeholder, will be set after sorting
+                    "Nama Lengkap": sum.name,
+                    "Kelas": selectedClass,
+                    "Periode": periode,
+                };
+                // Dynamic activity columns
+                orderedColumns.forEach(col => {
+                    row[col.label] = sum.actCounts[col.id] || 0;
+                });
+                // Summary columns at the end
+                row["Terverifikasi"] = sum.totalVerified;
+                // Total semua kegiatan = sum of all individual activity counts
+                const totalKegiatan = orderedColumns.reduce((acc, col) => acc + (sum.actCounts[col.id] || 0), 0);
+                row["Total Kegiatan"] = totalKegiatan;
+                row["Total Poin"] = sum.totalPoints;
+                return row;
+            });
+
+            // Sort by Total Poin (Highest to Lowest)
+            excelData.sort((a, b) => b["Total Poin"] - a["Total Poin"]);
+
+            // Re-assign "No" after sorting
+            excelData.forEach((row, index) => {
+                row["No"] = index + 1;
+            });
+
+            const ws = XLSX.utils.json_to_sheet(excelData);
+            // Column widths: No, Nama, Kelas, ...activities, Terverifikasi, Total Poin
+            const colWidths = [{ wch: 5 }, { wch: 30 }, { wch: 10 }, { wch: 26 }];
+            orderedColumns.forEach(() => colWidths.push({ wch: 16 }));
+            colWidths.push({ wch: 14 }); // Terverifikasi
+            colWidths.push({ wch: 15 }); // Total Kegiatan
+            colWidths.push({ wch: 12 }); // Total Poin
+            ws['!cols'] = colWidths;
+
+            // 6. Create workbook
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, ws, 'Rekap Kelas');
+
+            // Build readable date range for filename
+            const startDateObj = new Date(config.startDate);
+            const endDateObj = new Date(config.endDate);
+            const formatFilenameDate = (date) => `${String(date.getDate()).padStart(2, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
+            const periodStr = `${formatFilenameDate(startDateObj)} sd ${formatFilenameDate(endDateObj)}`;
+
+            const filename = `Rekap Point Jinga Lail ${selectedClass} (${periodStr}).xlsx`;
+            XLSX.writeFile(workbook, filename);
+            showToast("Berhasil mengunduh laporan!", "success");
+
+        } catch (error) {
+            console.error("Export error:", error);
+            showToast("Gagal mengekspor data", "error");
+        }
     };
 
     if (!user) return null;

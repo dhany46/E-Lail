@@ -319,13 +319,30 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
         const semesterEnd = month >= 6 ? `${year}-12-31` : `${year}-06-30`;
 
         const [pointsResult, pendingCountResult] = await Promise.all([
-            supabase
-                .from('activities')
-                .select('student_id, points')
-                .in('student_id', studentIds)
-                .in('status', ['Disetujui', 'Terverifikasi'])
-                .gte('activity_date', semesterStart)
-                .lte('activity_date', semesterEnd),
+            // Paginated fetch to bypass Supabase 1000-row limit
+            (async () => {
+                const PAGE_SIZE = 1000;
+                let allData = [];
+                let from = 0;
+                let hasMore = true;
+                while (hasMore) {
+                    const { data, error } = await supabase
+                        .from('activities')
+                        .select('student_id, points')
+                        .in('student_id', studentIds)
+                        .in('status', ['Disetujui', 'Terverifikasi'])
+                        .gte('activity_date', semesterStart)
+                        .lte('activity_date', semesterEnd)
+                        .order('id', { ascending: true })
+                        .range(from, from + PAGE_SIZE - 1);
+                    if (error) return { data: null, error };
+                    const rows = data || [];
+                    allData = allData.concat(rows);
+                    hasMore = rows.length === PAGE_SIZE;
+                    from += PAGE_SIZE;
+                }
+                return { data: allData, error: null };
+            })(),
             supabase
                 .from('activities')
                 .select('student_id, created_at')

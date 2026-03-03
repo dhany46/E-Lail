@@ -18,6 +18,16 @@
 
 const changelog = [
     {
+        version: "1.5.7",
+        date: "2026-03-04",
+        title: "Optimasi Export & Akurasi Data",
+        changes: {
+            added: ["Sorting poin tertinggi & kolom Periode di Excel"],
+            fixed: ["Filter tanggal GMT+7, limit 1000 baris, & mapping ID lama (Qur'an/Ramadan)"],
+            improved: ["Akurasi hitung poin & format nama file export baru"],
+        },
+    },
+    {
         version: "1.5.6",
         date: "2026-02-21",
         title: "Perbaikan Interaktivitas Running Text",

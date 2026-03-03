@@ -11,17 +11,25 @@ const ExportConfigModal = ({ isOpen, onClose, onExport }) => {
         // Format to YYYY-MM-DD manually to avoid timezone shift
         return `${firstDay.getFullYear()}-${String(firstDay.getMonth() + 1).padStart(2, '0')}-01`;
     });
-    const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+    const [endDate, setEndDate] = useState(() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    });
 
     // Categories selection
     const [categories, setCategories] = useState([]);
-    const [selectedCategories, setSelectedCategories] = useState([]);
+    const [selectedActivities, setSelectedActivities] = useState([]);
 
     useEffect(() => {
         if (isOpen) {
-            const cats = getAllWorshipCategories().map(c => ({ id: c.id, title: c.title }));
-            setCategories(cats);
-            setSelectedCategories(cats.map(c => c.id)); // Default select all
+            // Get all categories with their internal items 
+            const allCats = getAllWorshipCategories(true); // include archived for export config so all points can match app
+
+            setCategories(allCats);
+
+            // Default select all individual activity IDs
+            const allActivityIds = allCats.flatMap(cat => cat.items.map(item => item.id));
+            setSelectedActivities(allActivityIds);
 
             requestAnimationFrame(() => setIsVisible(true));
         } else {
@@ -36,17 +44,33 @@ const ExportConfigModal = ({ isOpen, onClose, onExport }) => {
         setTimeout(onClose, 300);
     };
 
-    const toggleCategory = (id) => {
-        setSelectedCategories(prev =>
-            prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
+    const toggleActivity = (id) => {
+        setSelectedActivities(prev =>
+            prev.includes(id) ? prev.filter(a => a !== id) : [...prev, id]
         );
+    };
+
+    const toggleCategoryGroup = (catId, items) => {
+        const itemIds = items.map(item => item.id);
+        const allSelected = itemIds.every(id => selectedActivities.includes(id));
+
+        setSelectedActivities(prev => {
+            if (allSelected) {
+                // Remove all from this category
+                return prev.filter(id => !itemIds.includes(id));
+            } else {
+                // Add all from this category that aren't already selected
+                const newSelections = new Set([...prev, ...itemIds]);
+                return Array.from(newSelections);
+            }
+        });
     };
 
     const handleExport = () => {
         onExport({
             startDate,
             endDate,
-            selectedCategories,
+            selectedActivities,
             exportType: 'summary' // Mandatory summary format as requested
         });
         handleClose();
@@ -112,31 +136,92 @@ const ExportConfigModal = ({ isOpen, onClose, onExport }) => {
                     </div>
 
                     {/* Category Selection Section */}
-                    <div className="space-y-3">
-                        <label className="text-[10px] sm:text-xs font-bold text-slate-500 flex items-center gap-2 uppercase tracking-wider">
-                            <FaFilter className="text-emerald-500" />
-                            Pilih Kategori Ibadah
-                        </label>
-                        <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
-                            {categories.map(cat => (
-                                <button
-                                    key={cat.id}
-                                    onClick={() => toggleCategory(cat.id)}
-                                    className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between group ${selectedCategories.includes(cat.id)
-                                        ? 'bg-emerald-50 border-emerald-200 shadow-sm'
-                                        : 'bg-white border-slate-100 hover:border-slate-200'
-                                        }`}
-                                >
-                                    <span className={`text-[10px] sm:text-[11px] font-bold ${selectedCategories.includes(cat.id) ? 'text-emerald-700' : 'text-slate-600'}`}>
-                                        {cat.title}
-                                    </span>
-                                    {selectedCategories.includes(cat.id) && (
-                                        <div className="size-4 bg-emerald-500 rounded-full flex items-center justify-center animate-scale-in">
-                                            <FaCheck className="text-[8px] text-white" />
+                    <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                            <label className="text-[10px] sm:text-xs font-bold text-slate-500 flex items-center gap-2 uppercase tracking-wider">
+                                <FaFilter className="text-emerald-500" />
+                                Pilih Detail Ibadah
+                            </label>
+
+                            <button
+                                onClick={() => {
+                                    const allIds = categories.flatMap(c => c.items.map(i => i.id));
+                                    if (selectedActivities.length === allIds.length) {
+                                        setSelectedActivities([]);
+                                    } else {
+                                        setSelectedActivities(allIds);
+                                    }
+                                }}
+                                className="text-[10px] sm:text-[11px] font-bold text-blue-500 hover:text-blue-700 transition-colors"
+                            >
+                                {selectedActivities.length > 0 ? 'Batalkan Semua' : 'Pilih Semua'}
+                            </button>
+                        </div>
+
+                        <div className="space-y-4">
+                            {categories.map((cat) => {
+                                const catItemIds = cat.items.map(i => i.id);
+                                const isAllCatSelected = catItemIds.length > 0 && catItemIds.every(id => selectedActivities.includes(id));
+                                const isSomeCatSelected = catItemIds.some(id => selectedActivities.includes(id)) && !isAllCatSelected;
+
+                                return (
+                                    <div key={cat.id} className="bg-white border text-left border-slate-100 rounded-2xl overflow-hidden shadow-sm">
+                                        {/* Category Header */}
+                                        <div
+                                            onClick={() => toggleCategoryGroup(cat.id, cat.items)}
+                                            className={`p-3 sm:p-3.5 border-b border-slate-100 flex items-center justify-between cursor-pointer transition-colors ${isAllCatSelected ? 'bg-emerald-50/50' : 'hover:bg-slate-50'
+                                                }`}
+                                        >
+                                            <div className="flex items-center gap-2.5">
+                                                <div className={`size-7 sm:size-8 rounded-lg flex items-center justify-center ${cat.color} bg-opacity-10 text-${cat.color.split('-')[1]}-600`}>
+                                                    {cat.Icon && <cat.Icon className="text-xs sm:text-sm" />}
+                                                </div>
+                                                <span className={`text-[11px] sm:text-xs font-bold ${isAllCatSelected ? 'text-emerald-800' : 'text-slate-700'}`}>
+                                                    {cat.title}
+                                                </span>
+                                            </div>
+
+                                            <div className={`size-5 rounded-md flex items-center justify-center transition-all ${isAllCatSelected ? 'bg-emerald-500 text-white' :
+                                                isSomeCatSelected ? 'bg-emerald-200 text-emerald-700' : 'bg-slate-100 border border-slate-200 text-transparent'
+                                                }`}>
+                                                {isAllCatSelected && <FaCheck className="text-[8px]" />}
+                                                {isSomeCatSelected && <div className="w-2 h-0.5 bg-current rounded-full" />}
+                                            </div>
                                         </div>
-                                    )}
-                                </button>
-                            ))}
+
+                                        {/* Individual Activities in Grid */}
+                                        <div className="p-3 grid grid-cols-2 gap-2 bg-slate-50/30">
+                                            {cat.items.map(item => {
+                                                const isSelected = selectedActivities.includes(item.id);
+                                                return (
+                                                    <button
+                                                        key={item.id}
+                                                        onClick={() => toggleActivity(item.id)}
+                                                        className={`p-2 sm:p-2.5 rounded-xl border text-left transition-all flex items-center justify-between group ${isSelected
+                                                            ? 'bg-white border-emerald-300 shadow-sm ring-1 ring-emerald-100'
+                                                            : 'bg-white border-slate-100 hover:border-slate-200'
+                                                            }`}
+                                                    >
+                                                        <div className="flex items-center gap-2 truncate">
+                                                            <div className={`size-5 sm:size-6 rounded-md flex items-center justify-center shrink-0 ${isSelected ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'
+                                                                }`}>
+                                                                {item.Icon && <item.Icon className="text-[10px]" />}
+                                                            </div>
+                                                            <span className={`text-[9px] sm:text-[10px] font-bold truncate ${isSelected ? 'text-slate-800' : 'text-slate-500'
+                                                                }`}>
+                                                                {item.label}
+                                                            </span>
+                                                        </div>
+                                                        {isSelected && (
+                                                            <FaCheck className="text-emerald-500 text-[8px] sm:text-[9px] shrink-0 ml-1 animate-scale-in" />
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
                 </div>
@@ -151,7 +236,7 @@ const ExportConfigModal = ({ isOpen, onClose, onExport }) => {
                     </button>
                     <button
                         onClick={handleExport}
-                        disabled={selectedCategories.length === 0}
+                        disabled={selectedActivities.length === 0}
                         className="flex-1 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm text-white bg-blue-600 hover:bg-blue-700 shadow-lg sm:shadow-xl shadow-blue-200 transition-all active:scale-[0.98] disabled:opacity-50 disabled:bg-slate-300 disabled:shadow-none flex items-center justify-center gap-2"
                     >
                         <FaDownload className="text-[10px] sm:text-xs" />
