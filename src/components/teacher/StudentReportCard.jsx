@@ -100,8 +100,10 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast, isSyncing }) => {
     const handleConfirmReject = () => {
         setShowRejectModal(false);
         setIsRejecting(true);
-        setIsExiting(true);
-        setTimeout(() => onReject(activity.id), 400);
+        if (isPending) {
+            setIsExiting(true);
+        }
+        setTimeout(() => onReject(activity.id, activity.status), isPending ? 400 : 0);
     };
 
     return (
@@ -178,11 +180,24 @@ const ActivityItem = ({ activity, onVerify, onReject, isLast, isSyncing }) => {
                             </button>
                         </div>
                     ) : (
-                        <span className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold flex items-center gap-1.5 border ${activity.status === 'Ditolak' ? 'bg-red-50 text-red-600 border-red-100/30' : 'bg-emerald-50 text-emerald-600 border-emerald-100/30'}`}>
-                            {activity.status === 'Disetujui' ? <FaCheckDouble className="text-[9px]" /> : <FaTimes className="text-[9px]" />}
-                            {activity.status === 'Disetujui' ? 'TERVERIFIKASI' : activity.status.toUpperCase()}
-                            {isSyncing && <FaSpinner className="animate-spin ml-1" />}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            {activity.status === 'Disetujui' && (
+                                <button
+                                    onClick={handleRejectClick}
+                                    disabled={isRejecting || isSyncing}
+                                    className="px-2 py-1 rounded-lg font-bold text-[10px] transition-all flex items-center gap-1 bg-red-50/40 text-red-600 hover:bg-red-500 hover:text-white border border-red-100/30"
+                                    title="Batalkan Verifikasi (Tolak)"
+                                >
+                                    <FaTimes className="text-[9px]" />
+                                    <span>Tolak</span>
+                                </button>
+                            )}
+                            <span className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold flex items-center gap-1.5 border ${activity.status === 'Ditolak' ? 'bg-red-50 text-red-600 border-red-100/30' : 'bg-emerald-50 text-emerald-600 border-emerald-100/30'}`}>
+                                {activity.status === 'Disetujui' ? <FaCheckDouble className="text-[9px]" /> : <FaTimes className="text-[9px]" />}
+                                {activity.status === 'Disetujui' ? 'TERVERIFIKASI' : activity.status.toUpperCase()}
+                                {isSyncing && <FaSpinner className="animate-spin ml-1" />}
+                            </span>
+                        </div>
                     )}
                 </div>
             </div>
@@ -252,8 +267,8 @@ const StudentReportCard = ({
         }
     };
 
-    const handleLocalReject = async (id) => {
-        const success = await onReject(id);
+    const handleLocalReject = async (id, currentStatus) => {
+        const success = await onReject(id, currentStatus);
         if (success) {
             setLocalActivities(prev => prev.map(a => a.id === id ? { ...a, status: 'Ditolak' } : a));
         }

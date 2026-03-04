@@ -270,7 +270,7 @@ const ReportManagementMobile = () => {
         }
     };
 
-    const handleReject = async (reportId, studentId) => {
+    const handleReject = async (reportId, studentId, currentStatus = 'Menunggu') => {
         setProcessingIds(prev => new Set(prev).add(reportId));
         const prevCounts = counts;
 
@@ -278,15 +278,21 @@ const ReportManagementMobile = () => {
             const success = await updateActivity(reportId, { status: 'Ditolak', verified_by: getVerifierName() });
             if (!success) throw new Error("Server failed");
 
-            setCounts(prev => ({ ...prev, pending: Math.max(0, prev.pending - 1) }));
+            if (currentStatus === 'Menunggu') {
+                setCounts(prev => ({ ...prev, pending: Math.max(0, prev.pending - 1) }));
 
-            const student = students.find(s => s.id === studentId);
-            if (student) {
-                const newCount = (student.pendingCount || 1) - 1;
-                student.pendingCount = newCount;
-                if (newCount === 0 && filterStatus === 'pending') {
-                    triggerExitAnimation(studentId);
-                }
+                setStudents(prev => prev.map(s => {
+                    if (s.id === studentId) {
+                        const newCount = Math.max(0, (s.pendingCount || 1) - 1);
+                        if (newCount === 0 && filterStatus === 'pending') {
+                            triggerExitAnimation(studentId);
+                        }
+                        return { ...s, pendingCount: newCount };
+                    }
+                    return s;
+                }));
+            } else if (currentStatus === 'Disetujui') {
+                clearLeaderboardCache();
             }
 
             return true;
@@ -708,7 +714,7 @@ const ReportManagementMobile = () => {
                                         student={group.student}
                                         activities={[]}
                                         onVerify={(id) => handleVerify(id, group.student.id)}
-                                        onReject={(id) => handleReject(id, group.student.id)}
+                                        onReject={(id, currentStatus) => handleReject(id, group.student.id, currentStatus)}
                                         onVerifyAll={(ids) => handleVerifyAll(ids, group.student.id)}
                                         isExpanded={expandedStudentId === group.student.id}
                                         onToggle={() => setExpandedStudentId(prev => prev === group.student.id ? null : group.student.id)}

@@ -406,6 +406,16 @@ const DashboardMobile = ({ activities, stats, studentInfo }) => {
         loadFromDB();
     }, []);
 
+    // Derived notification data from activities prop
+    const notificationData = React.useMemo(() => {
+        if (!activities) return [];
+        return activities.filter(a =>
+            a.status === 'Terverifikasi' ||
+            a.status === 'Disetujui' ||
+            a.status === 'Ditolak'
+        );
+    }, [activities]);
+
     return (
         <div className="h-screen bg-[#F8FAFC] font-sans relative overflow-hidden notranslate" translate="no">
             <NiatPuasaModal />
@@ -413,7 +423,7 @@ const DashboardMobile = ({ activities, stats, studentInfo }) => {
             <div className="h-full relative overflow-y-auto scrollbar-hide">
                 <div className="min-h-full pb-40">
                     <div className="relative z-50">
-                        <StudentHeader user={studentInfo} variant="dashboard" semesterLabel={stats?.semesterLabel} academicYearLabel={stats?.academicYearLabel} />
+                        <StudentHeader user={studentInfo} verifiedActivities={notificationData} variant="dashboard" semesterLabel={stats?.semesterLabel} academicYearLabel={stats?.academicYearLabel} />
                     </div>
                     <div className="relative z-40 mt-1 mb-2">
                         <RunningText messages={infoMessages} speed={broadcastSpeed} />
