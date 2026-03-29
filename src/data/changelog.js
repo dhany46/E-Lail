@@ -18,9 +18,9 @@
 
 const changelog = [
     {
-        version: "1.6.0",
+        version: "1.6.1",
         date: "2026-03-29",
-        title: "Pembaruan Fitur Utama",
+        title: "Pembaruan Utama & Pembersihan Ramadan",
         changes: {
             added: [
                 "Fitur Notifikasi Pembaruan otomatis saat login",
@@ -28,7 +28,9 @@ const changelog = [
             ],
             fixed: [],
             improved: [
-                "Optimalisasi Leaderboard: Sistem reset poin siswa bulanan dan penambahan filter kategori",
+                "Penonaktifan fitur Ramadan (Input Puasa, Tarawih, Witir, & Pengingat Niat) untuk menyambut bulan Syawal.",
+                "Optimalisasi Leaderboard: Sistem reset poin siswa bulanan dan penambahan filter kategori.",
+                "Optimalisasi performa loading konfigurasi ibadah.",
             ],
         },
     },

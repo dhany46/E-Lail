@@ -149,7 +149,7 @@ export const DEFAULT_CATEGORIES = [
             { id: 'asar', label: 'Asar', points: 20, defaultTime: '15:30', subCategory: 'Salat Wajib' },
             { id: 'magrib', label: 'Magrib', points: 20, defaultTime: '18:10', subCategory: 'Salat Wajib' },
             { id: 'isya', label: 'Isya', points: 20, defaultTime: '19:25', subCategory: 'Salat Wajib' },
-            { id: 'puasa_ramadhan', label: 'Puasa Ramadan', points: 10, placeholder: 'Puasa penuh atau tidak?', subCategory: 'Puasa Ramadan' },
+            { id: 'puasa_ramadhan', label: 'Puasa Ramadan', points: 10, placeholder: 'Puasa penuh atau tidak?', subCategory: 'Puasa Ramadan', isHidden: true },
         ]
     },
     {
@@ -161,8 +161,8 @@ export const DEFAULT_CATEGORIES = [
             { id: 'dhuha', label: 'Salat Duha', points: 15, placeholder: 'Berapa rakaat?' },
             { id: 'tahajud', label: 'Salat Tahajud', points: 20, placeholder: 'Berapa rakaat?' },
             { id: 'rawatib', label: 'Salat Rawatib', points: 10, placeholder: "Qabliah atau Ba'diah?" },
-            { id: 'tarawih', label: 'Salat Tarawih', points: 10, placeholder: 'Berapa rakaat tarawihnya?', subCategory: 'Salat Ramadan' },
-            { id: 'witir', label: 'Salat Witir', points: 10, placeholder: 'Berapa rakaat witirnya?', subCategory: 'Salat Ramadan' },
+            { id: 'tarawih', label: 'Salat Tarawih', points: 10, placeholder: 'Berapa rakaat tarawihnya?', subCategory: 'Salat Ramadan', isHidden: true },
+            { id: 'witir', label: 'Salat Witir', points: 10, placeholder: 'Berapa rakaat witirnya?', subCategory: 'Salat Ramadan', isHidden: true },
             { id: 'senin_kamis', label: 'Puasa Senin / Kamis', points: 30, placeholder: 'Senin atau Kamis?' },
             { id: 'daud', label: 'Puasa Daud', points: 40, placeholder: 'Hari ke berapa?' },
         ]
@@ -391,7 +391,7 @@ export const getWorshipCategories = (includeArchived = false) => {
             .filter(cat => !cat.isArchived)
             .map(cat => ({
                 ...cat,
-                items: cat.items.filter(item => !item.isArchived)
+                items: cat.items.filter(item => !item.isArchived && !item.isHidden)
             }));
     }
 
@@ -406,7 +406,7 @@ export const getPrayers = () => {
     if (!wajibCat) return [];
 
     return wajibCat.items
-        .filter(item => !item.isArchived && item.subCategory !== 'Puasa Ramadan')
+        .filter(item => !item.isArchived && !item.isHidden)
         .map(item => {
             const config = getActivityConfig(item.id);
             return {
@@ -431,7 +431,7 @@ export const getSunnahWorships = () => {
     if (!sunnahCat) return [];
 
     return sunnahCat.items
-        .filter(item => !item.isArchived && item.subCategory !== 'Salat Ramadan')
+        .filter(item => !item.isArchived && !item.isHidden)
         .map(item => {
             const config = getActivityConfig(item.id);
             return {
@@ -455,7 +455,7 @@ export const getAdditionalWorships = () => {
     if (!additionalCat) return [];
 
     return additionalCat.items
-        .filter(item => !item.isArchived && item.subCategory !== 'Puasa Ramadan' && item.subCategory !== 'Salat Ramadan')
+        .filter(item => !item.isArchived && !item.isHidden)
         .map(item => {
             const config = getActivityConfig(item.id);
             return {
@@ -522,8 +522,8 @@ export const getAllWorshipCategories = (includeArchived = false) => {
     return categories.map(cat => {
         const catIcon = cat.icon || getIconById(cat.iconId) || FaStar;
 
-        // Filter items: if includeArchived is false, exclude items with isArchived=true
-        const visibleItems = cat.items.filter(item => includeArchived || !item.isArchived);
+        // Filter items: if includeArchived is false, exclude items with isArchived=true or isHidden=true
+        const visibleItems = cat.items.filter(item => includeArchived || (!item.isArchived && !item.isHidden));
 
         return {
             ...cat,
