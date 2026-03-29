@@ -24,7 +24,9 @@ const changelog = [
         changes: {
             added: [],
             fixed: [],
-            improved: [],
+            improved: [
+                "Menghapus library Vercel Analytics & Speed Insights"
+            ],
         },
     },
     {

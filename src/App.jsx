@@ -4,8 +4,6 @@ import { ToastProvider } from './context/ui/ToastContext';
 import { AuthProvider, useAuth } from './context/auth/AuthContext';
 import { RefreshProvider } from './context/ui/RefreshContext';
 import { initializeConfig } from './services/storage/repositories/configRepository';
-import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/react";
 import './index.css';
 
 // Eagerly load critical components
@@ -107,8 +105,6 @@ function App() {
             <InstallPromptBanner />
 
             <Router>
-              <Analytics debug={false} />
-              <SpeedInsights debug={false} />
               <Suspense fallback={<PwaLoading />}>
                 <Routes>
                   <Route path="/login" element={<Login />} />
