@@ -8,7 +8,6 @@ import { getActivityConfig as getIconConfig, getColorById } from '../../../utils
 import RunningText from '../../../components/student/dashboard/RunningText';
 import { ConfigRepositorySync, initializeConfig } from '../../../services/storage/repositories/configRepository';
 import NiatPuasaModal from '../../../components/student/dashboard/NiatPuasaModal';
-import PrayerCountdown from '../../../components/student/dashboard/PrayerCountdown';
 // import PullToRefresh from '../../../components/ui/PullToRefresh'; // Removed as global layout handles P2R
 
 // --- Sub-Components ---
@@ -107,8 +106,6 @@ const PointsCard = ({ totalPoints, semesterLabel, academicYearLabel }) => {
                     <span className="text-[9px] text-blue-100">{pointsInLevel} / {pointsNeeded} ke level berikutnya</span>
                     <span className="text-[9px] text-blue-100 font-bold">{Math.round(progressPercent)}%</span>
                 </div>
-
-                <PrayerCountdown />
             </div>
         </div>
     );
