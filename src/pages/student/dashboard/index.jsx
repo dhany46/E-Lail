@@ -99,15 +99,7 @@ const Dashboard = () => {
             a.status !== 'Ditolak'
         ).length;
 
-        return {
-            totalPoints, // Now stores Semester Verified Points
-            todayPoints, // Today Verified Points
-            pendingCount,
-            todayCount, // Today Reported Count (Progress)
-            targetDaily: getAppConfig().dailyTarget,
-            semesterLabel,
-            academicYearLabel
-        };
+        const currentMonth = todayNow.getMonth(); const currentYear = todayNow.getFullYear(); const monthlyActivities = activities.filter(a => { const date = new Date(a.rawDate); return date.getMonth() === currentMonth && date.getFullYear() === currentYear && (a.status === 'Terverifikasi' || a.status === 'Disetujui'); }); const monthlyPoints = monthlyActivities.reduce((sum, a) => sum + a.points, 0); return { totalPoints, monthlyPoints, todayPoints, pendingCount, todayCount, targetDaily: getAppConfig().dailyTarget, semesterLabel, academicYearLabel, monthLabel: new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(todayNow) };
     }, [activities]);
 
     const props = {
@@ -124,3 +116,4 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
+

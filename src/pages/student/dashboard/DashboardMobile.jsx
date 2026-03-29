@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaHourglassHalf, FaCheckCircle, FaStar, FaTimesCircle } from "react-icons/fa";
+import { FaHourglassHalf, FaCheckCircle, FaStar, FaTimesCircle, FaRocket, FaMosque, FaLightbulb as FaLantern, FaSchool, FaCloud, FaSun } from "react-icons/fa";
 import StudentHeader from '../../../components/student/header/StudentHeader';
+import islamicKidsBg from '../../../assets/images/islamic_kids_dashboard_bg.png';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { getActivityDisplayConfig } from '../../../services/activityService.jsx';
 import { getActivityConfig as getIconConfig, getColorById } from '../../../utils/worshipConfig';
@@ -13,10 +14,13 @@ import NiatPuasaModal from '../../../components/student/dashboard/NiatPuasaModal
 // --- Sub-Components ---
 
 // Total Poin Card - Blue gradient with badge and level progress
-const PointsCard = ({ totalPoints, semesterLabel, academicYearLabel }) => {
+const PointsCard = ({ totalPoints, monthlyPoints, semesterLabel, academicYearLabel, monthLabel }) => {
+    const [view, setView] = useState('monthly'); // 'monthly' or 'semester'
     const levelThresholds = [0, 100, 300, 600, 1000, 1500];
     const levelNames = ['Pemula', 'Rajin', 'Bintang Ibadah', 'Mujahid', 'Hafidz Cilik', 'Master'];
     const [isAnimating, setIsAnimating] = useState(true);
+
+    const activePoints = view === 'semester' ? totalPoints : monthlyPoints;
 
     useEffect(() => {
         const timer = setTimeout(() => setIsAnimating(false), 5500);
@@ -25,7 +29,7 @@ const PointsCard = ({ totalPoints, semesterLabel, academicYearLabel }) => {
 
     let currentLevel = 0;
     for (let i = levelThresholds.length - 1; i >= 0; i--) {
-        if (totalPoints >= levelThresholds[i]) {
+        if (activePoints >= levelThresholds[i]) {
             currentLevel = i;
             break;
         }
@@ -34,77 +38,135 @@ const PointsCard = ({ totalPoints, semesterLabel, academicYearLabel }) => {
     const levelName = levelNames[currentLevel];
     const currentThreshold = levelThresholds[currentLevel];
     const nextThreshold = levelThresholds[Math.min(currentLevel + 1, levelThresholds.length - 1)];
-    const pointsInLevel = totalPoints - currentThreshold;
+    const pointsInLevel = activePoints - currentThreshold;
     const pointsNeeded = nextThreshold - currentThreshold;
     const progressPercent = pointsNeeded > 0 ? Math.min((pointsInLevel / pointsNeeded) * 100, 100) : 100;
 
+    // --- Points Counting Animation ---
+    const [displayPoints, setDisplayPoints] = useState(0);
+    useEffect(() => {
+        let start = 0;
+        const end = activePoints;
+        if (start === end) {
+            setDisplayPoints(end);
+            return;
+        }
+
+        let totalDuration = 1000; // 1 second animation
+        let startTime = null;
+
+        const animate = (timestamp) => {
+            if (!startTime) startTime = timestamp;
+            const progress = timestamp - startTime;
+            const percentage = Math.min(progress / totalDuration, 1);
+            
+            // Easing function (outQuart) for smoother finish
+            const easedPercentage = 1 - Math.pow(1 - percentage, 4);
+            const currentCount = Math.floor(easedPercentage * end);
+            
+            setDisplayPoints(currentCount);
+
+            if (percentage < 1) {
+                requestAnimationFrame(animate);
+            }
+        };
+
+        requestAnimationFrame(animate);
+    }, [activePoints]);
+
     return (
-        <div className="bg-blue-600 rounded-[28px] p-5 sm:p-6 text-white shadow-xl relative overflow-hidden group">
-            {/* Solid Dynamic Base Gradient */}
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 transition-opacity duration-1000 group-hover:opacity-90"></div>
-
-            {/* Glowing Orbs for Fluid Depth */}
-            <div className="absolute -top-12 -right-12 w-[220px] h-[220px] bg-gradient-to-bl from-cyan-300/40 to-transparent rounded-full blur-[40px] pointer-events-none"></div>
-            <div className="absolute -bottom-16 -left-16 w-[200px] h-[200px] bg-gradient-to-tr from-white/20 to-transparent rounded-full blur-[30px] pointer-events-none"></div>
-            <div className="absolute top-1/2 left-[30%] w-[120px] h-[120px] bg-indigo-400/40 rounded-full blur-2xl animate-pulse pointer-events-none" style={{ animationDuration: '5s' }}></div>
-
-            {/* Premium Dotted Pattern Mesh Overlay */}
-            <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 1.5px 1.5px, white 2px, transparent 0)', backgroundSize: '18px 18px', backgroundPosition: '0 0' }}></div>
-
-            {/* Glossy Diagonal Light Streaks (Glassmorphism highlight) */}
-            <div className="absolute -top-10 right-[15%] w-[80px] h-[250px] bg-gradient-to-b from-white/10 to-transparent skew-x-[25deg] blur-md pointer-events-none"></div>
-            <div className="absolute top-[20%] -left-10 w-[60px] h-[150px] bg-white/5 -skew-x-[20deg] blur-md pointer-events-none"></div>
-
-            {/* Gamified Sparkles */}
-            <div className="absolute top-8 right-12 text-[1.4rem] opacity-60 rotate-[15deg] pointer-events-none animate-pulse" style={{ animationDuration: '2.5s' }}>✨</div>
-            <div className="absolute top-[45%] right-4 text-[0.9rem] opacity-40 -rotate-12 pointer-events-none animate-pulse" style={{ animationDuration: '3s', animationDelay: '1s' }}>✦</div>
-            <div className="absolute bottom-1/3 left-6 text-[1.2rem] opacity-30 rotate-[40deg] pointer-events-none animate-bounce" style={{ animationDuration: '4s', animationDelay: '0.5s' }}>✦</div>
-
-            {/* Large Thematic Decoration behind the Semester Badge */}
-            <div className="absolute top-1 right-2 opacity-[0.14] text-[140px] leading-none pointer-events-none select-none -rotate-[20deg]">
-                🌙
+        <div className="bg-emerald-800 rounded-3xl p-5 text-white shadow-xl relative overflow-hidden">
+            {/* Immersive 3D Illustration Background - Fixed Right-Side Cropping */}
+            <div className="absolute inset-0 z-0 pointer-events-none select-none">
+                <img
+                    src={islamicKidsBg}
+                    alt="Background"
+                    className="w-full h-full object-cover object-right opacity-90 transition-all duration-700"
+                />
+                {/* Master Gradient Overlay - Ensured clear safe zone for text */}
+                <div className="absolute inset-0 bg-gradient-to-r from-emerald-950 via-emerald-900/50 to-emerald-900/10"></div>
             </div>
 
-            <div className="relative z-10">
-                <div className="flex justify-between items-center">
-                    <div className="flex flex-col justify-center">
-                        <p className="text-[12px] text-blue-50 font-bold mb-0.5 tracking-wide">Total Poin Kamu</p>
-                        <h1 className="text-[38px] font-black text-white flex items-center gap-1.5 leading-none shrink-0 drop-shadow-md pb-[2px]">
-                            {totalPoints.toLocaleString()} <span className="text-amber-300 text-[28px] drop-shadow-md pb-1">★</span>
-                        </h1>
+            {/* Subtle Floating Sparkles over the Image */}
+            <div className="absolute top-1/2 right-12 text-white/40 animate-pulse z-10">✨</div>
+            <div className="absolute bottom-1/4 right-35 text-yellow-200/10 animate-bounce z-10" style={{ animationDuration: '3s' }}>⭐</div>
+
+
+
+
+            <div className="relative z-10 flex flex-col h-full">
+                {/* View Toggle - Compact Native Style */}
+                <div className="flex justify-between items-start mb-2 relative z-10">
+                    <div className="flex p-0.5 bg-black/30 backdrop-blur-md rounded-xl border border-white/5 shadow-inner">
+                        <button
+                            onClick={() => setView('monthly')}
+                            className={`px-3 py-1 rounded-lg text-[9px] font-bold transition-all duration-300 ${view === 'monthly' ? 'bg-white text-emerald-900 shadow-md scale-105' : 'text-white/70 hover:text-white'}`}
+                        >
+                            BULANAN
+                        </button>
+                        <button
+                            onClick={() => setView('semester')}
+                            className={`px-3 py-1 rounded-lg text-[9px] font-bold transition-all duration-300 ${view === 'semester' ? 'bg-white text-emerald-900 shadow-md scale-105' : 'text-white/70 hover:text-white'}`}
+                        >
+                            SEMESTER
+                        </button>
                     </div>
-                    <div className="bg-white/10 backdrop-blur-md px-2 py-1.5 rounded-[10px] border border-white/20 shadow-sm flex items-center gap-1.5 shrink-0 self-start">
-                        <div className={`size-5 rounded-full bg-white/20 flex items-center justify-center border border-white/10 ${isAnimating ? 'animate-bounce' : ''}`}>
-                            <span className="material-symbols-outlined notranslate text-[12px] text-white">school</span>
+
+                    {/* Academic Year Badge - Compact and Native */}
+                    <div className="bg-black/30 backdrop-blur-md px-2 py-1 rounded-xl border border-white/5 shadow-sm flex items-center gap-2">
+                        <div className="size-6 rounded-lg bg-white/10 flex items-center justify-center border border-white/10">
+                            <span className={`material-symbols-outlined notranslate text-sm text-white/90 ${isAnimating ? 'animate-bounce' : ''}`}>school</span>
                         </div>
-                        <div className="flex flex-col justify-center">
-                            <span className="text-[8px] text-white font-extrabold leading-tight">{semesterLabel || 'Semester'}</span>
-                            <span className="text-[9px] font-bold text-blue-100 leading-tight">{academicYearLabel || '-'}</span>
+                        <div className="flex flex-col">
+                            <span className="text-[8px] text-white/50 font-bold leading-none uppercase tracking-tighter">{semesterLabel || 'Semester'}</span>
+                            <span className="text-[10px] font-bold text-white leading-none mt-0.5">{academicYearLabel}</span>
                         </div>
                     </div>
                 </div>
 
-                <div className="mt-2.5 mb-2">
-                    <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-full">
-                        <span className="text-[11px]">🏆</span>
-                        <span className="text-[10px] font-bold text-white">Level: {levelName}</span>
+                {/* Main Content: Points and Label - Compact Native Balance */}
+                <div className="mb-3 relative z-10">
+                    <p className="text-[10px] text-white/70 font-bold mb-0.5 uppercase tracking-widest drop-shadow-sm">
+                        {view === 'semester' ? 'Total Poin Semester' : `Poin Bulan ${monthLabel}`}
+                    </p>
+                    <h1 className="text-4xl font-black text-white flex items-center gap-2.5 drop-shadow-lg">
+                        {displayPoints.toLocaleString()} 
+                        <span className={`text-yellow-400 text-3xl drop-shadow-md transition-all duration-500 ${displayPoints === activePoints ? 'scale-110 rotate-12' : 'scale-100 rotate-0'}`}>
+                            ★
+                        </span>
+                    </h1>
+                </div>
+
+                {/* Level badge - Compact and Functional */}
+                <div className="mb-3.5 relative z-10 w-fit">
+                    <div className="inline-flex items-center gap-2 bg-emerald-950/40 backdrop-blur-xl px-3 py-1.5 rounded-xl border border-white/5 shadow-xl group active:scale-95 transition-all">
+                        <div className="size-5 flex items-center justify-center bg-white/10 rounded-md border border-white/10">
+                            <span className="text-xs filter drop-shadow-sm">🏆</span>
+                        </div>
+                        <span className="text-[9px] font-black text-white tracking-[0.15em] uppercase">LEVEL: {levelName}</span>
                     </div>
                 </div>
 
-                <div className="relative">
-                    <div className="bg-blue-900/30 rounded-full h-2.5 overflow-hidden border border-white/10">
+
+                {/* Progress bar to next level - Darker Track for visibility */}
+                <div className="relative mt-auto">
+                    <div className="bg-black/40 backdrop-blur-sm rounded-full h-3 overflow-hidden border border-white/5 p-[1px] shadow-inner">
                         <div
-                            className="bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-400 h-full rounded-full transition-all duration-700 ease-out"
+                            className="bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-400 h-full rounded-full transition-all duration-1000 ease-out shadow-[0_0_5px_rgba(251,191,36,0.3)]"
                             style={{ width: `${progressPercent}%` }}
                         ></div>
                     </div>
+                    {/* Star indicator at end */}
                     {progressPercent === 100 && (
-                        <div className="absolute -right-1 -top-1.5 text-base animate-bounce">⭐</div>
+                        <div className="absolute -right-1 -top-1.5 text-base animate-bounce drop-shadow-md">⭐</div>
                     )}
                 </div>
-                <div className="flex justify-between items-center mt-1.5">
-                    <span className="text-[9px] text-blue-100">{pointsInLevel} / {pointsNeeded} ke level berikutnya</span>
-                    <span className="text-[9px] text-blue-100 font-bold">{Math.round(progressPercent)}%</span>
+                <div className="flex justify-between items-center mt-2 px-0.5">
+                    <span className="text-[9px] text-white/80 font-bold drop-shadow-sm uppercase tracking-tight">{pointsInLevel} / {pointsNeeded} ke level berikutnya</span>
+                    <div className="flex items-center gap-1 bg-white/20 backdrop-blur-sm px-1.5 py-0.5 rounded-full border border-white/5 shadow-sm">
+                        <span className="text-[9px] text-white font-black">{Math.round(progressPercent)}%</span>
+                        <div className="size-1.5 rounded-full bg-yellow-400 animate-pulse shadow-[0_0_4px_rgba(250,204,21,0.6)]"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -426,7 +488,13 @@ const DashboardMobile = ({ activities, stats, studentInfo }) => {
                         <RunningText messages={infoMessages} speed={broadcastSpeed} />
                     </div>
                     <div className="px-6 space-y-6 relative z-10 pt-4">
-                        <PointsCard totalPoints={stats?.totalPoints || 0} semesterLabel={stats?.semesterLabel} academicYearLabel={stats?.academicYearLabel} />
+                        <PointsCard
+                            totalPoints={stats?.totalPoints || 0}
+                            monthlyPoints={stats?.monthlyPoints || 0}
+                            semesterLabel={stats?.semesterLabel}
+                            academicYearLabel={stats?.academicYearLabel}
+                            monthLabel={stats?.monthLabel}
+                        />
                         <MenuCards stats={stats} activities={activities} />
                         <div className="pb-1">
                             <div className="flex items-center gap-2.5 mb-4">

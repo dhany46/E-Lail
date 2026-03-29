@@ -10,6 +10,7 @@ import './index.css';
 import PwaLoading from './components/ui/common/PwaLoading';
 import InstallPromptBanner from './components/ui/common/InstallPromptBanner';
 import DesktopGate from './components/ui/common/DesktopGate';
+import UpdatePopup from './components/ui/common/UpdatePopup';
 
 
 // Helper: retry dynamic import — fixes chunk load errors after Vercel redeployment
@@ -103,6 +104,7 @@ function App() {
         <RefreshProvider>
           <ToastProvider>
             <InstallPromptBanner />
+            <UpdatePopup />
 
             <Router>
               <Suspense fallback={<PwaLoading />}>

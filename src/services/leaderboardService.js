@@ -89,15 +89,43 @@ const getCurrentSemesterRange = () => {
 };
 
 /**
- * Batch calculate points for ALL students in a single query.
- * Filters by current semester to match student dashboard/profile views.
- * 
- * Old: 470 students × 1 query each = 470 API calls
- * New: 1 single query → group by student_id client-side
+ * Get specific month date range.
+ * @param {number} month - 0-11
+ * @param {number} year 
  */
-const calculateAllStudentPointsBatch = async () => {
+const getMonthRange = (month, year) => {
+    const start = new Date(year, month, 1);
+    const end = new Date(year, month + 1, 0); // Last day of month
+
+    const formatDate = (date) => {
+        const d = new Date(date);
+        let month = '' + (d.getMonth() + 1);
+        let day = '' + d.getDate();
+        const year = d.getFullYear();
+
+        if (month.length < 2) month = '0' + month;
+        if (day.length < 2) day = '0' + day;
+
+        return [year, month, day].join('-');
+    };
+
+    return { start: formatDate(start), end: formatDate(end) };
+};
+
+/**
+ * Batch calculate points for ALL students in a single query.
+ * Filters by specific date range.
+ * 
+ * @param {string} start - ISO Date YYYY-MM-DD
+ * @param {string} end - ISO Date YYYY-MM-DD
+ */
+const calculateAllStudentPointsBatch = async (start, end) => {
     try {
-        const { start, end } = getCurrentSemesterRange();
+        if (!start || !end) {
+            const range = getCurrentSemesterRange();
+            start = range.start;
+            end = range.end;
+        }
 
         // 1. Try RPC (fastest — single query, GROUP BY on server)
         const { data: rpcData, error: rpcError } = await supabase
@@ -161,10 +189,14 @@ const calculateAllStudentPointsBatch = async () => {
  * is not found in the batch result, e.g. for currentUser lookup).
  * Uses same semester filter as batch function for consistency.
  */
-const calculateActualPoints = async (studentId) => {
+const calculateActualPoints = async (studentId, start, end) => {
     if (!studentId) return 0;
     try {
-        const { start, end } = getCurrentSemesterRange();
+        if (!start || !end) {
+            const range = getCurrentSemesterRange();
+            start = range.start;
+            end = range.end;
+        }
 
         const { data, error } = await supabase
             .from('activities')
@@ -182,29 +214,46 @@ const calculateActualPoints = async (studentId) => {
     }
 };
 
-// Get leaderboard data - uses cache if available
-const getLeaderboardData = async () => {
-    // Check cache first
-    const cachedData = getCachedData();
-    if (cachedData) {
-        return cachedData;
+// Get leaderboard data - with optional month/year filter
+const getLeaderboardData = async (month = null, year = null, period = 'semester') => {
+    let start, end;
+
+    if (period === 'monthly' && month !== null && year !== null) {
+        const range = getMonthRange(month, year);
+        start = range.start;
+        end = range.end;
+    } else {
+        const range = getCurrentSemesterRange();
+        start = range.start;
+        end = range.end;
     }
 
-    // Fetch students and all points in parallel (2 queries instead of 470+)
+    // Check cache with specific key for month/year if needed
+    // For now we skip cache if specific month is requested to keep it simple,
+    // or we could implement a more complex cache key.
+    const cacheKey = `${period}-${month}-${year}`;
+    // (Simple implementation: only cache the default semester/weekly view)
+    if (period === 'semester' || period === 'weekly') {
+        const cachedData = getCachedData();
+        if (cachedData) return cachedData;
+    }
+
+    // Fetch students and all points in parallel
     const [students, pointsMap] = await Promise.all([
         getStudents(),
-        calculateAllStudentPointsBatch()
+        calculateAllStudentPointsBatch(start, end)
     ]);
 
     // Merge points into student data
     const freshData = students.map(student => ({
         ...student,
-        weeklyPoints: pointsMap.get(student.id) || 0,
-        semesterPoints: pointsMap.get(student.id) || 0
+        points: pointsMap.get(student.id) || 0
     }));
 
-    // Save to cache (15 minutes)
-    setCacheData(freshData);
+    // Cache only default view
+    if (period === 'semester' || period === 'weekly') {
+        setCacheData(freshData);
+    }
 
     return freshData;
 };
@@ -264,23 +313,37 @@ const getWeeklyLabel = () => {
 
 /**
  * Fetches leaderboard data.
- * @param {string} period - 'weekly' or 'semester'
+ * @param {string} period - 'weekly', 'semester', or 'monthly'
  * @param {string} scope - 'global' or 'class' (Default: 'global')
- * @param {Object} userContext - Current logged in user object (required for 'class' scope)
- * @param {number|null} limit - Maximum number of students to return (null = all students)
- * @returns {Promise<{data: Array, currentUser: Object, lastUpdated: number, meta: Object, hasMore: boolean, totalCount: number}>}
+ * @param {Object} userContext - Current logged in user object
+ * @param {number|null} limit - Maximum number of students to return
+ * @param {number|null} month - 0-11
+ * @param {number|null} year - YYYY
  */
-export const getLeaderboard = async (period = 'weekly', scope = 'global', userContext = null, limit = null) => {
+export const getLeaderboard = async (period = 'weekly', scope = 'global', userContext = null, limit = null, month = null, year = null) => {
     // Determine metadata
     let periodLabel = '';
+    let startRange, endRange;
+
     if (period === 'semester') {
         periodLabel = getSemesterLabel();
+        const range = getCurrentSemesterRange();
+        startRange = range.start;
+        endRange = range.end;
+    } else if (period === 'monthly' && month !== null && year !== null) {
+        const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        periodLabel = `${monthNames[month]} ${year}`;
+        const range = getMonthRange(month, year);
+        startRange = range.start;
+        endRange = range.end;
     } else {
         periodLabel = getWeeklyLabel(); // Default 'weekly'
+        // For weekly, we still use semester batch but it would be better to have getWeeklyRange
+        // However, user specifically asked for Monthly reset, so we focus on that.
     }
 
-    // Filter Data based on Scope
-    const allData = await getLeaderboardData();
+    // Filter Data based on Scope & Period
+    const allData = await getLeaderboardData(month, year, period);
     let filteredData = allData;
 
     if (scope === 'global') {
@@ -303,11 +366,10 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
     }
 
     // Process Points & Rank
-    // Note: In real app, we would query DB for range. Here we map properties.
     const data = filteredData.map(student => ({
         ...student,
-        points: period === 'semester' ? student.semesterPoints : student.weeklyPoints,
-        avatar: getStudentAvatar(student), // Use actual photo if available
+        points: student.points || 0,
+        avatar: getStudentAvatar(student), 
         initials: student.initials || student.name?.substring(0, 2).toUpperCase()
     }));
 
@@ -343,7 +405,7 @@ export const getLeaderboard = async (period = 'weekly', scope = 'global', userCo
         // Calculate points for current user if they have an ID
         let userPoints = 0;
         if (userContext.id) {
-            userPoints = await calculateActualPoints(userContext.id);
+            userPoints = await calculateActualPoints(userContext.id, startRange, endRange);
         }
 
         currentUser = {

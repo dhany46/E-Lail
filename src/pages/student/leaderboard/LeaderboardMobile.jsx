@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, startTransition, memo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaStar, FaTrophy, FaCrown, FaMedal, FaUsers, FaSchool, FaChevronDown, FaChevronUp, FaShareAlt } from "react-icons/fa";
+import { FaArrowLeft, FaStar, FaTrophy, FaCrown, FaMedal, FaUsers, FaSchool, FaChevronDown, FaChevronUp, FaShareAlt, FaRocket } from "react-icons/fa";
 import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
 import { formatToTitleCase } from '../../../utils/textUtils';
@@ -100,7 +100,9 @@ LeaderboardItem.displayName = 'LeaderboardItem';
 
 const LeaderboardMobile = () => {
     const navigate = useNavigate();
-    const [period, setPeriod] = useState('semester');
+    const [period, setPeriod] = useState('monthly');
+    const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
+    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
     const [scope, setScope] = useState('class'); // 'global' or 'class'
     const [leaderboardData, setLeaderboardData] = useState([]);
     const { user } = useAuth();
@@ -177,7 +179,7 @@ const LeaderboardMobile = () => {
 
                 // For class scope, initially load only 10 students to reduce database load
                 const limit = effectiveScope === 'class' ? INITIAL_LOAD_LIMIT : null;
-                const result = await getLeaderboard(period, effectiveScope, userContext, limit);
+                const result = await getLeaderboard(period, effectiveScope, userContext, limit, selectedMonth, selectedYear);
 
                 setLeaderboardData(result.data);
                 setCurrentUser(result.currentUser);
@@ -194,7 +196,7 @@ const LeaderboardMobile = () => {
         };
 
         loadData();
-    }, [period, scope, user]); // Re-fetch when scope/period/user changes
+    }, [period, scope, user, selectedMonth, selectedYear]); // Re-fetch when scope/period/user/month changes
 
     // Function to load all students when "View All" is clicked
     const loadAllStudents = async () => {
@@ -205,7 +207,7 @@ const LeaderboardMobile = () => {
             const userContext = user ? { ...user, class: user.class || '1 Ar-Rahman' } : { class: '1 Ar-Rahman' };
 
             // Fetch all students (no limit)
-            const result = await getLeaderboard(period, scope, userContext, null);
+            const result = await getLeaderboard(period, scope, userContext, null, selectedMonth, selectedYear);
 
             startTransition(() => {
                 setLeaderboardData(result.data);
@@ -290,7 +292,7 @@ const LeaderboardMobile = () => {
                                 Panggung Juara <FaTrophy className="text-yellow-500 text-lg drop-shadow-sm" />
                             </span>
                         }
-                        subtitle="Poin dihitung berdasarkan semester berjalan ✨"
+                        subtitle={period === 'semester' ? "Poin akumulasi semester berjalan ✨" : "Poin kompetisi bulan ini ✨"}
                     />
                 </div>
 
@@ -300,59 +302,130 @@ const LeaderboardMobile = () => {
                     {/* Main Card Container - Full width top */}
                     <div className="bg-white border-b border-slate-200 shadow-sm overflow-hidden rounded-b-3xl">
 
-                        {/* Filter Section */}
-                        <div className="pt-5 pb-8 space-y-3 bg-gradient-to-b from-white to-slate-50/50">
+                        {/* Filter Section - Professional Compact Layout */}
+                        <div className="pt-6 pb-6 space-y-4 bg-gradient-to-b from-white to-slate-50/50">
                             <div className="px-6 relative z-10">
-                                <div className="flex flex-col gap-4">
-
-                                    {/* Scope Row - Modern Pills (hidden for guru users) */}
-                                    {!isGuruClass && (
-                                        <div className="flex justify-center gap-3">
-                                            <button
-                                                onClick={() => startTransition(() => setScope('class'))}
-                                                className={`px-5 py-2 rounded-full text-[12px] font-bold transition-all duration-300 flex items-center gap-2 border relative overflow-hidden ${scope === 'class'
-                                                    ? 'text-white border-blue-600 shadow-md shadow-blue-200'
-                                                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
-                                                    }`}
+                                <div className="max-w-md mx-auto space-y-5">
+                                    
+                                    {/* Month Navigation - TOP (Only show if monthly is selected) */}
+                                    <AnimatePresence mode="wait">
+                                        {period === 'monthly' ? (
+                                            <motion.div
+                                                key="month-nav"
+                                                initial={{ opacity: 0, y: -5 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: -5 }}
+                                                className="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm flex items-center justify-between"
                                             >
-                                                <AnimatePresence mode='wait'>
-                                                    {scope === 'class' && (
-                                                        <motion.div
-                                                            layoutId="scope-bg"
-                                                            className="absolute inset-0 bg-blue-600"
-                                                            initial={{ opacity: 0 }}
-                                                            animate={{ opacity: 1 }}
-                                                            exit={{ opacity: 0 }}
-                                                        />
-                                                    )}
-                                                </AnimatePresence>
-                                                <FaUsers className={`relative z-10 ${scope === 'class' ? 'text-white' : 'text-slate-400'}`} />
-                                                <span className="relative z-10">Kelas</span>
+                                                <button 
+                                                    onClick={() => {
+                                                        if (selectedMonth === 0) {
+                                                                setSelectedMonth(11);
+                                                                setSelectedYear(prev => prev - 1);
+                                                            } else {
+                                                                setSelectedMonth(prev => prev - 1);
+                                                            }
+                                                        }}
+                                                    className="size-9 flex items-center justify-center rounded-xl hover:bg-slate-50 text-slate-400 hover:text-blue-500 transition-colors"
+                                                >
+                                                    <FaArrowLeft className="text-xs" />
+                                                </button>
+                                                
+                                                <div className="text-center px-4">
+                                                    <h4 className="text-[13px] font-extrabold text-slate-800 tracking-tight leading-none">
+                                                        {new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date(selectedYear, selectedMonth))}
+                                                    </h4>
+                                                    <p className="text-[8px] text-blue-500 font-bold uppercase tracking-[0.1em] mt-2">
+                                                        {selectedMonth === new Date().getMonth() && selectedYear === new Date().getFullYear() 
+                                                            ? 'Peringkat Bulan Ini' 
+                                                            : 'Peringkat Bulan'}
+                                                    </p>
+                                                </div>
+
+                                                <button 
+                                                    onClick={() => {
+                                                        if (selectedMonth === 11) {
+                                                                setSelectedMonth(0);
+                                                                setSelectedYear(prev => prev + 1);
+                                                            } else {
+                                                                setSelectedMonth(prev => prev + 1);
+                                                            }
+                                                        }}
+                                                    className="size-9 flex items-center justify-center rounded-xl hover:bg-slate-50 text-slate-400 hover:text-blue-500 transition-colors"
+                                                >
+                                                    <FaArrowLeft className="text-xs rotate-180" />
+                                                </button>
+                                            </motion.div>
+                                        ) : (
+                                            <motion.div
+                                                key="semester-info"
+                                                initial={{ opacity: 0, scale: 0.98 }}
+                                                animate={{ opacity: 1, scale: 1 }}
+                                                exit={{ opacity: 0, scale: 0.98 }}
+                                                className="bg-gradient-to-br from-indigo-500 via-blue-600 to-violet-700 rounded-2xl p-4 shadow-md relative overflow-hidden group border border-white/10"
+                                            >
+                                                {/* Fun Decorations - Smaller & Subtle */}
+                                                <div className="absolute -right-2 -bottom-2 text-white/10 text-[4rem] rotate-12 group-hover:rotate-45 transition-transform duration-1000">
+                                                    <FaStar />
+                                                </div>
+                                                <div className="absolute -left-4 -top-4 text-white/5 text-[3rem] -rotate-12 group-hover:-rotate-45 transition-transform duration-1000">
+                                                    <FaRocket />
+                                                </div>
+                                                
+                                                <div className="relative z-10 flex flex-col items-center">
+                                                    <div className="bg-yellow-400/20 backdrop-blur-sm px-2 py-0.5 rounded-full flex items-center gap-1.5 mb-2 border border-yellow-400/20">
+                                                        <FaTrophy className="text-yellow-400 text-[10px]" />
+                                                        <span className="text-[9px] font-black text-yellow-100 uppercase tracking-widest">Akumulasi Poin</span>
+                                                    </div>
+                                                    <h4 className="text-[14px] font-black text-white tracking-wide text-center drop-shadow-sm">
+                                                        {periodLabel}
+                                                    </h4>
+                                                    <p className="text-[10px] text-blue-100 font-bold text-center opacity-80 mt-1">
+                                                        Total poin seluruh ibadah semester ini! 🚀
+                                                    </p>
+                                                </div>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+
+                                    {/* Period & Scope Row - BELOW */}
+                                    <div className={`flex items-center gap-3 ${isGuruClass ? 'justify-center' : 'justify-between'}`}>
+                                        {/* Period Toggle */}
+                                        <div className="flex p-0.5 bg-slate-100/80 rounded-xl flex-1 max-w-[200px] border border-slate-200/50">
+                                            <button
+                                                onClick={() => setPeriod('monthly')}
+                                                className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-bold transition-all ${period === 'monthly' ? 'bg-white text-blue-600 shadow-sm border border-slate-100' : 'text-slate-500 hover:text-slate-700'}`}
+                                            >
+                                                Bulanan
                                             </button>
                                             <button
-                                                onClick={() => startTransition(() => setScope('global'))}
-                                                className={`px-5 py-2 rounded-full text-[12px] font-bold transition-all duration-300 flex items-center gap-2 border relative overflow-hidden ${scope === 'global'
-                                                    ? 'text-white border-blue-600 shadow-md shadow-blue-200'
-                                                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
-                                                    }`}
+                                                onClick={() => setPeriod('semester')}
+                                                className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-bold transition-all ${period === 'semester' ? 'bg-white text-blue-600 shadow-sm border border-slate-100' : 'text-slate-500 hover:text-slate-700'}`}
                                             >
-                                                <AnimatePresence mode='wait'>
-                                                    {scope === 'global' && (
-                                                        <motion.div
-                                                            layoutId="scope-bg"
-                                                            className="absolute inset-0 bg-blue-600"
-                                                            initial={{ opacity: 0 }}
-                                                            animate={{ opacity: 1 }}
-                                                            exit={{ opacity: 0 }}
-                                                        />
-                                                    )}
-                                                </AnimatePresence>
-                                                <FaSchool className={`relative z-10 ${scope === 'global' ? 'text-white' : 'text-slate-400'}`} />
-                                                <span className="relative z-10">Sekolah</span>
+                                                Semester
                                             </button>
                                         </div>
-                                    )}
 
+                                        {/* Scope Toggle */}
+                                        {!isGuruClass && (
+                                            <div className="flex p-0.5 bg-slate-100/80 rounded-xl border border-slate-200/50">
+                                                <button
+                                                    onClick={() => startTransition(() => setScope('class'))}
+                                                    className={`p-1.5 px-3 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 ${scope === 'class' ? 'bg-blue-600 text-white shadow-sm shadow-blue-200' : 'text-slate-500'}`}
+                                                >
+                                                    <FaUsers className="text-[10px]" />
+                                                    <span>Kelas</span>
+                                                </button>
+                                                <button
+                                                    onClick={() => startTransition(() => setScope('global'))}
+                                                    className={`p-1.5 px-3 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 ${scope === 'global' ? 'bg-blue-600 text-white shadow-sm shadow-blue-200' : 'text-slate-500'}`}
+                                                >
+                                                    <FaSchool className="text-[10px]" />
+                                                    <span>Sekolah</span>
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -388,7 +461,7 @@ const LeaderboardMobile = () => {
                                     transition={simpleFade}
                                     className={`bg-gradient-to-b from-slate-50/50 via-slate-50/30 to-white transition-all duration-700 ease-out ${isRefreshing ? 'opacity-40 scale-[0.98] blur-[1px]' : 'opacity-100 scale-100 blur-0'}`}
                                 >
-                                    <div className="relative pt-12 pb-4 px-4">
+                                    <div className="relative pt-16 pb-6 px-4">
                                         <div className="flex items-end justify-center gap-1">
                                             {/* Rank 2 */}
                                             <motion.div

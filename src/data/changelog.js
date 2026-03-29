@@ -18,6 +18,21 @@
 
 const changelog = [
     {
+        version: "1.6.0",
+        date: "2026-03-29",
+        title: "Pembaruan Fitur Utama",
+        changes: {
+            added: [
+                "Fitur Notifikasi Pembaruan otomatis saat login",
+                "Fitur filter Bulanan dan Semester pada Kartu Poin Dashboard Utama",
+            ],
+            fixed: [],
+            improved: [
+                "Optimalisasi Leaderboard: Sistem reset poin siswa bulanan dan penambahan filter kategori",
+            ],
+        },
+    },
+    {
         version: "1.5.9",
         date: "2026-03-29",
         title: "Pembersihan Fitur Ramadan",
