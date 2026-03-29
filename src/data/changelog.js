@@ -18,6 +18,18 @@
 
 const changelog = [
     {
+        version: "1.5.8",
+        date: "2026-03-05",
+        title: "Pembaruan Minor",
+        changes: {
+            added: [],
+            fixed: [],
+            improved: [
+                "Menghapus library Vercel Analytics & Speed Insights"
+            ],
+        },
+    },
+    {
         version: "1.5.7",
         date: "2026-03-04",
         title: "Optimasi Export & Akurasi Data",
