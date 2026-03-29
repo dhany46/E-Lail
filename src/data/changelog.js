@@ -18,6 +18,20 @@
 
 const changelog = [
     {
+        version: "1.5.9",
+        date: "2026-03-29",
+        title: "Pembersihan Fitur Ramadan",
+        changes: {
+            added: [],
+            fixed: [],
+            improved: [
+                "Menghapus widget Imsak & Sahur di Dashboard",
+                "Menyembunyikan opsi input Ibadah Ramadan",
+                "Penyederhanaan UI Dashboard & Form Input",
+            ],
+        },
+    },
+    {
         version: "1.5.8",
         date: "2026-03-05",
         title: "Pembaruan Minor",

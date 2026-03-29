@@ -406,7 +406,7 @@ export const getPrayers = () => {
     if (!wajibCat) return [];
 
     return wajibCat.items
-        .filter(item => !item.isArchived)
+        .filter(item => !item.isArchived && item.subCategory !== 'Puasa Ramadan')
         .map(item => {
             const config = getActivityConfig(item.id);
             return {
@@ -431,7 +431,7 @@ export const getSunnahWorships = () => {
     if (!sunnahCat) return [];
 
     return sunnahCat.items
-        .filter(item => !item.isArchived)
+        .filter(item => !item.isArchived && item.subCategory !== 'Salat Ramadan')
         .map(item => {
             const config = getActivityConfig(item.id);
             return {
@@ -455,7 +455,7 @@ export const getAdditionalWorships = () => {
     if (!additionalCat) return [];
 
     return additionalCat.items
-        .filter(item => !item.isArchived)
+        .filter(item => !item.isArchived && item.subCategory !== 'Puasa Ramadan' && item.subCategory !== 'Salat Ramadan')
         .map(item => {
             const config = getActivityConfig(item.id);
             return {
