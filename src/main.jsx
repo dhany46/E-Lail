@@ -4,23 +4,23 @@ import App from './App';
 import './index.css';
 import GlobalErrorBoundary from './components/ui/common/GlobalErrorBoundary';
 import { registerSW } from 'virtual:pwa-register';
+import { createClientUpdateManager } from './services/pwa/clientUpdateManager';
 
-// Periodic Update Check (Every 1 hour)
-const updateSW = registerSW({
-  onRegistered(r) {
-    if (r) {
-      setInterval(() => {
-        r.update(); // Check for updates every hour
-        console.log('Checking for PWA updates...');
-      }, 60 * 60 * 1000);
-    }
-  },
-  onNeedRefresh() {
-    // Silent update - let the autoUpdate config handle it
-    console.log('New content available, auto-updating...');
+registerSW({
+  immediate: true,
+  onRegistered(registration) {
+    if (!registration) return;
+
+    createClientUpdateManager({
+      registration,
+      currentBuildId: import.meta.env.APP_BUILD_ID,
+    }).start();
   },
   onOfflineReady() {
-    console.log('App ready to work offline');
+    console.log('[PWA] App ready to work offline');
+  },
+  onRegisterError(error) {
+    console.error('[PWA] Service worker registration failed:', error);
   },
 });
 

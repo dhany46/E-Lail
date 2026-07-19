@@ -3,12 +3,35 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
 import { fileURLToPath } from 'url';
+import { readFileSync } from 'node:fs';
+import { createVersionMetadata } from './build/versionMetadata.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const packageJson = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf8'));
+const versionMetadata = createVersionMetadata({
+  packageVersion: packageJson.version,
+  vercelCommitSha: globalThis.process?.env?.VERCEL_GIT_COMMIT_SHA,
+  buildTime: new Date().toISOString(),
+});
+
+const versionMetadataPlugin = {
+  name: 'version-metadata',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'version.json',
+      source: `${JSON.stringify(versionMetadata)}\n`,
+    });
+  },
+};
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    'import.meta.env.APP_VERSION': JSON.stringify(versionMetadata.version),
+    'import.meta.env.APP_BUILD_ID': JSON.stringify(versionMetadata.buildId),
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -16,6 +39,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    versionMetadataPlugin,
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [
