@@ -49,6 +49,7 @@ export const validatePromotion = ({ assignments, homeroomAssignments, activeStud
   }
 
   for (const { teacherId } of homeroomAssignments) {
+    if (!teacherId) continue;
     if (teacherIds.has(teacherId)) errors.add('DUPLICATE_HOMEROOM_TEACHER');
     teacherIds.add(teacherId);
   }

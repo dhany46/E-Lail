@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 // Logo is accessed directly from public folder as /Logo.png
 import Background from '@/components/ui/common/Background';
@@ -55,6 +55,12 @@ const DashboardLayout = () => {
     // Determine if we should show a back button (e.g., on Worship Points page which is a sub-page of settings)
     const isWorshipPoints = location.pathname === '/admin/worship-points';
     const isClassPromotion = location.pathname === '/admin/class-promotion';
+
+    const handleClassPromotionBack = () => {
+        const exitEvent = new CustomEvent('class-promotion-request-exit', { cancelable: true });
+        window.dispatchEvent(exitEvent);
+        if (!exitEvent.defaultPrevented) navigate('/admin/classes');
+    };
 
     return (
         <div className="bg-slate-50 h-[100dvh] flex overflow-hidden font-sans">
@@ -145,7 +151,7 @@ const DashboardLayout = () => {
                     <div className="bg-gradient-to-b from-blue-100/95 via-blue-50/95 to-white/95 backdrop-blur-xl z-30 border-b border-slate-200 px-5 pt-4 pb-1 shrink-0">
                         <AdminHeaderMobile
                             subtitle="Atur kenaikan kelas dan wali kelas"
-                            onBack={() => navigate('/admin/classes')}
+                            onBack={handleClassPromotionBack}
                         />
                     </div>
                 )}

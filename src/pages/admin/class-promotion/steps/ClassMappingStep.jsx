@@ -46,7 +46,8 @@ const ClassMappingStep = ({
     unresolvedCount,
     onClassMappingChange,
     onStudentExceptionChange,
-    onBack
+    onBack,
+    onNext
 }) => {
     const [expandedClasses, setExpandedClasses] = useState({});
     const studentsByClass = useMemo(() => students.reduce((groups, student) => {
@@ -165,13 +166,10 @@ const ClassMappingStep = ({
                 </div>
             )}
 
-            <button
-                type="button"
-                onClick={onBack}
-                className="h-11 w-full rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-600 transition-all active:scale-[0.98]"
-            >
-                Kembali ke Tahun Ajaran
-            </button>
+            <div className="grid grid-cols-2 gap-3">
+                <button type="button" onClick={onBack} className="h-11 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-600 transition-all active:scale-[0.98]">Kembali</button>
+                <button type="button" onClick={onNext} disabled={unresolvedCount > 0} className="h-11 rounded-2xl bg-indigo-600 text-sm font-bold text-white disabled:bg-slate-300">Atur Wali</button>
+            </div>
         </div>
     );
 };
