@@ -225,7 +225,7 @@ begin
         as assignment("classId" uuid, "teacherId" uuid)
       left join public.teachers as teacher on teacher.id = assignment."teacherId"
      where assignment."teacherId" is not null
-       and (teacher.id is null or teacher.role <> 'Wali Kelas')
+       and (teacher.id is null or teacher.role is distinct from 'Wali Kelas')
   ) then
     raise exception using message = 'INVALID_HOMEROOM_TEACHER', errcode = '22023';
   end if;
