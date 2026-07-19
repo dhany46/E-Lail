@@ -26,6 +26,7 @@ const changelog = [
                 "Wizard kenaikan kelas untuk memindahkan siswa, menetapkan wali kelas, dan meluluskan siswa secara massal",
                 "Daftar alumni beserta fitur aktivasi kembali ke kelas aktif",
                 "Pratinjau dan ekspor Excel sebelum kenaikan kelas diproses",
+                "Reset kegiatan dan pesan per periode semester dengan pratinjau serta kode keamanan",
             ],
             fixed: [
                 "Siswa berstatus lulus tidak lagi muncul pada fitur siswa aktif, laporan, leaderboard, atau login siswa",

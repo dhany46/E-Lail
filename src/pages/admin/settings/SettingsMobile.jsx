@@ -2,36 +2,27 @@ import React, { useState } from 'react';
 import { Settings, Shield, Award, Target, Bell, Info, LogOut, ChevronRight, Star, BookOpen, Trash2, Book, Mail, Phone, Sparkles, User, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/auth/AuthContext';
+import SemesterResetModal from './SemesterResetModal';
 
-const SettingsMobile = () => {
-    const navigate = useNavigate();
-    const { logout } = useAuth();
-    const [showAboutModal, setShowAboutModal] = useState(false);
-
-    const handleLogout = () => {
-        logout();
-        navigate('/');
-    };
-
-
-
-    const SettingGroup = ({ title, children }) => (
-        <div className="mb-6">
-            <h3 className="px-6 mb-2.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{title}</h3>
-            <div className="bg-white mx-5 rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                {children}
-            </div>
+const SettingGroup = ({ title, children }) => (
+    <div className="mb-6">
+        <h3 className="px-6 mb-2.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{title}</h3>
+        <div className="bg-white mx-5 rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            {children}
         </div>
-    );
+    </div>
+);
 
-    const SettingItem = ({ icon: Icon, label, sublabel, color, onClick }) => (
+const SettingItem = ({ icon, label, sublabel, color, onClick }) => {
+    const MenuIcon = icon;
+    return (
         <button
             onClick={onClick}
             className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-slate-50/80 active:bg-slate-100 transition-colors border-b border-slate-100/80 last:border-0"
         >
             <div className="flex items-center gap-3.5 text-left">
                 <div className={`size-9 rounded-xl ${color} flex items-center justify-center text-white shadow-sm`}>
-                    <Icon size={18} />
+                    <MenuIcon size={18} />
                 </div>
                 <div>
                     <p className="text-[13px] font-semibold text-slate-700">{label}</p>
@@ -41,6 +32,18 @@ const SettingsMobile = () => {
             <ChevronRight size={16} className="text-slate-300" />
         </button>
     );
+};
+
+const SettingsMobile = () => {
+    const navigate = useNavigate();
+    const { logout } = useAuth();
+    const [showAboutModal, setShowAboutModal] = useState(false);
+    const [showSemesterResetModal, setShowSemesterResetModal] = useState(false);
+
+    const handleLogout = () => {
+        logout();
+        navigate('/');
+    };
 
     return (
         <div className="min-h-[100dvh] bg-[#F8FAFC] pb-32 scrollbar-hide">
@@ -102,38 +105,10 @@ const SettingsMobile = () => {
                 />
                 <SettingItem
                     icon={Trash2}
-                    label="Reset Data Aplikasi"
-                    sublabel="Hapus semua data lokal"
+                    label="Reset Data Semester"
+                    sublabel="Hapus kegiatan dan pesan per periode"
                     color="bg-red-500"
-                    onClick={() => {
-                        if (window.confirm('PERINGATAN: Semua data tersimpan (Siswa, Guru, Kelas, Laporan, Pengaturan) akan dihapus permanen.\n\nAkun Admin yang sedang login TIDAK akan terhapus.\n\nLanjutkan?')) {
-                            try {
-                                // Backup admin session
-                                const adminSession = localStorage.getItem('user');
-
-                                // Get all keys to delete (except user)
-                                const keysToDelete = [];
-                                for (let i = 0; i < localStorage.length; i++) {
-                                    const key = localStorage.key(i);
-                                    if (key !== 'user' && key !== 'auth_session') {
-                                        keysToDelete.push(key);
-                                    }
-                                }
-
-                                // Delete all keys except user
-                                keysToDelete.forEach(key => localStorage.removeItem(key));
-
-                                // Show success message
-                                alert('✅ Data aplikasi berhasil direset!\n\nAplikasi akan dimuat ulang.');
-
-                                // Force reload to reset all states
-                                window.location.reload();
-                            } catch (error) {
-                                console.error('Error resetting data:', error);
-                                alert('❌ Gagal mereset data. Silakan coba lagi.');
-                            }
-                        }
-                    }}
+                    onClick={() => setShowSemesterResetModal(true)}
                 />
                 <SettingItem
                     icon={LogOut}
@@ -142,6 +117,8 @@ const SettingsMobile = () => {
                     onClick={handleLogout}
                 />
             </SettingGroup>
+
+            {showSemesterResetModal && <SemesterResetModal onClose={() => setShowSemesterResetModal(false)} />}
 
             {/* About App Modal */}
             {showAboutModal && (
@@ -266,4 +243,3 @@ const SettingsMobile = () => {
 };
 
 export default SettingsMobile;
-
