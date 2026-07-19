@@ -8,6 +8,7 @@ import PwaLoading from '@/components/ui/common/PwaLoading';
 // Keeping this here for shared access
 // Use fetchActivities from Supabase service
 import { fetchActivities } from '@/services/activityService.jsx';
+import { ConfigRepository } from '@/services/storage/repositories/configRepository';
 
 const StudentDashboardDesktop = lazy(() => import('./DashboardDesktop'));
 const StudentDashboardMobile = lazy(() => import('./DashboardMobile'));
@@ -15,6 +16,7 @@ const StudentDashboardMobile = lazy(() => import('./DashboardMobile'));
 const Dashboard = () => {
     const { user } = useAuth();
     const [activities, setActivities] = useState([]);
+    const [academicYearConfig, setAcademicYearConfig] = useState(null);
     const isMobile = useIsMobile();
 
     const loadAllActivitiesForStudent = async (studentKey) => {
@@ -54,6 +56,18 @@ const Dashboard = () => {
         loadData();
     }, [user]);
 
+    useEffect(() => {
+        let isMounted = true;
+
+        ConfigRepository.getAcademicYearConfig().then((config) => {
+            if (isMounted) setAcademicYearConfig(config);
+        });
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
     // Calculate stats (Semester Based)
     const stats = React.useMemo(() => {
         const todayNow = new Date();
@@ -75,6 +89,10 @@ const Dashboard = () => {
             semesterLabel = "Semester 2";
             academicYearLabel = `${year - 1}/${year}`;
         }
+
+        academicYearLabel = academicYearConfig?.academicYear || academicYearLabel;
+        if (academicYearConfig?.semester === 'Ganjil') semesterLabel = 'Semester 1';
+        if (academicYearConfig?.semester === 'Genap') semesterLabel = 'Semester 2';
 
         // Filter activities for CURRENT SEMESTER only
         const semesterActivities = activities.filter(a => {
@@ -100,7 +118,7 @@ const Dashboard = () => {
         ).length;
 
         const currentMonth = todayNow.getMonth(); const currentYear = todayNow.getFullYear(); const monthlyActivities = activities.filter(a => { const date = new Date(a.rawDate); return date.getMonth() === currentMonth && date.getFullYear() === currentYear && (a.status === 'Terverifikasi' || a.status === 'Disetujui'); }); const monthlyPoints = monthlyActivities.reduce((sum, a) => sum + a.points, 0); return { totalPoints, monthlyPoints, todayPoints, pendingCount, todayCount, targetDaily: getAppConfig().dailyTarget, semesterLabel, academicYearLabel, monthLabel: new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(todayNow) };
-    }, [activities]);
+    }, [activities, academicYearConfig]);
 
     const props = {
         activities,
@@ -116,4 +134,3 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
-

@@ -14,7 +14,8 @@ const KEYS = {
     WORSHIP_SETTINGS: 'worship_points_settings',
     CUSTOM_ACTIVITY_CONFIGS: 'custom_activity_configs',
     BROADCAST_MESSAGES: 'broadcast_messages',
-    BROADCAST_CONFIG: 'broadcast_config'
+    BROADCAST_CONFIG: 'broadcast_config',
+    ACADEMIC_YEAR_CONFIG: 'academic_year_config'
 };
 
 // Default Values
@@ -34,6 +35,7 @@ let configCache = {
     [KEYS.CUSTOM_ACTIVITY_CONFIGS]: null,
     [KEYS.BROADCAST_MESSAGES]: null,
     [KEYS.BROADCAST_CONFIG]: null,
+    [KEYS.ACADEMIC_YEAR_CONFIG]: null,
     lastFetched: null,
     isInitialized: false
 };
@@ -47,32 +49,6 @@ const isCacheValid = () => {
 };
 
 // ============ Supabase Methods ============
-
-/**
- * Get setting from Supabase
- * @param {string} key 
- * @returns {Promise<any>}
- */
-const getSettingFromDB = async (key) => {
-    try {
-        const { data, error } = await supabase
-            .from('app_settings')
-            .select('value')
-            .eq('key', key)
-            .single();
-
-        if (error) {
-            // If table doesn't exist or no data, return null (will use defaults)
-            console.log(`[ConfigRepo] No DB setting for ${key}, using default`);
-            return null;
-        }
-
-        return data?.value || null;
-    } catch (err) {
-        console.error(`[ConfigRepo] Error fetching ${key}:`, err);
-        return null;
-    }
-};
 
 /**
  * Save setting to Supabase (upsert)
@@ -140,6 +116,7 @@ export const initializeConfig = async () => {
         configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS] = settingsMap.get(KEYS.CUSTOM_ACTIVITY_CONFIGS) || null;
         configCache[KEYS.BROADCAST_MESSAGES] = settingsMap.get(KEYS.BROADCAST_MESSAGES) || null;
         configCache[KEYS.BROADCAST_CONFIG] = settingsMap.get(KEYS.BROADCAST_CONFIG) || null;
+        configCache[KEYS.ACADEMIC_YEAR_CONFIG] = settingsMap.get(KEYS.ACADEMIC_YEAR_CONFIG) || null;
         configCache.lastFetched = Date.now();
         configCache.isInitialized = true;
     } catch (err) {
@@ -175,6 +152,13 @@ export const ConfigRepository = {
             // Fallback to localStorage if DB fails
             localStorage.setItem(KEYS.APP_CONFIG, JSON.stringify(config));
         }
+    },
+
+    getAcademicYearConfig: async () => {
+        if (!configCache.isInitialized) {
+            await initializeConfig();
+        }
+        return configCache[KEYS.ACADEMIC_YEAR_CONFIG];
     },
 
     // ============ Worship Points Settings ============
@@ -265,7 +249,7 @@ export const ConfigRepositorySync = {
         if (localSaved) {
             try {
                 return { ...DEFAULT_APP_CONFIG, ...JSON.parse(localSaved) };
-            } catch (e) {
+            } catch {
                 return DEFAULT_APP_CONFIG;
             }
         }
@@ -278,6 +262,8 @@ export const ConfigRepositorySync = {
         // Also update localStorage as backup
         localStorage.setItem(KEYS.APP_CONFIG, JSON.stringify(config));
     },
+
+    getAcademicYearConfig: () => configCache[KEYS.ACADEMIC_YEAR_CONFIG],
 
     getWorshipSettings: () => {
         // First check cache (from database)
@@ -373,7 +359,7 @@ export const ConfigRepositorySync = {
         if (localSaved) {
             try {
                 return { ...DEFAULT_BROADCAST_CONFIG, ...JSON.parse(localSaved) };
-            } catch (e) {
+            } catch {
                 return DEFAULT_BROADCAST_CONFIG;
             }
         }
@@ -386,4 +372,3 @@ export const ConfigRepositorySync = {
         configCache[KEYS.BROADCAST_CONFIG] = config;
     }
 };
-

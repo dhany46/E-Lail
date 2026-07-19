@@ -18,6 +18,24 @@
 
 const changelog = [
     {
+        version: "1.7.0",
+        date: "2026-07-19",
+        title: "Kenaikan Kelas & Alumni",
+        changes: {
+            added: [
+                "Wizard kenaikan kelas untuk memindahkan siswa, menetapkan wali kelas, dan meluluskan siswa secara massal",
+                "Daftar alumni beserta fitur aktivasi kembali ke kelas aktif",
+                "Pratinjau dan ekspor Excel sebelum kenaikan kelas diproses",
+            ],
+            fixed: [
+                "Siswa berstatus lulus tidak lagi muncul pada fitur siswa aktif, laporan, leaderboard, atau login siswa",
+            ],
+            improved: [
+                "Tahun ajaran pada dashboard dan profil siswa mengikuti konfigurasi hasil kenaikan kelas",
+            ],
+        },
+    },
+    {
         version: "1.6.1",
         date: "2026-03-29",
         title: "Pembaruan Utama & Pembersihan Ramadan",

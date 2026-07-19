@@ -10,6 +10,7 @@ import { formatToTitleCase } from '../../../utils/textUtils';
 import { fetchActivities } from '../../../services/activityService';
 import { updateStudent } from '../../../services/studentDataService';
 import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
+import { ConfigRepository } from '../../../services/storage/repositories/configRepository';
 
 import ConfirmModal from '../../../components/ui/modals/ConfirmModal';
 
@@ -167,7 +168,10 @@ const ProfileMobile = () => {
     useEffect(() => {
         const loadProfileData = async () => {
             // Load activities for current student only
-            const result = await fetchActivities(user?.id || user?.nis, { limit: 500, offset: 0 });
+            const [result, academicYearConfig] = await Promise.all([
+                fetchActivities(user?.id || user?.nis, { limit: 500, offset: 0 }),
+                ConfigRepository.getAcademicYearConfig()
+            ]);
             const allActivities = result.activities || [];
             setActivities(allActivities);
             const today = new Date();
@@ -188,6 +192,10 @@ const ProfileMobile = () => {
                 semesterLabel = "Semester 2";
                 academicYearLabel = `${year - 1}/${year}`;
             }
+
+            academicYearLabel = academicYearConfig?.academicYear || academicYearLabel;
+            if (academicYearConfig?.semester === 'Ganjil') semesterLabel = 'Semester 1';
+            if (academicYearConfig?.semester === 'Genap') semesterLabel = 'Semester 2';
 
             // Filter activities for CURRENT SEMESTER only
             const semesterActivities = allActivities.filter(a => {
@@ -668,6 +676,5 @@ const ProfileMobile = () => {
 };
 
 export default ProfileMobile;
-
 
 
