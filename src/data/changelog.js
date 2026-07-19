@@ -18,6 +18,25 @@
 
 const changelog = [
     {
+        version: "1.7.1",
+        date: "2026-07-19",
+        title: "Pembaruan Tahun Ajaran Baru",
+        changes: {
+            added: [
+                "Fitur kenaikan kelas dan pengelolaan alumni",
+                "Kegiatan ibadah guru yang dapat diatur terpisah dari siswa",
+            ],
+            fixed: [
+                "Penyesuaian data siswa, kelas, dan wali kelas untuk tahun ajaran baru",
+                "Penyesuaian jenis kegiatan ibadah dan bobot poin",
+            ],
+            improved: [
+                "Poin dan riwayat kegiatan siswa telah direset untuk penilaian semester baru",
+                "Sistem penilaian, laporan, dan penyimpanan dibuat lebih stabil",
+            ],
+        },
+    },
+    {
         version: "1.7.0",
         date: "2026-07-19",
         title: "Kenaikan Kelas & Alumni",
