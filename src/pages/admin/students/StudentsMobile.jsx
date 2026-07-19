@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, Plus, ChevronDown, ChevronUp, X, Pencil, Trash2, Users, ChevronLeft, ChevronRight, Check, User, Camera, ShieldCheck, MapPin, Phone, Save, Star, School, ZoomIn, ZoomOut, Calendar, Upload, FileSpreadsheet, Download, AlertCircle, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { formatToTitleCase } from '../../../utils/textUtils';
 import { uploadStudentPhoto, deleteStudentPhoto } from '../../../services/storageService';
-import { getStudents, getClasses, addStudent, updateStudent, deleteStudent } from '../../../services/studentDataService';
+import { getStudents, getClasses, addStudent, updateStudent, deleteStudent, reactivateStudent } from '../../../services/studentDataService';
 import { exportToExcel } from '../../../utils/exportUtils';
 import { importFromExcel, downloadImportTemplate } from '../../../utils/importUtils';
 
@@ -228,6 +228,7 @@ const CustomSelect = ({ label, value, options, onChange, icon: Icon, placeholder
 
 // --- Main Component ---
 const StudentsMobile = () => {
+    const [statusFilter, setStatusFilter] = useState('active');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedGrade, setSelectedGrade] = useState('Semua');
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -247,6 +248,10 @@ const StudentsMobile = () => {
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [isGradeDropdownOpen, setIsGradeDropdownOpen] = useState(false);
     const [deleteConfig, setDeleteConfig] = useState({ type: null, id: null, title: '', message: '' });
+    const [reactivatingStudent, setReactivatingStudent] = useState(null);
+    const [reactivationClassId, setReactivationClassId] = useState('');
+    const [reactivationError, setReactivationError] = useState('');
+    const [isReactivating, setIsReactivating] = useState(false);
 
     // Import Excel State
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -266,37 +271,6 @@ const StudentsMobile = () => {
 
     const fileInputRef = useRef(null);
     const importFileInputRef = useRef(null);
-
-    // Compress image using Canvas API
-    const compressImage = (file, maxSize = 200, quality = 0.7) => {
-        return new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = new Image();
-                img.onload = () => {
-                    const canvas = document.createElement('canvas');
-                    const ctx = canvas.getContext('2d');
-
-                    // Calculate new dimensions (square crop)
-                    let size = Math.min(img.width, img.height);
-                    let sx = (img.width - size) / 2;
-                    let sy = (img.height - size) / 2;
-
-                    canvas.width = maxSize;
-                    canvas.height = maxSize;
-
-                    // Draw cropped & resized image
-                    ctx.drawImage(img, sx, sy, size, size, 0, 0, maxSize, maxSize);
-
-                    // Convert to JPEG with compression
-                    const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
-                    resolve(compressedBase64);
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        });
-    };
 
     // Handle photo upload - Intercept for cropping
     const handlePhotoUpload = (e) => {
@@ -367,11 +341,6 @@ const StudentsMobile = () => {
         ctx.restore();
 
         const finalBase64 = canvas.toDataURL('image/jpeg', 0.8);
-
-        // Debug compression size
-        const originalSize = Math.round((cropImageSrc.length * 3) / 4 / 1024);
-        const compressedSize = Math.round((finalBase64.length * 3) / 4 / 1024);
-        // console.log(`📸 Compression Result: ${originalSize}KB -> ${compressedSize}KB`);
 
         setNewStudent(prev => ({ ...prev, photo: finalBase64 }));
         setIsCropModalOpen(false);
@@ -446,11 +415,11 @@ const StudentsMobile = () => {
     const [isLoading, setIsLoading] = useState(true);
 
     // Load from Supabase
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         setIsLoading(true);
         try {
             const [loadedStudents, loadedClasses] = await Promise.all([
-                getStudents(),
+                getStudents({ status: statusFilter }),
                 getClasses()
             ]);
             setStudents(loadedStudents || []);
@@ -460,16 +429,45 @@ const StudentsMobile = () => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [statusFilter]);
 
     useEffect(() => {
         loadData();
-    }, []);
+    }, [loadData]);
+
+    const handleStatusChange = (status) => {
+        setStatusFilter(status);
+        setSearchQuery('');
+        setSelectedGrade('Semua');
+        setExpandedId(null);
+        setExpandedClasses({});
+        setExpandedLevels({});
+    };
+
+    const handleReactivate = async () => {
+        if (!reactivatingStudent || !reactivationClassId || isReactivating) return;
+        setIsReactivating(true);
+        setReactivationError('');
+        const response = await reactivateStudent(reactivatingStudent.id, reactivationClassId);
+        if (!response.success) {
+            setReactivationError(response.error || 'Siswa belum dapat diaktifkan kembali.');
+            setIsReactivating(false);
+            return;
+        }
+        setStudents((current) => current.filter(({ id }) => id !== reactivatingStudent.id));
+        setReactivatingStudent(null);
+        setReactivationClassId('');
+        setIsReactivating(false);
+    };
 
     const handleSave = async (e) => {
         e.preventDefault();
         if (!newStudent.name || !newStudent.nis) {
             alert('Mohon lengkapi NIS dan Nama siswa');
+            return;
+        }
+        if (editingStudent?.status !== 'graduated' && !newStudent.class) {
+            alert('Mohon pilih kelas siswa');
             return;
         }
 
@@ -749,7 +747,7 @@ const StudentsMobile = () => {
         const name = s.name || '';
         const nis = (s.nis || '').toString();
         const matchesSearch = name.toLowerCase().includes(searchQuery.toLowerCase()) || nis.includes(searchQuery);
-        const matchesGrade = selectedGrade === 'Semua' || (s.class && s.class.startsWith(selectedGrade));
+        const matchesGrade = statusFilter === 'graduated' || selectedGrade === 'Semua' || (s.class && s.class.startsWith(selectedGrade));
         return matchesSearch && matchesGrade;
     });
 
@@ -871,7 +869,7 @@ const StudentsMobile = () => {
                                     <p className="text-blue-200 text-[11px] font-normal">Kelola data peserta didik</p>
                                 </div>
                                 <div className="flex gap-2">
-                                    {students.length > 0 && (
+                                    {students.length > 0 && statusFilter === 'active' && (
                                         <button
                                             onClick={() => openDeleteModal('all')}
                                             className="size-9 rounded-xl bg-white/20 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-white/30 backdrop-blur-sm"
@@ -879,7 +877,7 @@ const StudentsMobile = () => {
                                             <Trash2 size={18} />
                                         </button>
                                     )}
-                                    {students.length > 0 && (
+                                    {students.length > 0 && statusFilter === 'active' && (
                                         <button
                                             onClick={() => { setExportSelectedClass('Semua'); setIsExportModalOpen(true); }}
                                             title="Export to Excel"
@@ -888,28 +886,48 @@ const StudentsMobile = () => {
                                             <span className="material-symbols-outlined text-[20px]">download</span>
                                         </button>
                                     )}
-                                    <button
-                                        onClick={() => {
-                                            setImportFile(null);
-                                            setImportResult(null);
-                                            setIsImportModalOpen(true);
-                                        }}
-                                        title="Import dari Excel"
-                                        className="size-9 rounded-xl bg-emerald-500/90 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-emerald-500 backdrop-blur-sm"
-                                    >
-                                        <Upload size={18} />
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            setEditingStudent(null);
-                                            setNewStudent({ nis: '', name: '', class: '', gender: 'Laki-laki', birthPlace: '', birthDate: '', parentPhone: '', photo: '' });
-                                            setIsModalOpen(true);
-                                        }}
-                                        className="size-9 rounded-xl bg-white text-blue-600 flex items-center justify-center active:scale-95 transition-all shadow-lg hover:shadow-xl"
-                                    >
-                                        <Plus size={20} strokeWidth={3} />
-                                    </button>
+                                    {statusFilter === 'active' && (
+                                        <>
+                                            <button
+                                                onClick={() => {
+                                                    setImportFile(null);
+                                                    setImportResult(null);
+                                                    setIsImportModalOpen(true);
+                                                }}
+                                                title="Import dari Excel"
+                                                className="size-9 rounded-xl bg-emerald-500/90 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg hover:bg-emerald-500 backdrop-blur-sm"
+                                            >
+                                                <Upload size={18} />
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    setEditingStudent(null);
+                                                    setNewStudent({ nis: '', name: '', class: '', gender: 'Laki-laki', birthPlace: '', birthDate: '', parentPhone: '', photo: '' });
+                                                    setIsModalOpen(true);
+                                                }}
+                                                className="size-9 rounded-xl bg-white text-blue-600 flex items-center justify-center active:scale-95 transition-all shadow-lg hover:shadow-xl"
+                                            >
+                                                <Plus size={20} strokeWidth={3} />
+                                            </button>
+                                        </>
+                                    )}
                                 </div>
+                            </div>
+
+                            <div className="mb-3 grid grid-cols-2 rounded-xl bg-blue-900/25 p-1 backdrop-blur-sm">
+                                {[
+                                    { value: 'active', label: 'Aktif' },
+                                    { value: 'graduated', label: 'Alumni' }
+                                ].map((item) => (
+                                    <button
+                                        key={item.value}
+                                        type="button"
+                                        onClick={() => handleStatusChange(item.value)}
+                                        className={`h-8 rounded-lg text-[11px] font-black transition-all ${statusFilter === item.value ? 'bg-white text-blue-700 shadow-sm' : 'text-blue-100'}`}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
                             </div>
 
                             <div className="flex gap-2">
@@ -923,7 +941,7 @@ const StudentsMobile = () => {
                                         className="w-full h-9 pl-9 pr-3 bg-white rounded-lg text-base font-medium text-slate-700 placeholder:text-slate-400 placeholder:font-normal focus:ring-2 focus:ring-blue-400/30 transition-all outline-none"
                                     />
                                 </div>
-                                <div className="relative z-50">
+                                {statusFilter === 'active' && <div className="relative z-50">
                                     <button
                                         onClick={() => setIsGradeDropdownOpen(!isGradeDropdownOpen)}
                                         className={`h-9 px-3 rounded-lg text-[11px] font-bold flex items-center gap-2 transition-all active:scale-95 shadow-lg border ${isGradeDropdownOpen
@@ -954,13 +972,19 @@ const StudentsMobile = () => {
                                             </div>
                                         </>
                                     )}
-                                </div>
+                                </div>}
                             </div>
                         </div>
                     </div>
 
+                    {isLoading && (
+                        <div className="flex items-center justify-center gap-2 py-14 text-sm font-bold text-slate-400">
+                            <Loader2 size={18} className="animate-spin" /> Memuat data siswa...
+                        </div>
+                    )}
+
                     {/* Student List - Grouped by Level then Class */}
-                    {sortedLevels.map((level, levelIdx) => {
+                    {!isLoading && statusFilter === 'active' && sortedLevels.map((level, levelIdx) => {
                         const levelColor = getLevelColor(level);
                         const levelExpanded = isLevelExpanded(level);
                         const isLastLevel = levelIdx === sortedLevels.length - 1;
@@ -1158,7 +1182,45 @@ const StudentsMobile = () => {
                         );
                     })}
 
-                    {filteredStudents.length === 0 && (
+                    {!isLoading && statusFilter === 'graduated' && filteredStudents.length > 0 && (
+                        <div className="divide-y divide-slate-100">
+                            {filteredStudents.map((student) => {
+                                const isExpanded = expandedId === student.id;
+                                return (
+                                    <div key={student.id} className="bg-white">
+                                        <button type="button" onClick={() => toggleExpand(student.id)} className="flex w-full items-center gap-4 p-4 text-left hover:bg-slate-50">
+                                            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-violet-400 to-indigo-600 text-sm font-bold text-white ring-2 ring-white">
+                                                {student.photo ? <img src={student.photo} alt={student.name} className="h-full w-full object-cover" /> : formatToTitleCase(student.name)?.substring(0, 2).toUpperCase()}
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm font-bold text-slate-700">{formatToTitleCase(student.name)}</p>
+                                                <div className="mt-1 flex flex-wrap gap-2 text-[10px] font-bold">
+                                                    <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-500">NIS {student.nis}</span>
+                                                    <span className="rounded-full bg-violet-50 px-2 py-1 text-violet-600">Lulus {student.graduatedAt ? formatDateDisplay(student.graduatedAt) : '-'}</span>
+                                                </div>
+                                            </div>
+                                            {isExpanded ? <ChevronUp size={19} className="text-violet-500" /> : <ChevronDown size={19} className="text-slate-300" />}
+                                        </button>
+                                        {isExpanded && (
+                                            <div className="space-y-3 bg-slate-50/70 p-4">
+                                                <div className="grid grid-cols-2 gap-3 text-xs">
+                                                    <div className="rounded-2xl border border-slate-100 bg-white p-3"><p className="text-[10px] font-bold uppercase text-slate-400">Gender</p><p className="mt-1 font-bold text-slate-700">{student.gender || '-'}</p></div>
+                                                    <div className="rounded-2xl border border-slate-100 bg-white p-3"><p className="text-[10px] font-bold uppercase text-slate-400">Status</p><p className="mt-1 font-bold text-violet-600">Alumni</p></div>
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-2">
+                                                    <button type="button" onClick={() => openEditModal(student)} className="h-9 rounded-xl bg-indigo-500 text-xs font-bold text-white">Edit</button>
+                                                    <button type="button" onClick={() => { setReactivatingStudent(student); setReactivationClassId(''); setReactivationError(''); }} className="h-9 rounded-xl bg-emerald-500 text-xs font-bold text-white">Aktifkan</button>
+                                                    <button type="button" onClick={() => openDeleteModal('single', student.id, formatToTitleCase(student.name))} className="h-9 rounded-xl bg-red-50 text-xs font-bold text-red-500">Hapus</button>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {!isLoading && filteredStudents.length === 0 && (
                         <div className="py-20 text-center flex flex-col items-center justify-center opacity-60">
                             <div className="size-20 bg-slate-100 rounded-[2rem] flex items-center justify-center text-slate-300 mb-4 shadow-inner">
                                 <Search size={40} />
@@ -1251,13 +1313,20 @@ const StudentsMobile = () => {
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <CustomSelect
-                                        label="Kelas"
-                                        value={newStudent.class}
-                                        options={classOptions}
-                                        onChange={(val) => setNewStudent({ ...newStudent, class: val })}
-                                        placeholder="Pilih Kelas"
-                                    />
+                                    {editingStudent?.status === 'graduated' ? (
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 mb-1 block">Status</label>
+                                            <div className="flex h-9 items-center rounded-xl border border-violet-100 bg-violet-50 px-3 text-sm font-bold text-violet-600">Alumni</div>
+                                        </div>
+                                    ) : (
+                                        <CustomSelect
+                                            label="Kelas"
+                                            value={newStudent.class}
+                                            options={classOptions}
+                                            onChange={(val) => setNewStudent({ ...newStudent, class: val })}
+                                            placeholder="Pilih Kelas"
+                                        />
+                                    )}
                                 </div>
                                 <div>
                                     <CustomSelect
@@ -1639,6 +1708,39 @@ const StudentsMobile = () => {
             )}
 
             {/* Date Picker Modal */}
+            {reactivatingStudent && (
+                <div className="fixed inset-0 z-[115] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => !isReactivating && setReactivatingStudent(null)}></div>
+                    <div className="relative w-full max-w-[340px] rounded-[1.75rem] bg-white p-5 shadow-2xl">
+                        <div className="mb-5">
+                            <div className="mb-3 flex size-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600"><User size={21} /></div>
+                            <h3 className="text-lg font-black text-slate-800">Aktifkan kembali siswa</h3>
+                            <p className="mt-1 text-xs leading-5 text-slate-500">Pilih kelas aktif untuk {formatToTitleCase(reactivatingStudent.name)}.</p>
+                        </div>
+                        <label htmlFor="reactivation-class" className="text-[11px] font-bold text-slate-600">Kelas tujuan</label>
+                        <select
+                            id="reactivation-class"
+                            value={reactivationClassId}
+                            onChange={(event) => setReactivationClassId(event.target.value)}
+                            disabled={isReactivating}
+                            className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-700 outline-none focus:border-emerald-400"
+                        >
+                            <option value="">Pilih kelas</option>
+                            {[...classes].sort((a, b) => (Number(a.level) - Number(b.level)) || a.name.localeCompare(b.name, 'id')).map((item) => (
+                                <option key={item.id} value={item.id}>{item.name}</option>
+                            ))}
+                        </select>
+                        {reactivationError && <p className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-bold text-red-600">{reactivationError}</p>}
+                        <div className="mt-5 grid grid-cols-2 gap-3">
+                            <button type="button" disabled={isReactivating} onClick={() => setReactivatingStudent(null)} className="h-11 rounded-xl bg-slate-100 text-sm font-bold text-slate-600 disabled:opacity-50">Batal</button>
+                            <button type="button" disabled={!reactivationClassId || isReactivating} onClick={handleReactivate} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-bold text-white disabled:bg-slate-300">
+                                {isReactivating && <Loader2 size={16} className="animate-spin" />} Aktifkan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <CustomDatePicker
                 isOpen={isDatePickerOpen}
                 onClose={() => setIsDatePickerOpen(false)}

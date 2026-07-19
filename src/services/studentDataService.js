@@ -88,8 +88,23 @@ export const deleteClass = async (id) => {
 // STUDENT OPERATIONS
 // =====================================================
 
-export const getStudents = async () => {
-    const { data, error } = await supabase
+export const mapStudentRow = (s) => ({
+    id: s.id,
+    nis: s.nis,
+    name: s.name,
+    class: s.status === 'graduated' ? 'Lulus' : s.classes?.name || '-',
+    classId: s.class_id,
+    gender: s.gender,
+    birthPlace: s.birth_place,
+    birthDate: s.birth_date,
+    parentPhone: s.parent_phone,
+    photo: s.photo_url,
+    status: s.status || 'active',
+    graduatedAt: s.graduated_at || null
+});
+
+export const getStudents = async ({ status = 'active' } = {}) => {
+    let query = supabase
         .from('students')
         .select(`
             *,
@@ -97,23 +112,15 @@ export const getStudents = async () => {
         `)
         .order('name');
 
+    if (status !== 'all') query = query.eq('status', status);
+    const { data, error } = await query;
+
     if (error) {
         console.error('Error fetching students:', error);
         return [];
     }
 
-    return (data || []).map(s => ({
-        id: s.id,
-        nis: s.nis,
-        name: s.name,
-        class: s.classes?.name || '-',
-        classId: s.class_id,
-        gender: s.gender,
-        birthPlace: s.birth_place,
-        birthDate: s.birth_date,
-        parentPhone: s.parent_phone,
-        photo: s.photo_url
-    }));
+    return (data || []).map(mapStudentRow);
 };
 
 export const addStudent = async (studentData) => {
@@ -127,7 +134,8 @@ export const addStudent = async (studentData) => {
             birth_place: studentData.birthPlace,
             birth_date: studentData.birthDate || null,
             parent_phone: studentData.parentPhone,
-            photo_url: studentData.photo
+            photo_url: studentData.photo,
+            status: 'active'
         })
         .select()
         .single();
@@ -149,6 +157,8 @@ export const updateStudent = async (id, studentData) => {
     if (studentData.birthDate !== undefined) updates.birth_date = studentData.birthDate;
     if (studentData.parentPhone !== undefined) updates.parent_phone = studentData.parentPhone;
     if (studentData.photo !== undefined) updates.photo_url = studentData.photo;
+    if (studentData.status !== undefined) updates.status = studentData.status;
+    if (studentData.graduatedAt !== undefined) updates.graduated_at = studentData.graduatedAt;
 
     if (Object.keys(updates).length === 0) return { success: true };
 
@@ -165,6 +175,12 @@ export const updateStudent = async (id, studentData) => {
     }
     return { success: true, data };
 };
+
+export const reactivateStudent = async (studentId, classId) => updateStudent(studentId, {
+    classId,
+    status: 'active',
+    graduatedAt: null
+});
 
 export const deleteStudent = async (id) => {
     const { error } = await supabase
@@ -217,8 +233,6 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
     // 3. Two lightweight parallel queries — only fetch student_id (not full rows)
     let pendingStudentIds = new Set();
     let approvedStudentIds = new Set();
-    let pendingCount = 0;
-    let approvedCount = 0;
 
     if (allIds.length > 0) {
         // Run both queries in parallel for speed
@@ -234,8 +248,6 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
         pendingData.forEach(a => pendingStudentIds.add(a.student_id));
         approvedData.forEach(a => approvedStudentIds.add(a.student_id));
 
-        pendingCount = pendingData.length;
-        approvedCount = approvedData.length;
     }
 
     // 4. Calculate counts
