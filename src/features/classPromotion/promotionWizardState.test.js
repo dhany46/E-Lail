@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createInitialMappings,
+  getStudentDestination,
   updateClassMapping,
   updateStudentException
 } from './promotionWizardState.js';
@@ -78,4 +79,21 @@ test('changing a class mapping removes matching overrides for its students', () 
       'student-other': { type: 'class', classId: 'class-6' }
     }
   });
+});
+
+test('student destination requires an explicit choice while its class is unresolved', () => {
+  assert.equal(getStudentDestination({
+    exception: undefined,
+    classMapping: { type: 'unresolved', classId: null }
+  }), null);
+
+  assert.deepEqual(getStudentDestination({
+    exception: undefined,
+    classMapping: { type: 'class', classId: 'class-6' }
+  }), { type: 'class', classId: 'class-6' });
+
+  assert.deepEqual(getStudentDestination({
+    exception: { type: 'graduate', classId: null },
+    classMapping: { type: 'class', classId: 'class-6' }
+  }), { type: 'graduate', classId: null });
 });

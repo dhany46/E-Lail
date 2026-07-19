@@ -14,6 +14,11 @@ export const createInitialMappings = ({ classes, students }) => {
   }, {});
 };
 
+export const getStudentDestination = ({ exception, classMapping }) => {
+  const destination = exception ?? classMapping;
+  return destination?.type === 'unresolved' ? null : destination ?? null;
+};
+
 export const updateClassMapping = ({
   mappings,
   exceptions,

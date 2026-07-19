@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, GraduationCap, Users } from 'lucide-react';
+import { getStudentDestination } from '@/features/classPromotion/promotionWizardState';
 
 const destinationToValue = (destination) => {
     if (destination?.type === 'class') return `class:${destination.classId}`;
-    return destination?.type ?? 'unresolved';
+    return destination?.type ?? '';
 };
 
 const valueToDestination = (value) => {
@@ -13,14 +14,18 @@ const valueToDestination = (value) => {
     return { type: value, classId: null };
 };
 
-const DestinationSelect = ({ value, sourceClass, classes, onChange, label }) => (
+const DestinationSelect = ({ value, sourceClass, classes, onChange, label, allowUnresolved = false }) => (
     <select
         aria-label={label}
         value={destinationToValue(value)}
         onChange={(event) => onChange(valueToDestination(event.target.value))}
         className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-700 outline-none transition-all focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
     >
-        <option value="unresolved">Belum ditentukan</option>
+        {allowUnresolved ? (
+            <option value="unresolved">Belum ditentukan</option>
+        ) : (
+            <option value="" disabled>Pilih tujuan siswa</option>
+        )}
         <option value="stay">Tetap di kelas ini</option>
         <option value="graduate">Lulus</option>
         {classes
@@ -117,6 +122,7 @@ const ClassMappingStep = ({
                                         value={classMapping}
                                         sourceClass={sourceClass}
                                         classes={classes}
+                                        allowUnresolved
                                         onChange={(destination) => onClassMappingChange(sourceClass.id, classStudents, destination)}
                                     />
 
@@ -141,7 +147,10 @@ const ClassMappingStep = ({
                                                 </div>
                                                 <DestinationSelect
                                                     label={`Tujuan siswa ${student.name}`}
-                                                    value={exceptions[student.id] ?? classMapping}
+                                                    value={getStudentDestination({
+                                                        exception: exceptions[student.id],
+                                                        classMapping
+                                                    })}
                                                     sourceClass={sourceClass}
                                                     classes={classes}
                                                     onChange={(destination) => onStudentExceptionChange(student.id, sourceClass.id, destination)}

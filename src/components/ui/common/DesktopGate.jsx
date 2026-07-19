@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
+import { shouldRenderMobileApp } from './desktopGateRules';
 
 /**
  * DesktopGate — Shows a "please use mobile" page on desktop devices.
- * On mobile viewport (≤768px) or mobile user agent, renders children normally.
+ * On mobile viewport (<1024px) or mobile user agent, renders children normally.
  */
-const MOBILE_BREAKPOINT = 768;
-
 function isMobileUserAgent() {
     if (typeof navigator === 'undefined') return false;
     return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
@@ -16,7 +15,10 @@ function isMobileUserAgent() {
 export default function DesktopGate({ children }) {
     const [isMobile, setIsMobile] = useState(() => {
         if (typeof window === 'undefined') return true;
-        return window.innerWidth <= MOBILE_BREAKPOINT || isMobileUserAgent();
+        return shouldRenderMobileApp({
+            viewportWidth: window.innerWidth,
+            mobileUserAgent: isMobileUserAgent()
+        });
     });
 
     useEffect(() => {
@@ -27,7 +29,10 @@ export default function DesktopGate({ children }) {
         }
 
         const handleResize = () => {
-            setIsMobile(window.innerWidth <= MOBILE_BREAKPOINT);
+            setIsMobile(shouldRenderMobileApp({
+                viewportWidth: window.innerWidth,
+                mobileUserAgent: false
+            }));
         };
 
         window.addEventListener('resize', handleResize);

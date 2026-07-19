@@ -13,6 +13,8 @@ const AdminHeaderMobile = ({
                 {/* Back Button or Menu/Logo */}
                 {onBack ? (
                     <button
+                        type="button"
+                        aria-label="Kembali"
                         onClick={onBack}
                         className="size-11 rounded-2xl bg-white shadow-sm border border-slate-100 flex items-center justify-center active:scale-90 transition-all text-slate-600"
                     >
