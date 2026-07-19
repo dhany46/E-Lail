@@ -55,7 +55,10 @@ Deno.serve(async (request) => {
       p_semester: semester,
     })
 
-    if (error) return jsonResponse({ error: error.message, code: error.code }, 400)
+    if (error) {
+      const status = error.code === '57014' ? 504 : 400
+      return jsonResponse({ error: error.message, code: error.code }, status)
+    }
     return jsonResponse({ data })
   } catch (error) {
     return jsonResponse({ error: error instanceof Error ? error.message : 'UNEXPECTED_ERROR' }, 400)
