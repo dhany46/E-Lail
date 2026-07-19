@@ -149,15 +149,16 @@ Buat satu fungsi database/RPC, misalnya `promote_students`, dengan input:
 
 RPC harus:
 
-1. memastikan pemanggil berperan admin;
-2. memvalidasi semua siswa dan kelas masih ada;
-3. memvalidasi setiap siswa aktif hanya muncul satu kali;
-4. memvalidasi satu wali maksimal memiliki satu kelas;
-5. menolak tahun ajaran yang sama dengan `lastPromotionYear`;
-6. mengubah `students.class_id`, `status`, dan `graduated_at`;
-7. melepas wali lama lalu memasang wali baru;
-8. menyimpan konfigurasi tahun ajaran dan ringkasan;
-9. melakukan rollback seluruh perubahan jika salah satu langkah gagal.
+1. memvalidasi semua siswa dan kelas masih ada;
+2. memvalidasi setiap siswa aktif hanya muncul satu kali;
+3. memvalidasi satu wali maksimal memiliki satu kelas;
+4. menolak tahun ajaran yang sama dengan `lastPromotionYear`;
+5. mengubah `students.class_id`, `status`, dan `graduated_at`;
+6. melepas wali lama lalu memasang wali baru;
+7. menyimpan konfigurasi tahun ajaran dan ringkasan;
+8. melakukan rollback seluruh perubahan jika salah satu langkah gagal.
+
+Login aplikasi tetap menggunakan email/NIS tanpa Supabase Auth sesuai keputusan pemilik aplikasi. Karena database tidak memperoleh identitas admin yang dapat dipercaya, role Admin hanya dibatasi oleh protected route frontend dan RPC harus dapat dipanggil menggunakan anon key aplikasi. Ini bukan batas keamanan database: pihak yang memperoleh anon key secara teknis dapat mencoba memanggil RPC. Pembatasan ini harus didokumentasikan dan dapat diperbaiki kemudian dengan migrasi ke Supabase Auth.
 
 UI tidak boleh menjalankan pembaruan siswa satu per satu karena kegagalan jaringan dapat menghasilkan kenaikan kelas parsial.
 
@@ -239,7 +240,8 @@ Aktivitas lama alumni tidak dihapus. Data tersebut tetap terhubung ke identitas 
 - alumni memiliki `class_id = null` dan tanggal kelulusan;
 - wali lama dilepas dan wali baru terpasang;
 - eksekusi untuk tahun yang sama ditolak;
-- non-admin tidak dapat memanggil RPC.
+- protected route frontend hanya menampilkan wizard kepada role Admin;
+- dokumentasi mencatat bahwa RPC belum dapat memverifikasi role di database tanpa Supabase Auth.
 
 ### UI Mobile
 
