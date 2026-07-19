@@ -36,7 +36,8 @@ export const addClass = async (classData) => {
         .from('classes')
         .insert({
             name: classData.name,
-            level: level
+            level: level,
+            is_teacher_class: classData.isTeacherClass === true
         })
         .select()
         .single();
@@ -55,6 +56,10 @@ export const updateClass = async (id, classData) => {
 
     if (classData.level) {
         updatePayload.level = classData.level;
+    }
+
+    if (classData.isTeacherClass !== undefined) {
+        updatePayload.is_teacher_class = classData.isTeacherClass;
     }
 
     const { data, error } = await supabase

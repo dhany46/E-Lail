@@ -12,7 +12,9 @@ import { supabase } from '../../../lib/supabaseClient.js';
 const KEYS = {
     APP_CONFIG: 'app_config',
     WORSHIP_SETTINGS: 'worship_points_settings',
+    TEACHER_WORSHIP_SETTINGS: 'teacher_worship_points_settings',
     CUSTOM_ACTIVITY_CONFIGS: 'custom_activity_configs',
+    TEACHER_CUSTOM_ACTIVITY_CONFIGS: 'teacher_custom_activity_configs',
     BROADCAST_MESSAGES: 'broadcast_messages',
     BROADCAST_CONFIG: 'broadcast_config',
     ACADEMIC_YEAR_CONFIG: 'academic_year_config'
@@ -32,7 +34,9 @@ const DEFAULT_BROADCAST_CONFIG = {
 let configCache = {
     [KEYS.APP_CONFIG]: null,
     [KEYS.WORSHIP_SETTINGS]: null,
+    [KEYS.TEACHER_WORSHIP_SETTINGS]: null,
     [KEYS.CUSTOM_ACTIVITY_CONFIGS]: null,
+    [KEYS.TEACHER_CUSTOM_ACTIVITY_CONFIGS]: null,
     [KEYS.BROADCAST_MESSAGES]: null,
     [KEYS.BROADCAST_CONFIG]: null,
     [KEYS.ACADEMIC_YEAR_CONFIG]: null,
@@ -113,7 +117,9 @@ export const initializeConfig = async () => {
 
         configCache[KEYS.APP_CONFIG] = settingsMap.get(KEYS.APP_CONFIG) || null;
         configCache[KEYS.WORSHIP_SETTINGS] = settingsMap.get(KEYS.WORSHIP_SETTINGS) || null;
+        configCache[KEYS.TEACHER_WORSHIP_SETTINGS] = settingsMap.get(KEYS.TEACHER_WORSHIP_SETTINGS) || null;
         configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS] = settingsMap.get(KEYS.CUSTOM_ACTIVITY_CONFIGS) || null;
+        configCache[KEYS.TEACHER_CUSTOM_ACTIVITY_CONFIGS] = settingsMap.get(KEYS.TEACHER_CUSTOM_ACTIVITY_CONFIGS) || null;
         configCache[KEYS.BROADCAST_MESSAGES] = settingsMap.get(KEYS.BROADCAST_MESSAGES) || null;
         configCache[KEYS.BROADCAST_CONFIG] = settingsMap.get(KEYS.BROADCAST_CONFIG) || null;
         configCache[KEYS.ACADEMIC_YEAR_CONFIG] = settingsMap.get(KEYS.ACADEMIC_YEAR_CONFIG) || null;
@@ -163,35 +169,60 @@ export const ConfigRepository = {
 
     // ============ Worship Points Settings ============
 
-    getWorshipSettings: async () => {
+    getWorshipSettings: async (audience = 'student') => {
         if (!configCache.isInitialized) {
             await initializeConfig();
         }
-        return configCache[KEYS.WORSHIP_SETTINGS];
+        const key = audience === 'teacher' ? KEYS.TEACHER_WORSHIP_SETTINGS : KEYS.WORSHIP_SETTINGS;
+        return configCache[key];
     },
 
-    saveWorshipSettings: async (settings) => {
-        const success = await saveSettingToDB(KEYS.WORSHIP_SETTINGS, settings);
+    saveWorshipSettings: async (settings, audience = 'student') => {
+        const key = audience === 'teacher' ? KEYS.TEACHER_WORSHIP_SETTINGS : KEYS.WORSHIP_SETTINGS;
+        const success = await saveSettingToDB(key, structuredClone(settings));
         if (!success) {
-            // Fallback to localStorage if DB fails
-            localStorage.setItem(KEYS.WORSHIP_SETTINGS, JSON.stringify(settings));
+            localStorage.setItem(key, JSON.stringify(settings));
         }
         return success;
     },
 
-    // ============ Custom Activity Configs ============
-
-    getCustomActivityConfigs: async () => {
+    initializeTeacherWorshipSettings: async () => {
         if (!configCache.isInitialized) {
             await initializeConfig();
         }
-        return configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS] || {};
+
+        const existing = configCache[KEYS.TEACHER_WORSHIP_SETTINGS];
+        if (existing) return structuredClone(existing);
+
+        const studentSettings = configCache[KEYS.WORSHIP_SETTINGS] || [];
+        const initialSettings = structuredClone(studentSettings);
+        const success = await saveSettingToDB(KEYS.TEACHER_WORSHIP_SETTINGS, initialSettings);
+        if (!success) {
+            throw new Error('Gagal membuat konfigurasi ibadah guru');
+        }
+
+        if (!configCache[KEYS.TEACHER_CUSTOM_ACTIVITY_CONFIGS]) {
+            const initialActivityConfigs = structuredClone(configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS] || {});
+            await saveSettingToDB(KEYS.TEACHER_CUSTOM_ACTIVITY_CONFIGS, initialActivityConfigs);
+        }
+        return structuredClone(initialSettings);
     },
 
-    saveCustomActivityConfig: async (activityId, iconId, colorName) => {
-        const configs = await ConfigRepository.getCustomActivityConfigs();
+    // ============ Custom Activity Configs ============
+
+    getCustomActivityConfigs: async (audience = 'student') => {
+        if (!configCache.isInitialized) {
+            await initializeConfig();
+        }
+        const key = audience === 'teacher' ? KEYS.TEACHER_CUSTOM_ACTIVITY_CONFIGS : KEYS.CUSTOM_ACTIVITY_CONFIGS;
+        return configCache[key] || {};
+    },
+
+    saveCustomActivityConfig: async (activityId, iconId, colorName, audience = 'student') => {
+        const key = audience === 'teacher' ? KEYS.TEACHER_CUSTOM_ACTIVITY_CONFIGS : KEYS.CUSTOM_ACTIVITY_CONFIGS;
+        const configs = { ...await ConfigRepository.getCustomActivityConfigs(audience) };
         configs[activityId] = { iconId, colorName };
-        await saveSettingToDB(KEYS.CUSTOM_ACTIVITY_CONFIGS, configs);
+        await saveSettingToDB(key, configs);
     },
 
     getAllCustomActivityConfigs: async () => {
@@ -265,11 +296,12 @@ export const ConfigRepositorySync = {
 
     getAcademicYearConfig: () => configCache[KEYS.ACADEMIC_YEAR_CONFIG],
 
-    getWorshipSettings: () => {
+    getWorshipSettings: (audience = 'student') => {
+        const key = audience === 'teacher' ? KEYS.TEACHER_WORSHIP_SETTINGS : KEYS.WORSHIP_SETTINGS;
         // First check cache (from database)
-        if (configCache[KEYS.WORSHIP_SETTINGS]) {
+        if (configCache[key]) {
             // console.log('[ConfigRepoSync] getWorshipSettings: Using cache from DB');
-            return configCache[KEYS.WORSHIP_SETTINGS];
+            return configCache[key];
         }
 
         // If cache not initialized, trigger async init (won't block, but will fill for next call)
@@ -279,23 +311,28 @@ export const ConfigRepositorySync = {
         }
 
         // Fallback to localStorage during migration
-        const localSaved = localStorage.getItem(KEYS.WORSHIP_SETTINGS);
+        const localSaved = localStorage.getItem(key);
         if (localSaved) {
             // console.log('[ConfigRepoSync] getWorshipSettings: Fallback to localStorage');
             return JSON.parse(localSaved);
         }
 
         // console.log('[ConfigRepoSync] getWorshipSettings: No data found, returning null');
+        if (audience === 'teacher') {
+            return ConfigRepositorySync.getWorshipSettings('student');
+        }
+
         return null;
     },
 
-    saveWorshipSettings: (settings) => {
+    saveWorshipSettings: (settings, audience = 'student') => {
+        const key = audience === 'teacher' ? KEYS.TEACHER_WORSHIP_SETTINGS : KEYS.WORSHIP_SETTINGS;
         console.log('[ConfigRepoSync] saveWorshipSettings called with:', settings);
         console.log('[ConfigRepoSync] Settings is array:', Array.isArray(settings));
         console.log('[ConfigRepoSync] Settings length:', settings?.length);
 
         // Save to DB async (fire and forget, but log result)
-        saveSettingToDB(KEYS.WORSHIP_SETTINGS, settings)
+        saveSettingToDB(key, settings)
             .then(success => {
                 console.log('[ConfigRepoSync] DB save result:', success ? 'SUCCESS' : 'FAILED');
             })
@@ -304,30 +341,33 @@ export const ConfigRepositorySync = {
             });
 
         // Also update localStorage as backup
-        localStorage.setItem(KEYS.WORSHIP_SETTINGS, JSON.stringify(settings));
+        localStorage.setItem(key, JSON.stringify(settings));
         // Update cache immediately
-        configCache[KEYS.WORSHIP_SETTINGS] = settings;
+        configCache[key] = settings;
         console.log('[ConfigRepoSync] Cache updated');
     },
 
-    getCustomActivityConfigs: () => {
-        if (configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS]) {
-            return configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS];
+    getCustomActivityConfigs: (audience = 'student') => {
+        const key = audience === 'teacher' ? KEYS.TEACHER_CUSTOM_ACTIVITY_CONFIGS : KEYS.CUSTOM_ACTIVITY_CONFIGS;
+        if (configCache[key]) {
+            return configCache[key];
         }
         // Fallback to localStorage
-        const localSaved = localStorage.getItem(KEYS.CUSTOM_ACTIVITY_CONFIGS);
-        return localSaved ? JSON.parse(localSaved) : {};
+        const localSaved = localStorage.getItem(key);
+        if (localSaved) return JSON.parse(localSaved);
+        return audience === 'teacher' ? ConfigRepositorySync.getCustomActivityConfigs('student') : {};
     },
 
-    saveCustomActivityConfig: (activityId, iconId, colorName) => {
-        const configs = ConfigRepositorySync.getCustomActivityConfigs();
+    saveCustomActivityConfig: (activityId, iconId, colorName, audience = 'student') => {
+        const key = audience === 'teacher' ? KEYS.TEACHER_CUSTOM_ACTIVITY_CONFIGS : KEYS.CUSTOM_ACTIVITY_CONFIGS;
+        const configs = { ...ConfigRepositorySync.getCustomActivityConfigs(audience) };
         configs[activityId] = { iconId, colorName };
         // Save to DB async
-        saveSettingToDB(KEYS.CUSTOM_ACTIVITY_CONFIGS, configs);
+        saveSettingToDB(key, configs);
         // Also update localStorage
-        localStorage.setItem(KEYS.CUSTOM_ACTIVITY_CONFIGS, JSON.stringify(configs));
+        localStorage.setItem(key, JSON.stringify(configs));
         // Update cache
-        configCache[KEYS.CUSTOM_ACTIVITY_CONFIGS] = configs;
+        configCache[key] = configs;
     },
 
     // ============ Broadcast Messages ============

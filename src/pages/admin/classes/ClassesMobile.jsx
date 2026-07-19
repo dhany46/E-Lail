@@ -3,6 +3,7 @@ import { Search, Plus, Users, X, School, ChevronDown, ChevronUp, Pencil, Trash2,
 import { getClasses, addClass, updateClass, deleteClass, getStudents } from '../../../services/studentDataService';
 import { getTeachers, updateTeacher } from '../../../services/teacherDataService';
 import { useNavigate } from 'react-router-dom';
+import { setTeacherClass } from '../../../services/classAudienceService';
 
 const ClassesMobile = () => {
     const navigate = useNavigate();
@@ -35,6 +36,7 @@ const ClassesMobile = () => {
     const [classes, setClasses] = useState([]);
     const [teachers, setTeachers] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [isSettingTeacherClass, setIsSettingTeacherClass] = useState(false);
 
     // Load data from Supabase on mount
     const loadData = async () => {
@@ -154,6 +156,28 @@ const ClassesMobile = () => {
         // Show delete confirmation with student count from loaded data
         const studentCount = cls.students || 0;
         setDeleteModal({ isOpen: true, classId: cls.id, className: cls.name, studentCount });
+    };
+
+    const handleSetTeacherClass = async (cls) => {
+        if (cls.is_teacher_class || isSettingTeacherClass) return;
+
+        const currentTeacherClass = classes.find(item => item.is_teacher_class);
+        const message = currentTeacherClass
+            ? `Pindahkan Kelas Guru dari ${currentTeacherClass.name} ke ${cls.name}?`
+            : `Jadikan ${cls.name} sebagai Kelas Guru?`;
+
+        if (!window.confirm(message)) return;
+
+        setIsSettingTeacherClass(true);
+        const result = await setTeacherClass(cls.id);
+        setIsSettingTeacherClass(false);
+
+        if (!result.success) {
+            alert(`Gagal menetapkan Kelas Guru: ${result.error}`);
+            return;
+        }
+
+        await loadData();
     };
 
     const confirmDelete = async () => {
@@ -373,7 +397,14 @@ const ClassesMobile = () => {
                                                         className={`px-6 py-3 flex items-center justify-between cursor-pointer hover:bg-slate-50/80 transition-colors duration-200 ${isExpanded ? 'bg-indigo-50/50' : 'bg-white'}`}
                                                     >
                                                         <div className="flex-1 min-w-0">
-                                                            <h3 className="text-[14px] font-medium text-slate-600 group-hover:text-indigo-600 transition-colors">{cls.name}</h3>
+                                                            <div className="flex items-center gap-2">
+                                                                <h3 className="text-[14px] font-medium text-slate-600 group-hover:text-indigo-600 transition-colors">{cls.name}</h3>
+                                                                {cls.is_teacher_class && (
+                                                                    <span className="rounded-full bg-slate-700 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
+                                                                        Kelas Guru
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                             <div className="flex items-center gap-2 mt-1">
                                                                 <div className="flex items-center gap-1">
                                                                     <Users size={12} className="text-indigo-500" />
@@ -441,6 +472,17 @@ const ClassesMobile = () => {
                                                                 </div>
 
                                                                 {/* Action Buttons */}
+                                                                <button
+                                                                    onClick={() => handleSetTeacherClass(cls)}
+                                                                    disabled={cls.is_teacher_class || isSettingTeacherClass}
+                                                                    className={`w-full h-8 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all ${cls.is_teacher_class
+                                                                        ? 'bg-slate-700 text-white cursor-default'
+                                                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 active:scale-95'
+                                                                        }`}
+                                                                >
+                                                                    <School size={12} />
+                                                                    {cls.is_teacher_class ? 'Kelas Guru Aktif' : 'Jadikan Kelas Guru'}
+                                                                </button>
                                                                 <div className="flex gap-2">
                                                                     <button
                                                                         onClick={() => handleEditClass(cls)}

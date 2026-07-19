@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Search, Save, RotateCcw, Plus, X, ChevronDown, Check, Trash2, Star, AlertTriangle, Edit2, EyeOff, Target } from 'lucide-react';
 import { FaStar } from 'react-icons/fa';
-import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../../context/ui/ToastContext';
 import { getAppConfig, saveAppConfig } from '../../../utils/constants';
-import { ConfigRepository, ConfigRepositorySync } from '../../../services/storage/repositories/configRepository';
+import { ConfigRepository } from '../../../services/storage/repositories/configRepository';
 import {
     DEFAULT_CATEGORIES,
     getActivityConfig,
@@ -64,7 +63,6 @@ const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, type = 'warn
 
 
 const WorshipPointsMobile = () => {
-    const navigate = useNavigate();
     const toast = useToast();
     const [searchQuery, setSearchQuery] = useState('');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -104,37 +102,27 @@ const WorshipPointsMobile = () => {
     const [originalCategories, setOriginalCategories] = useState(DEFAULT_CATEGORIES);
     const [hasChanges, setHasChanges] = useState(false);
     const [isInitialLoad, setIsInitialLoad] = useState(true);
+    const [audience, setAudience] = useState('student');
+    const [isSaving, setIsSaving] = useState(false);
 
     // Daily Target State
     const [dailyTarget, setDailyTarget] = useState(getAppConfig().dailyTarget);
 
     // Check for changes whenever categories change
     useEffect(() => {
-        const currentData = JSON.stringify(categories.map(c => ({ id: c.id, items: c.items })));
-        const originalData = JSON.stringify(originalCategories.map(c => ({ id: c.id, items: c.items })));
+        const comparable = list => list.map(category => ({
+            id: category.id,
+            title: category.title,
+            iconId: category.iconId,
+            colorId: category.colorId,
+            color: category.color,
+            isArchived: category.isArchived,
+            items: category.items
+        }));
+        const currentData = JSON.stringify(comparable(categories));
+        const originalData = JSON.stringify(comparable(originalCategories));
         setHasChanges(currentData !== originalData);
     }, [categories, originalCategories]);
-
-    // Auto-save to localStorage whenever categories change (after initial load)
-    useEffect(() => {
-        if (isInitialLoad) return;
-
-        try {
-            const dataToSave = categories.map(cat => ({
-                id: cat.id,
-                title: cat.title,
-                iconId: cat.iconId,
-                colorId: cat.colorId,
-                color: cat.color,
-                isArchived: cat.isArchived, // Explicitly save archived status
-                items: cat.items
-            }));
-            ConfigRepositorySync.saveWorshipSettings(dataToSave);
-            window.dispatchEvent(new Event('storage'));
-        } catch (e) {
-            console.error("Failed to auto-save settings", e);
-        }
-    }, [categories, isInitialLoad]);
 
     // Confirmation modal state
     const [confirmModal, setConfirmModal] = useState({
@@ -158,7 +146,10 @@ const WorshipPointsMobile = () => {
         const loadConfig = async () => {
             try {
                 // Use async method to ensure database data is fetched
-                const savedData = await ConfigRepository.getWorshipSettings();
+                setIsInitialLoad(true);
+                const savedData = audience === 'teacher'
+                    ? await ConfigRepository.initializeTeacherWorshipSettings()
+                    : await ConfigRepository.getWorshipSettings('student');
                 console.log('[WorshipPoints] Loaded config from DB:', savedData);
 
                 if (savedData && Array.isArray(savedData) && savedData.length > 0) {
@@ -195,16 +186,20 @@ const WorshipPointsMobile = () => {
                     console.log('[WorshipPoints] Categories set from DB');
                 } else {
                     console.log('[WorshipPoints] No saved config, using defaults');
+                    const defaults = structuredClone(DEFAULT_CATEGORIES);
+                    setCategories(defaults);
+                    setOriginalCategories(defaults);
                 }
             } catch (e) {
                 console.error("[WorshipPoints] Failed to load settings:", e);
+                toast.error('Gagal memuat pengaturan kegiatan');
             }
             // Mark initial load complete
             setIsInitialLoad(false);
         };
 
         loadConfig();
-    }, []);
+    }, [audience]);
 
 
 
@@ -216,7 +211,7 @@ const WorshipPointsMobile = () => {
     })).filter(cat => !cat.isArchived && cat.items.length > 0);
 
     const handleOpenAddModal = () => {
-        const nextColor = getNextAvailableColor();
+        const nextColor = getNextAvailableColor(audience);
         setNewActivity(prev => ({
             ...prev,
             colorId: nextColor.id,
@@ -251,12 +246,12 @@ const WorshipPointsMobile = () => {
 
         // Save custom activity config for icon and color (only for new activities)
         if (!editingActivityId) {
-            saveCustomActivityConfig(activityId, newActivity.iconId, newActivity.colorId);
+            saveCustomActivityConfig(activityId, newActivity.iconId, newActivity.colorId, audience);
         }
 
         if (editingActivityId) {
             // Save config with editing ID
-            saveCustomActivityConfig(editingActivityId, newActivity.iconId, newActivity.colorId);
+            saveCustomActivityConfig(editingActivityId, newActivity.iconId, newActivity.colorId, audience);
             // Update Existing Activity
             setCategories(prev => prev.map(cat => {
                 if (cat.id === newActivity.category) {
@@ -332,7 +327,7 @@ const WorshipPointsMobile = () => {
         });
 
         // Reset form with next available color
-        const nextColor = getNextAvailableColor();
+        const nextColor = getNextAvailableColor(audience);
         setIsAddModalOpen(false);
         setNewActivity({ label: '', points: '', category: 'wajib', iconId: 'star', colorId: nextColor.id, inputType: 'checkbox', placeholder: '' });
         setIsNewCategory(false);
@@ -347,7 +342,7 @@ const WorshipPointsMobile = () => {
     };
 
     const handleEditActivity = (catId, activity) => {
-        const config = getActivityConfig(activity.id);
+        const config = getActivityConfig(activity.id, audience);
         setNewActivity({
             label: activity.label,
             points: activity.points,
@@ -481,12 +476,32 @@ const WorshipPointsMobile = () => {
     const activeCategoriesWithDisabledItems = categories.filter(cat => !cat.isArchived && cat.items.some(i => i.isArchived));
     const hasDisabledItems = disabledCategories.length > 0 || activeCategoriesWithDisabledItems.length > 0;
 
-    const handleSave = () => {
-        // Data sudah auto-save, cukup tampilkan toast dan kembali
-        setOriginalCategories(categories);
+    const handleSave = async () => {
+        if (isSaving) return;
+        setIsSaving(true);
+
+        const dataToSave = categories.map(cat => ({
+            id: cat.id,
+            title: cat.title,
+            iconId: cat.iconId,
+            colorId: cat.colorId,
+            color: cat.color,
+            isArchived: cat.isArchived,
+            items: cat.items
+        }));
+
+        const success = await ConfigRepository.saveWorshipSettings(dataToSave, audience);
+        setIsSaving(false);
+
+        if (!success) {
+            toast.error('Pengaturan gagal disimpan');
+            return;
+        }
+
+        setOriginalCategories(structuredClone(categories));
         setHasChanges(false);
-        toast.success('Pengaturan tersimpan!');
-        setTimeout(() => navigate('/admin/settings'), 800);
+        window.dispatchEvent(new Event('storage'));
+        toast.success(`Kegiatan ${audience === 'teacher' ? 'guru' : 'siswa'} tersimpan!`);
     };
 
     const handleReset = () => {
@@ -494,10 +509,8 @@ const WorshipPointsMobile = () => {
             'Reset Pengaturan?',
             'Semua perubahan akan hilang dan dikembalikan ke pengaturan awal.',
             () => {
-                setCategories(DEFAULT_CATEGORIES);
-                ConfigRepositorySync.saveWorshipSettings([]);
-                window.dispatchEvent(new Event('storage'));
-                toast.info('Poin dikembalikan ke pengaturan awal');
+                setCategories(structuredClone(DEFAULT_CATEGORIES));
+                toast.info('Pengaturan awal siap disimpan');
             },
             'warning'
         );
@@ -507,8 +520,30 @@ const WorshipPointsMobile = () => {
         <div className="min-h-screen bg-[#F8FAFC] pb-24 font-sans scrollbar-hide">
 
             <div className="p-5 space-y-4">
+                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
+                    {[
+                        { id: 'student', label: 'Kegiatan Siswa' },
+                        { id: 'teacher', label: 'Kegiatan Guru' }
+                    ].map(tab => (
+                        <button
+                            key={tab.id}
+                            onClick={() => {
+                                if (tab.id === audience) return;
+                                if (hasChanges && !window.confirm('Buang perubahan yang belum disimpan?')) return;
+                                setAudience(tab.id);
+                            }}
+                            className={`h-10 rounded-xl text-xs font-black transition-all ${audience === tab.id
+                                ? 'bg-indigo-600 text-white shadow-sm'
+                                : 'text-slate-500 hover:bg-white'
+                                }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
                 {/* Daily Target Setting - Modern Minimal */}
-                <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-4">
+                {audience === 'student' && <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <div className="size-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shadow-sm">
@@ -543,7 +578,7 @@ const WorshipPointsMobile = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>}
 
                 <div className="bg-white rounded-[1.5rem] border border-slate-200/60 shadow-sm overflow-hidden">
                     {/* Card Header with Title & Search */}
@@ -633,7 +668,7 @@ const WorshipPointsMobile = () => {
                                             >
                                                 <div className="flex items-center gap-3 flex-1 min-w-0">
                                                     {(() => {
-                                                        const config = getActivityConfig(item.id);
+                                                        const config = getActivityConfig(item.id, audience);
                                                         const IconComp = config.icon;
                                                         return (
                                                             <div className={`size-8 rounded-xl ${config.color} flex items-center justify-center text-white shrink-0`}>
@@ -673,6 +708,22 @@ const WorshipPointsMobile = () => {
                         ))}
                     </div>
                 </div>
+            </div>
+
+            <div className="px-5 pb-6 flex gap-3">
+                <button
+                    onClick={handleReset}
+                    className="h-12 px-4 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold"
+                >
+                    Reset
+                </button>
+                <button
+                    onClick={handleSave}
+                    disabled={!hasChanges || isSaving || isInitialLoad}
+                    className="h-12 flex-1 rounded-xl bg-indigo-600 text-white text-xs font-black disabled:opacity-40"
+                >
+                    {isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}
+                </button>
             </div>
 
 
@@ -723,7 +774,7 @@ const WorshipPointsMobile = () => {
                                             <div className="flex items-center gap-3">
                                                 <div className="size-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400">
                                                     {(() => {
-                                                        const config = getActivityConfig(item.id);
+                                                        const config = getActivityConfig(item.id, audience);
                                                         const IconComp = config.icon;
                                                         return <IconComp size={14} />;
                                                     })()}

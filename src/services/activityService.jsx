@@ -19,11 +19,11 @@ export const getActivityConfig = (categoryId) => {
     return null;
 };
 
-export const getActivityInfo = (activityId) => {
-    const prayers = getPrayers();
-    const sunnah = getSunnahWorships();
-    const additional = getAdditionalWorships();
-    const allCategories = getAllWorshipCategories();
+export const getActivityInfo = (activityId, audience = 'student') => {
+    const prayers = getPrayers(audience);
+    const sunnah = getSunnahWorships(audience);
+    const additional = getAdditionalWorships(audience);
+    const allCategories = getAllWorshipCategories(false, audience);
 
     // Check if it's a prayer
     const prayer = prayers.find(p => p.id === activityId);

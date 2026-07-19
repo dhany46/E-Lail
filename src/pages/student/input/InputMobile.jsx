@@ -14,6 +14,7 @@ import StudentHeader from '../../../components/student/header/StudentHeader';
 import { useAuth } from '../../../context/auth/AuthContext';
 import ActivityRenderer from '../../../components/student/activities/ActivityRenderer';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getStudentWorshipAudience } from '../../../services/classAudienceService';
 
 // Komponen Pemilih Waktu Kustom (Berdasarkan Implementasi Desktop)
 const CustomTimePicker = ({ value, onChange }) => {
@@ -596,6 +597,19 @@ const InputMobile = () => {
     const [activeModal, setActiveModal] = useState(null);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [worshipAudience, setWorshipAudience] = useState('student');
+
+    useEffect(() => {
+        let active = true;
+
+        getStudentWorshipAudience(user?.id).then(audience => {
+            if (active) setWorshipAudience(audience);
+        });
+
+        return () => {
+            active = false;
+        };
+    }, [user?.id]);
 
     // Summary Modal State
     const [showSummaryModal, setShowSummaryModal] = useState(false);
@@ -773,11 +787,11 @@ const InputMobile = () => {
         loadSubmittedActivities();
     }, [selectedDate, user]);
 
-    const prayers = getPrayers();
-    const sunnahWorships = getSunnahWorships();
-    const additionalWorships = getAdditionalWorships();
-    const customCategories = getCustomCategories();
-    const allCategories = getAllWorshipCategories();
+    const prayers = getPrayers(worshipAudience);
+    const sunnahWorships = getSunnahWorships(worshipAudience);
+    const additionalWorships = getAdditionalWorships(worshipAudience);
+    const customCategories = getCustomCategories(worshipAudience);
+    const allCategories = getAllWorshipCategories(false, worshipAudience);
 
     // Penanganan Event
     const handlePrayerClick = (id) => {
@@ -885,7 +899,7 @@ const InputMobile = () => {
 
             // 1. PRAYERS
             selectedPrayers.forEach(id => {
-                const info = getActivityInfo(id);
+                const info = getActivityInfo(id, worshipAudience);
                 // Use default time if not set in prayerData
                 const savedTime = prayerData[id]?.time;
                 const defaultTime = prayers.find(p => p.id === id)?.defaultTime || '12:00';
@@ -920,7 +934,7 @@ const InputMobile = () => {
                     category: "Tadarus Al-Qur'an",
                     title: `Tadarus Al-Qur'an`,
                     subtitle: `Surat ${form.surah} • Ayat ${form.ayatStart} - ${form.ayatEnd}`,
-                    points: getActivityInfo('alquran').points,
+                    points: getActivityInfo('alquran', worshipAudience).points,
                     icon: 'book',
                     IconComponent: FaBookOpen,
                     bgColor: theme.bg,
@@ -935,7 +949,7 @@ const InputMobile = () => {
                     category: "Tadarus Al-Qur'an",
                     title: `Hijrati`,
                     subtitle: `Jilid ${form.jilid} • Halaman ${form.page}`,
-                    points: getActivityInfo('hijrati').points,
+                    points: getActivityInfo('hijrati', worshipAudience).points,
                     icon: 'book',
                     IconComponent: FaBookOpen,
                     bgColor: theme.bg,
@@ -953,7 +967,7 @@ const InputMobile = () => {
                     category: "Literasi",
                     title: "Membaca Buku",
                     subtitle: `Judul: ${form.literasiTitle} • ${form.literasiPage} Halaman`,
-                    points: getActivityInfo('literasi').points,
+                    points: getActivityInfo('literasi', worshipAudience).points,
                     icon: 'book_2',
                     IconComponent: FaBook,
                     bgColor: theme.bg,
@@ -975,7 +989,7 @@ const InputMobile = () => {
             Object.keys(selectedAdditionalWorships).forEach(id => {
                 if (id === 'alquran' || id === 'hijrati' || id === 'literasi') return;
                 if (selectedAdditionalWorships[id]) {
-                    const item = allCustomItems.find(i => i.id === id) || getActivityInfo(id);
+                    const item = allCustomItems.find(i => i.id === id) || getActivityInfo(id, worshipAudience);
                     const theme = getColorTheme(item.color || 'purple');
 
                     activitiesToSubmit.push({

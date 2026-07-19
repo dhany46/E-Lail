@@ -239,25 +239,25 @@ export const CATEGORY_ICONS = {
 
 // Get custom activity configs from storage
 // Now uses ConfigRepositorySync for abstraction
-export const getCustomActivityConfigs = () => {
-    return ConfigRepositorySync.getCustomActivityConfigs();
+export const getCustomActivityConfigs = (audience = 'student') => {
+    return ConfigRepositorySync.getCustomActivityConfigs(audience);
 };
 
 // Save custom activity config to storage
 // Now uses ConfigRepositorySync for abstraction
-export const saveCustomActivityConfig = (activityId, iconId, colorName) => {
-    ConfigRepositorySync.saveCustomActivityConfig(activityId, iconId, colorName);
+export const saveCustomActivityConfig = (activityId, iconId, colorName, audience = 'student') => {
+    ConfigRepositorySync.saveCustomActivityConfig(activityId, iconId, colorName, audience);
 };
 
 // Get activity config (checks custom configs first, then defaults)
-export const getActivityConfig = (itemId) => {
+export const getActivityConfig = (itemId, audience = 'student') => {
     // Check if it's a default activity
     if (ACTIVITY_CONFIG[itemId]) {
         return ACTIVITY_CONFIG[itemId];
     }
 
     // Check custom activity configs
-    const customConfigs = getCustomActivityConfigs();
+    const customConfigs = getCustomActivityConfigs(audience);
     if (customConfigs[itemId]) {
         const { iconId, colorName } = customConfigs[itemId];
         const colorConfig = getColorById(colorName);
@@ -273,13 +273,13 @@ export const getActivityConfig = (itemId) => {
 };
 
 // Get used colors in current categories
-export const getUsedColors = () => {
-    const categories = getWorshipCategories();
+export const getUsedColors = (audience = 'student') => {
+    const categories = getWorshipCategories(false, audience);
     const usedColors = new Set();
 
     categories.forEach(cat => {
         cat.items.forEach(item => {
-            const config = getActivityConfig(item.id);
+            const config = getActivityConfig(item.id, audience);
             if (config.colorName) {
                 usedColors.add(config.colorName);
             }
@@ -290,14 +290,14 @@ export const getUsedColors = () => {
 };
 
 // Get available (unused) colors
-export const getAvailableColors = () => {
-    const usedColors = getUsedColors();
+export const getAvailableColors = (audience = 'student') => {
+    const usedColors = getUsedColors(audience);
     return AVAILABLE_COLORS.filter(c => !usedColors.includes(c.id));
 };
 
 // Get next available color (first unused, or cycle back if all used)
-export const getNextAvailableColor = () => {
-    const available = getAvailableColors();
+export const getNextAvailableColor = (audience = 'student') => {
+    const available = getAvailableColors(audience);
     if (available.length > 0) {
         return available[0];
     }
@@ -307,8 +307,8 @@ export const getNextAvailableColor = () => {
 
 // Get worship categories from storage or return defaults
 // Now uses ConfigRepositorySync for abstraction
-export const getWorshipCategories = (includeArchived = false) => {
-    const savedData = ConfigRepositorySync.getWorshipSettings();
+export const getWorshipCategories = (includeArchived = false, audience = 'student') => {
+    const savedData = ConfigRepositorySync.getWorshipSettings(audience);
 
     // Default categories processing
     let finalCategories = [];
@@ -399,8 +399,8 @@ export const getWorshipCategories = (includeArchived = false) => {
 };
 
 // Get prayers list for InputMobile (Salat Wajib)
-export const getPrayers = () => {
-    const categories = getWorshipCategories();
+export const getPrayers = (audience = 'student') => {
+    const categories = getWorshipCategories(false, audience);
     const wajibCat = categories.find(c => c.id === 'wajib');
 
     if (!wajibCat) return [];
@@ -408,7 +408,7 @@ export const getPrayers = () => {
     return wajibCat.items
         .filter(item => !item.isArchived && !item.isHidden)
         .map(item => {
-            const config = getActivityConfig(item.id);
+            const config = getActivityConfig(item.id, audience);
             return {
                 id: item.id,
                 label: item.label,
@@ -424,8 +424,8 @@ export const getPrayers = () => {
 };
 
 // Get sunnah worships for InputMobile
-export const getSunnahWorships = () => {
-    const categories = getWorshipCategories();
+export const getSunnahWorships = (audience = 'student') => {
+    const categories = getWorshipCategories(false, audience);
     const sunnahCat = categories.find(c => c.id === 'sunnah');
 
     if (!sunnahCat) return [];
@@ -433,7 +433,7 @@ export const getSunnahWorships = () => {
     return sunnahCat.items
         .filter(item => !item.isArchived && !item.isHidden)
         .map(item => {
-            const config = getActivityConfig(item.id);
+            const config = getActivityConfig(item.id, audience);
             return {
                 id: item.id,
                 label: item.label,
@@ -448,8 +448,8 @@ export const getSunnahWorships = () => {
 };
 
 // Get additional worships for InputMobile
-export const getAdditionalWorships = () => {
-    const categories = getWorshipCategories();
+export const getAdditionalWorships = (audience = 'student') => {
+    const categories = getWorshipCategories(false, audience);
     const additionalCat = categories.find(c => c.id === 'additional');
 
     if (!additionalCat) return [];
@@ -457,7 +457,7 @@ export const getAdditionalWorships = () => {
     return additionalCat.items
         .filter(item => !item.isArchived && !item.isHidden)
         .map(item => {
-            const config = getActivityConfig(item.id);
+            const config = getActivityConfig(item.id, audience);
             return {
                 id: item.id,
                 label: item.label,
@@ -472,8 +472,8 @@ export const getAdditionalWorships = () => {
 };
 
 // Get tadarus config
-export const getTadarusConfig = () => {
-    const categories = getWorshipCategories();
+export const getTadarusConfig = (audience = 'student') => {
+    const categories = getWorshipCategories(false, audience);
     const tadarusCat = categories.find(c => c.id === 'tadarus');
 
     if (!tadarusCat) return { alquran: 50, hijrati: 30, literasi: 15 };
@@ -487,8 +487,8 @@ export const getTadarusConfig = () => {
 };
 
 // Get all custom categories (categories created by admin, not default ones)
-export const getCustomCategories = () => {
-    const categories = getWorshipCategories(); // This already filters archived
+export const getCustomCategories = (audience = 'student') => {
+    const categories = getWorshipCategories(false, audience); // This already filters archived
     const defaultIds = ['wajib', 'sunnah', 'tadarus', 'additional'];
 
     return categories
@@ -499,7 +499,7 @@ export const getCustomCategories = () => {
             items: cat.items
                 .filter(item => !item.isArchived) // Filter archived items
                 .map(item => {
-                    const config = getActivityConfig(item.id);
+                    const config = getActivityConfig(item.id, audience);
                     return {
                         id: item.id,
                         label: item.label,
@@ -516,8 +516,8 @@ export const getCustomCategories = () => {
 
 // Get ALL categories for InputMobile (including custom)
 // Set includeArchived to true for history display
-export const getAllWorshipCategories = (includeArchived = false) => {
-    const categories = getWorshipCategories(includeArchived);
+export const getAllWorshipCategories = (includeArchived = false, audience = 'student') => {
+    const categories = getWorshipCategories(includeArchived, audience);
 
     return categories.map(cat => {
         const catIcon = cat.icon || getIconById(cat.iconId) || FaStar;
@@ -529,7 +529,7 @@ export const getAllWorshipCategories = (includeArchived = false) => {
             ...cat,
             Icon: catIcon,
             items: visibleItems.map(item => {
-                const config = getActivityConfig(item.id);
+                const config = getActivityConfig(item.id, audience);
                 return {
                     id: item.id,
                     label: item.label,
