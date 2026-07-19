@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Search, Plus, Users, X, School, ChevronDown, ChevronUp, Pencil, Trash2, GraduationCap, BookOpen, UserCheck, AlertTriangle } from 'lucide-react';
 import { getClasses, addClass, updateClass, deleteClass, getStudents } from '../../../services/studentDataService';
 import { getTeachers, updateTeacher } from '../../../services/teacherDataService';
+import { useNavigate } from 'react-router-dom';
 
 const ClassesMobile = () => {
+    const navigate = useNavigate();
     const [searchQuery, setSearchQuery] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [expandedId, setExpandedId] = useState(null);
@@ -292,12 +294,25 @@ const ClassesMobile = () => {
                                     <h3 className="text-lg font-bold text-white">Data Kelas</h3>
                                     <p className="text-indigo-200 text-[11px] font-normal">Kelola kelas dan wali kelas</p>
                                 </div>
-                                <button
-                                    onClick={() => setIsModalOpen(true)}
-                                    className="size-9 rounded-xl bg-white text-indigo-600 flex items-center justify-center active:scale-95 transition-all shadow-lg hover:shadow-xl"
-                                >
-                                    <Plus size={20} strokeWidth={3} />
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('/admin/class-promotion')}
+                                        className="h-9 rounded-xl bg-white/15 px-3 text-white flex items-center justify-center gap-1.5 active:scale-95 transition-all border border-white/20"
+                                        aria-label="Buka kenaikan kelas"
+                                    >
+                                        <GraduationCap size={16} />
+                                        <span className="text-[11px] font-bold">Kenaikan Kelas</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsModalOpen(true)}
+                                        className="size-9 rounded-xl bg-white text-indigo-600 flex items-center justify-center active:scale-95 transition-all shadow-lg hover:shadow-xl"
+                                        aria-label="Tambah kelas"
+                                    >
+                                        <Plus size={20} strokeWidth={3} />
+                                    </button>
+                                </div>
                             </div>
 
                             <div className="mt-3 relative group">

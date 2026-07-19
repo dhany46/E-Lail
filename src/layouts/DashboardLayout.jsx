@@ -54,6 +54,7 @@ const DashboardLayout = () => {
 
     // Determine if we should show a back button (e.g., on Worship Points page which is a sub-page of settings)
     const isWorshipPoints = location.pathname === '/admin/worship-points';
+    const isClassPromotion = location.pathname === '/admin/class-promotion';
 
     return (
         <div className="bg-slate-50 h-[100dvh] flex overflow-hidden font-sans">
@@ -121,7 +122,7 @@ const DashboardLayout = () => {
                 )}
 
                 {/* Mobile Header Box */}
-                {isMobile && !isWorshipPoints && (
+                {isMobile && !isWorshipPoints && !isClassPromotion && (
                     <div className="bg-gradient-to-b from-blue-100/95 via-blue-50/95 to-white/95 backdrop-blur-xl z-30 border-b border-slate-200 px-5 pt-4 pb-1 shrink-0">
                         <AdminHeaderMobile
                             subtitle={currentNavItem?.description}
@@ -140,10 +141,19 @@ const DashboardLayout = () => {
                     </div>
                 )}
 
+                {isMobile && isClassPromotion && (
+                    <div className="bg-gradient-to-b from-blue-100/95 via-blue-50/95 to-white/95 backdrop-blur-xl z-30 border-b border-slate-200 px-5 pt-4 pb-1 shrink-0">
+                        <AdminHeaderMobile
+                            subtitle="Atur kenaikan kelas dan wali kelas"
+                            onBack={() => navigate('/admin/classes')}
+                        />
+                    </div>
+                )}
+
                 {/* Content Outlet */}
                 <div className={`flex-1 overflow-hidden relative`}>
                     <GlobalPullToRefresh>
-                        <div className={`h-full overflow-y-auto ${isMobile ? 'pb-24 pt-2' : 'p-10'}`}>
+                        <div className={`h-full overflow-y-auto ${isMobile ? `${isClassPromotion ? 'pb-4' : 'pb-24'} pt-2` : 'p-10'}`}>
                             <div className="w-full max-w-7xl mx-auto">
                                 <Outlet key={`${location.pathname}-${refreshKey}`} />
                             </div>
@@ -152,7 +162,7 @@ const DashboardLayout = () => {
                 </div>
 
                 {/* Mobile Bottom Navigation */}
-                <AdminBottomNavMobile />
+                {!isClassPromotion && <AdminBottomNavMobile />}
             </main>
         </div>
     );

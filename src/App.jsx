@@ -43,6 +43,7 @@ const Dashboard = lazyWithRetry(() => import('./pages/admin/dashboard'));
 const ManageStudents = lazyWithRetry(() => import('./pages/admin/students'));
 const ManageTeachers = lazyWithRetry(() => import('./pages/admin/teachers'));
 const ManageClasses = lazyWithRetry(() => import('./pages/admin/classes'));
+const ClassPromotion = lazyWithRetry(() => import('./pages/admin/class-promotion'));
 const Activities = lazyWithRetry(() => import('./pages/admin/activities'));
 const Settings = lazyWithRetry(() => import('./pages/admin/settings'));
 const WorshipPoints = lazyWithRetry(() => import('./pages/admin/worship-points'));
@@ -119,6 +120,7 @@ function App() {
                     <Route path="teachers" element={<ManageTeachers />} />
 
                     <Route path="classes" element={<ManageClasses />} />
+                    <Route path="class-promotion" element={<ClassPromotion />} />
                     <Route path="activities" element={<Activities />} />
                     <Route path="settings" element={<Settings />} />
                     <Route path="worship-points" element={<WorshipPoints />} />
