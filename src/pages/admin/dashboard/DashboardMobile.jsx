@@ -81,7 +81,7 @@ const DashboardMobile = () => {
                 pendingCountRes,
                 totalPoints
             ] = await Promise.all([
-                supabase.from('students_data').select('id', { count: 'exact', head: true }),
+                supabase.from('students').select('id', { count: 'exact', head: true }).eq('status', 'active'),
                 supabase.from('classes').select('id', { count: 'exact', head: true }),
                 supabase.from('activities').select('id', { count: 'exact', head: true }).eq('status', 'Menunggu'),
                 getValidatedTotalPoints()

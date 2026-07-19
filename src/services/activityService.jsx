@@ -1,6 +1,5 @@
 import { supabase } from '../lib/supabaseClient';
 import { getPrayers, getSunnahWorships, getAdditionalWorships, getAllWorshipCategories } from '../utils/worshipConfig';
-import { getAppConfig } from '../utils/constants';
 
 // --- Helper Functions (Pure Logic) ---
 
@@ -214,6 +213,7 @@ export const fetchActivities = async (studentIdentifier, options = {}) => {
             .from('students')
             .select('id')
             .eq('nis', studentIdentifier)
+            .eq('status', 'active')
             .single();
 
         if (userError || !userData) {
@@ -316,6 +316,7 @@ export const fetchActivityStats = async (studentIdentifier) => {
             .from('students')
             .select('id')
             .eq('nis', studentIdentifier)
+            .eq('status', 'active')
             .single();
         if (userData) {
             userId = userData.id;

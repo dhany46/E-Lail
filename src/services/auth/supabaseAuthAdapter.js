@@ -129,6 +129,10 @@ export const supabaseAuthAdapter = {
                 return { data: { user: null }, error: new Error('NIS tidak ditemukan.') };
             }
 
+            if ((data.status || 'active') !== 'active') {
+                return { data: { user: null }, error: new Error('Akun siswa sudah berstatus lulus.') };
+            }
+
             // Map class name from joined data
             const user = {
                 ...data,

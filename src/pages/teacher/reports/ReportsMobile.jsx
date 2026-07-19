@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FaSearch, FaTimes, FaSpinner, FaDownload, FaChevronLeft, FaChevronRight, FaChevronDown } from 'react-icons/fa';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import Toast from '@/components/ui/feedback/Toast';
 import { useAuth } from '@/context/auth/AuthContext';
@@ -15,7 +15,6 @@ import { supabase } from '@/lib/supabaseClient';
 
 const ReportManagementMobile = () => {
     const { user } = useAuth();
-    const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(true);
     const [isSearching, setIsSearching] = useState(false);
     const [expandedStudentId, setExpandedStudentId] = useState(null);
@@ -41,8 +40,8 @@ const ReportManagementMobile = () => {
 
     // Data State
     const [students, setStudents] = useState([]);
-    const [totalStudents, setTotalStudents] = useState(0);
-    const [reports, setReports] = useState([]); // This will remain largely empty in lazy-load mode
+    const [, setTotalStudents] = useState(0);
+    const [, setReports] = useState([]); // This will remain largely empty in lazy-load mode
     const [counts, setCounts] = useState({ pending: 0, approved: 0 });
     const [processingIds, setProcessingIds] = useState(new Set());
     const [animatingOutIds, setAnimatingOutIds] = useState(new Set());
@@ -409,6 +408,7 @@ const ReportManagementMobile = () => {
                 .from('students')
                 .select('id, name, nis')
                 .eq('class_id', classData.id)
+                .eq('status', 'active')
                 .order('name');
 
             if (!classStudents || classStudents.length === 0) {

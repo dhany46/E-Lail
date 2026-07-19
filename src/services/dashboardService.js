@@ -55,7 +55,8 @@ const calculateStatsClientSide = async (className) => {
         supabase
             .from('students')
             .select('id, classes!inner(name)', { count: 'exact', head: true })
-            .eq('classes.name', className),
+            .eq('classes.name', className)
+            .eq('status', 'active'),
 
         // Fetch only basic activity info for today/yesterday in this class
         supabase
@@ -64,10 +65,12 @@ const calculateStatsClientSide = async (className) => {
                 student_id,
                 activity_date,
                 students!inner(
+                    status,
                     classes!inner(name)
                 )
             `)
             .eq('students.classes.name', className)
+            .eq('students.status', 'active')
             .in('activity_date', [todayStr, yesterdayStr])
             .limit(2000) // Safety limit for very large schools
     ]);
@@ -110,31 +113,11 @@ const calculateStatsClientSide = async (className) => {
 // =====================================================
 
 export const getDashboardLeaderboard = async (className) => {
-    try {
-        // 1. Try RPC Call
-        // Note: Supabase RPC arguments must match the SQL function parameter names exactly
-        const { data, error } = await supabase
-            .rpc('get_leaderboard_top_5', { p_class_name: className });
-
-        if (!error && data) {
-            return data.map((s, index) => ({
-                id: s.student_id || s.id, // Handle potential column name diffs
-                name: s.name,
-                points: s.points || s.total_points,
-                rank: index + 1,
-                avatar: s.photo_url,
-                initials: s.name?.substring(0, 2).toUpperCase()
-            }));
-        }
-
-        throw new Error('RPC Failed');
-    } catch (err) {
-        // 2. Fallback to existing heavy service
-        // We import dynamically to avoid circular dependencies if any
-        const { getLeaderboard } = await import('./leaderboardService');
-        const result = await getLeaderboard('semester', 'class', { class: className }, 5);
-        return result.data; // Already formatted
-    }
+    // Use the status-aware leaderboard service so graduated students are
+    // never reintroduced by an older database RPC that has no status filter.
+    const { getLeaderboard } = await import('./leaderboardService');
+    const result = await getLeaderboard('semester', 'class', { class: className }, 5);
+    return result.data;
 };
 
 // =====================================================

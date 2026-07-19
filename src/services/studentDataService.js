@@ -225,7 +225,8 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
     const { data: allClassStudents } = await supabase
         .from('students')
         .select('id')
-        .eq('class_id', classId);
+        .eq('class_id', classId)
+        .eq('status', 'active');
 
     const allIds = (allClassStudents || []).map(s => s.id);
     const totalClassStudents = allIds.length;
@@ -273,7 +274,8 @@ export const getStudentsByClassName = async (className, { page = 1, limit = 10, 
     let studentQuery = supabase
         .from('students')
         .select('id, nis, name, class_id, gender, birth_place, birth_date, parent_phone, photo_url', { count: 'exact' })
-        .eq('class_id', classId);
+        .eq('class_id', classId)
+        .eq('status', 'active');
 
     // Apply search
     if (search && search.trim() !== '') {

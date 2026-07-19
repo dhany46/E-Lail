@@ -192,6 +192,13 @@ export const localAuthAdapter = {
         };
       }
 
+      if ((student.status || 'active') !== 'active') {
+        return {
+          data: { user: null, session: null },
+          error: new Error('Akun siswa sudah berstatus lulus.')
+        };
+      }
+
       const user = {
         role: 'Siswa',
         ...student,
@@ -282,7 +289,7 @@ export const localAuthAdapter = {
             };
             saveSession(migratedSession);
             return { data: { session: migratedSession }, error: null };
-          } catch (e) {
+          } catch {
             // Invalid legacy data, ignore
           }
         }
