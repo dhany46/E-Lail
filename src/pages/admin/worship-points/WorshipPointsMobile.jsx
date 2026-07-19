@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft, Search, Save, RotateCcw, Plus, X, ChevronDown, Check, Trash2, Star, AlertTriangle, Edit2, EyeOff, Target } from 'lucide-react';
 import { FaStar } from 'react-icons/fa';
 import { useToast } from '../../../context/ui/ToastContext';
@@ -62,8 +62,25 @@ const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, type = 'warn
 
 
 
+const cloneCategories = (list) => list.map(category => ({
+    ...category,
+    items: (category.items || []).map(item => ({ ...item }))
+}));
+
+const serializeCategories = (list) => list.map(category => ({
+    id: category.id,
+    title: category.title,
+    iconId: category.iconId,
+    colorId: category.colorId,
+    color: category.color,
+    isArchived: category.isArchived,
+    items: category.items
+}));
+
 const WorshipPointsMobile = () => {
     const toast = useToast();
+    const toastRef = useRef(toast);
+    toastRef.current = toast;
     const [searchQuery, setSearchQuery] = useState('');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [expandedCategories, setExpandedCategories] = useState({});
@@ -82,10 +99,8 @@ const WorshipPointsMobile = () => {
     const [newCategoryIconId, setNewCategoryIconId] = useState('star');
     const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
     const [showIconPicker, setShowIconPicker] = useState(false);
-    const [showColorPicker, setShowColorPicker] = useState(false);
     // State declarations fixed
     const [showCatIconPicker, setShowCatIconPicker] = useState(false);
-    const [showCatColorPicker, setShowCatColorPicker] = useState(false);
 
     // Edit Mode States
     const [editingActivityId, setEditingActivityId] = useState(null);
@@ -100,7 +115,6 @@ const WorshipPointsMobile = () => {
 
     const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
     const [originalCategories, setOriginalCategories] = useState(DEFAULT_CATEGORIES);
-    const [hasChanges, setHasChanges] = useState(false);
     const [isInitialLoad, setIsInitialLoad] = useState(true);
     const [audience, setAudience] = useState('student');
     const [isSaving, setIsSaving] = useState(false);
@@ -108,21 +122,10 @@ const WorshipPointsMobile = () => {
     // Daily Target State
     const [dailyTarget, setDailyTarget] = useState(getAppConfig().dailyTarget);
 
-    // Check for changes whenever categories change
-    useEffect(() => {
-        const comparable = list => list.map(category => ({
-            id: category.id,
-            title: category.title,
-            iconId: category.iconId,
-            colorId: category.colorId,
-            color: category.color,
-            isArchived: category.isArchived,
-            items: category.items
-        }));
-        const currentData = JSON.stringify(comparable(categories));
-        const originalData = JSON.stringify(comparable(originalCategories));
-        setHasChanges(currentData !== originalData);
-    }, [categories, originalCategories]);
+    const hasChanges = useMemo(() => {
+        if (isInitialLoad) return false;
+        return JSON.stringify(serializeCategories(categories)) !== JSON.stringify(serializeCategories(originalCategories));
+    }, [categories, originalCategories, isInitialLoad]);
 
     // Confirmation modal state
     const [confirmModal, setConfirmModal] = useState({
@@ -143,6 +146,8 @@ const WorshipPointsMobile = () => {
 
     // Load data from database on mount (async)
     useEffect(() => {
+        let active = true;
+
         const loadConfig = async () => {
             try {
                 // Use async method to ensure database data is fetched
@@ -181,24 +186,30 @@ const WorshipPointsMobile = () => {
                         }
                     });
 
-                    setCategories(mergedCategories);
-                    setOriginalCategories(mergedCategories);
+                    if (!active) return;
+                    setCategories(cloneCategories(mergedCategories));
+                    setOriginalCategories(cloneCategories(mergedCategories));
                     console.log('[WorshipPoints] Categories set from DB');
                 } else {
                     console.log('[WorshipPoints] No saved config, using defaults');
-                    const defaults = structuredClone(DEFAULT_CATEGORIES);
-                    setCategories(defaults);
-                    setOriginalCategories(defaults);
+                    const defaults = cloneCategories(DEFAULT_CATEGORIES);
+                    if (!active) return;
+                    setCategories(cloneCategories(defaults));
+                    setOriginalCategories(cloneCategories(defaults));
                 }
             } catch (e) {
+                if (!active) return;
                 console.error("[WorshipPoints] Failed to load settings:", e);
-                toast.error('Gagal memuat pengaturan kegiatan');
+                toastRef.current.error('Gagal memuat pengaturan kegiatan');
             }
             // Mark initial load complete
-            setIsInitialLoad(false);
+            if (active) setIsInitialLoad(false);
         };
 
         loadConfig();
+        return () => {
+            active = false;
+        };
     }, [audience]);
 
 
@@ -238,8 +249,6 @@ const WorshipPointsMobile = () => {
         }
 
         const activityId = `custom_${Date.now()}`;
-        const colorConfig = AVAILABLE_COLORS.find(c => c.id === newActivity.colorId) || AVAILABLE_COLORS[0];
-
         // Format labels to proper EYD
         const formattedActivityLabel = formatToEYD(newActivity.label);
         const formattedCategoryName = formatToEYD(newCategoryName);
@@ -335,9 +344,7 @@ const WorshipPointsMobile = () => {
         setNewCategoryColor(nextColor.id);
         setNewCategoryIconId('star');
         setShowIconPicker(false);
-        setShowColorPicker(false);
         setShowCatIconPicker(false);
-        setShowCatColorPicker(false);
         setEditingActivityId(null);
     };
 
@@ -477,31 +484,23 @@ const WorshipPointsMobile = () => {
     const hasDisabledItems = disabledCategories.length > 0 || activeCategoriesWithDisabledItems.length > 0;
 
     const handleSave = async () => {
-        if (isSaving) return;
+        if (isSaving || isInitialLoad || !hasChanges) return;
         setIsSaving(true);
 
-        const dataToSave = categories.map(cat => ({
-            id: cat.id,
-            title: cat.title,
-            iconId: cat.iconId,
-            colorId: cat.colorId,
-            color: cat.color,
-            isArchived: cat.isArchived,
-            items: cat.items
-        }));
+        try {
+            const dataToSave = serializeCategories(categories);
+            const success = await ConfigRepository.saveWorshipSettings(dataToSave, audience);
+            if (!success) throw new Error('Supabase menolak penyimpanan pengaturan');
 
-        const success = await ConfigRepository.saveWorshipSettings(dataToSave, audience);
-        setIsSaving(false);
-
-        if (!success) {
+            setOriginalCategories(cloneCategories(categories));
+            window.dispatchEvent(new Event('storage'));
+            toast.success(`Kegiatan ${audience === 'teacher' ? 'guru' : 'siswa'} tersimpan!`);
+        } catch (error) {
+            console.error('[WorshipPoints] Failed to save settings:', error);
             toast.error('Pengaturan gagal disimpan');
-            return;
+        } finally {
+            setIsSaving(false);
         }
-
-        setOriginalCategories(structuredClone(categories));
-        setHasChanges(false);
-        window.dispatchEvent(new Event('storage'));
-        toast.success(`Kegiatan ${audience === 'teacher' ? 'guru' : 'siswa'} tersimpan!`);
     };
 
     const handleReset = () => {
@@ -509,7 +508,7 @@ const WorshipPointsMobile = () => {
             'Reset Pengaturan?',
             'Semua perubahan akan hilang dan dikembalikan ke pengaturan awal.',
             () => {
-                setCategories(structuredClone(DEFAULT_CATEGORIES));
+                setCategories(cloneCategories(DEFAULT_CATEGORIES));
                 toast.info('Pengaturan awal siap disimpan');
             },
             'warning'
@@ -527,12 +526,13 @@ const WorshipPointsMobile = () => {
                     ].map(tab => (
                         <button
                             key={tab.id}
+                            disabled={isInitialLoad || isSaving}
                             onClick={() => {
                                 if (tab.id === audience) return;
                                 if (hasChanges && !window.confirm('Buang perubahan yang belum disimpan?')) return;
                                 setAudience(tab.id);
                             }}
-                            className={`h-10 rounded-xl text-xs font-black transition-all ${audience === tab.id
+                            className={`h-10 rounded-xl text-xs font-black transition-all disabled:cursor-wait disabled:opacity-60 ${audience === tab.id
                                 ? 'bg-indigo-600 text-white shadow-sm'
                                 : 'text-slate-500 hover:bg-white'
                                 }`}
@@ -720,9 +720,9 @@ const WorshipPointsMobile = () => {
                 <button
                     onClick={handleSave}
                     disabled={!hasChanges || isSaving || isInitialLoad}
-                    className="h-12 flex-1 rounded-xl bg-indigo-600 text-white text-xs font-black disabled:opacity-40"
+                    className="h-12 flex-1 rounded-xl bg-indigo-600 text-white text-xs font-black shadow-sm transition-all enabled:hover:bg-indigo-700 enabled:active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
                 >
-                    {isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}
+                    {isSaving ? 'Menyimpan...' : isInitialLoad ? 'Memuat Pengaturan...' : hasChanges ? 'Simpan Pengaturan' : 'Tidak Ada Perubahan'}
                 </button>
             </div>
 
