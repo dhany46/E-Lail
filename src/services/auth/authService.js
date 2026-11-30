@@ -2,7 +2,7 @@
  * Auth Service
  * 
  * Main auth service with Supabase-like API.
- * Currently uses localAuthAdapter, can be swapped to supabaseAuthAdapter later.
+ * Backed by supabaseAuthAdapter.
  */
 
 import { supabaseAuthAdapter } from './supabaseAuthAdapter.js';
